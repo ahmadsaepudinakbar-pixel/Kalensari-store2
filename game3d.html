@@ -1449,7 +1449,7 @@ function muatModelHero(hero, T, onProg, skin = '') {
     if (hero === 'patimura') { const sk = PM.tinggi / h; m.scale.setScalar(sk); m.position.y = -bb.min.y * sk; }   // Pattimura: chibi
     if (hero === 'guntur') { const sk = (skin === 'bahrie' ? GT.tinggiB : GT.tinggi) / h; m.scale.setScalar(sk); m.position.y = -bb.min.y * sk; }   // Guntur: chibi, diperkecil
     if (hero === 'rawa') { const sk = (skin === 'rangga' ? RR.tinggiR : RR.tinggi) / h; m.scale.setScalar(sk); m.position.y = -bb.min.y * sk; }   // Rawa Rontek: diperkecil
-    if (hero === 'buto') { const sk = BT.tinggi / h, lb = 1; m.scale.set(sk * lb, sk, sk * lb); m.position.y = -bb.min.y * sk; }   // Buto: raksasa (Eza: badannya digemukkan lewat tulang, lihat siapkanButo)
+    if (hero === 'buto') { const sk = BT.tinggi / h, lb = skin === 'eza' ? 1.25 : 1; m.scale.set(sk * lb, sk, sk * lb); m.position.y = -bb.min.y * sk; }   // Buto: raksasa · Eza (badan ramping) dilebarkan 25% · kepalanya dikecilkan di siapkanButo
     if (skin === 'lompat') { const GEMOY = { lebar: 1.2, tinggi: 1 }, sk = TINGGI / h; m.scale.set(sk * GEMOY.lebar, sk * GEMOY.tinggi, sk * GEMOY.lebar); m.position.y = -bb.min.y * sk * GEMOY.tinggi; }   // Pocong Lompat: lebih gemuk & sedikit lebih tinggi
     if (!T.pivot) { T.pivot = new THREE.Group(); T.pivot.position.y = TINGGI / 2; T.tilt.add(T.pivot); }   // poros di tengah badan (untuk berguling)
     if (T.erick) { [T.erick.normal.m, T.erick.rage && T.erick.rage.m].forEach(o => o && o.parent && o.parent.remove(o)); T.erick = null; if (T === P) { EW.amuk = 0; EW.st = null; } }
@@ -3908,7 +3908,7 @@ function siapkanButo(gl, m, T) {
   const TG = { Hips: .5, Spine: .6, Spine1: .6, Spine2: .6, Neck: .5, Head: .35, LeftShoulder: .6, RightShoulder: .6, LeftArm: .6, RightArm: .6, LeftForeArm: .6, RightForeArm: .6 };
   T.tegapG = []; m.traverse(o => { if (!o.isBone) return; const k = o.name.replace(/^mixamorig:?/, ''); if (TG[k]) T.tegapG.push([o, o.quaternion.clone(), TG[k]]); });
   if (T.skin === 'eza') { T.tegapG = null;   // Eza: gerakan hasil edit sendiri → tangan & punggung dibiarkan apa adanya (tidak ditarik ke pose T)
-    const G = 1.4; m.traverse(o => { if (!o.isBone) return; const k = o.name.replace(/^mixamorig:?/, ''); if (k === 'Spine') o.scale.setScalar(G); else if (k === 'Neck') o.scale.setScalar(1 / G); });   // badan (perut, dada, bahu, lengan) 40% lebih besar · kepala dikecilkan balik = tetap normal
+    const K = .8; m.traverse(o => { if (o.isBone && /Head$/.test(o.name)) o.scale.set(K * .841, K * .949, K * .81); });   // kepala 20% lebih kecil · angka .84/.95/.81 = membatalkan pelebaran badan 25% pada kepala (sumbu tulang kepala miring) → wajah tidak gepeng
   }
   T.tanganB = []; m.traverse(o => { if (o.isBone && /(Left|Right)Hand$/.test(o.name)) T.tanganB.push(o); });
   if (!T.batuB) { T.batuB = new THREE.Mesh(BT_GEO_BATU, BT_BAHAN_BATU); T.batuB.castShadow = true; T.batuB.visible = false; scene.add(T.batuB); }   // batu di tangan saat ulti
