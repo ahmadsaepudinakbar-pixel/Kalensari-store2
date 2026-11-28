@@ -1138,8 +1138,8 @@ function gantiBahan(o, f) { o.traverse(c => { if (!c.isMesh || !c.material) retu
 function terapBahan() { gantiBahan(scene, KUAL.lv === 0 ? keLambert : (m => ASLI.get(m) || m)); scene.environment = KUAL.lv === 0 ? null : ENV; P._a = undefined; if (typeof R !== 'undefined') R._a = undefined; }
 const KUAL = { lv: 1, bloom: false, apiTerang: 1 };
 let composer = null, bloomPass = null;
-function setKual(lv, simpan = true) {   // simpan = false: diturunkan otomatis → tidak disimpan, pertandingan berikutnya kembali ke pilihan pemain
-  KUAL.lv = lv; if (simpan) try { localStorage.setItem('uji3dKual', lv); } catch (e) { }
+function setKual(lv, simpan = true) {   // simpan: true = pilihan pemain · false = diturunkan otomatis (diingat terpisah) · null = hanya menerapkan saat arena dibuat
+  KUAL.lv = lv; if (simpan !== null) try { if (simpan) { localStorage.setItem('uji3dKual', lv); localStorage.removeItem('uji3dKualOto'); } else localStorage.setItem('uji3dKualOto', lv); } catch (e) { }   // diturunkan otomatis → diingat: pertandingan berikutnya langsung mulai di tingkat ini (tidak patah ±1 dtk saat turun di tengah main) · pilih manual = lupakan
   document.querySelectorAll('#kual button[data-q]').forEach(b => b.classList.toggle('on', +b.dataset.q === lv));
   KUAL.skala = 1; terapResolusi();
   renderer.shadowMap.enabled = lv > 0; sun.castShadow = lv > 0;
@@ -9732,7 +9732,7 @@ const WN_MON_SERANG = { babi: { kena: .39 }, hiena: { kena: .39 }, bangbung: { k
 function wnModelMon(mg, mk) {   // monster hutan GLB + mixer (dipakai wnAnimSinga: diam / siaga / lari / serang)
   const c = salinGLB(mg.gl), g = new THREE.Group(), b = new THREE.Group(); g.add(b); b.add(c.scene);
   const bb = new THREE.Box3().setFromObject(c.scene), sk = WN_MON_TINGGI / Math.max(.1, bb.max.y - bb.min.y); b.scale.setScalar(sk);
-  c.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  c.scene.traverse(o => { if (o.isMesh) { o.castShadow = !DI_HP; o.frustumCulled = false; } });   // HP: tanpa bayangan (bayangan = 20 monster digambar & digerakkan tulangnya 2x tiap frame)
   const mix = new THREE.AnimationMixer(c.scene), act = {};
   c.animations.forEach(clip => { const k = clip.name, a = mix.clipAction(clip); if (k === 'serang' || k === 'serang2') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } act[k] = a; });
   const R = { g, b, mix, act, cur: '', tinggi: WN_MON_TINGGI, diamT: 0, skala: sk, serang: WN_MON_SERANG[mk] || null };
@@ -10042,7 +10042,10 @@ function wnAnimSinga(E, dt) {
   else { R.diamT -= dt; if (R.cur !== 'diam' && R.cur !== 'diam2' || R.diamT <= 0) { const n = R.cur === 'diam' && R.diamT <= 0 && R.act.diam2 ? 'diam2' : 'diam'; R.diamT = n === 'diam' ? 11.2 : 3.8; wnMainSinga(R, n, .35); } }
   const dtM = E.mt.pusing > 0 || E.mt.kunci > 0 ? 0 : dt;   // terkena stun: gerakan membeku
   R.mdt = (R.mdt || 0) + dtM; const tampak = diLayar(E.g);   // di luar layar cukup ±7x/detik (semua kualitas) · di layar: Rendah ±30x/detik, Sedang/Tinggi tiap frame
-  if (R.mdt >= (!tampak ? .14 : KUAL.lv === 0 ? .033 : 0)) { R.mix.update(R.mdt); R.mdt = 0; }
+  if (E.jenis === 'mon' && R.b.visible !== tampak) R.b.visible = tampak;   // di luar layar: tidak digambar sama sekali (dulu tetap digambar karena frustumCulled = false)
+  const jauh = DI_HP && Math.hypot(E.g.position.x - camLihat.x, E.g.position.z - camLihat.z) > 15;   // HP: monster jauh dari pusat kamera dianimasikan ±8x/detik
+  const iv = !tampak ? (E.jalan || E.sas || E.serangT > 0 ? .14 : .5) : jauh ? .12 : KUAL.lv === 0 ? .033 : DI_HP ? .05 : 0;   // diam di kemah & di luar layar: 2x/detik saja
+  if (R.mdt >= iv) { R.mix.update(R.mdt); R.mdt = 0; }
   if (R.serang && R.serang.loncat) { const S = R.serang, a = R.act.serang; let y = 0; if (R.cur === 'serang' && a && a.isRunning()) { const q = (a.time / a.getClip().duration - S.l0) / (S.l1 - S.l0); if (q > 0 && q < 1) y = Math.sin(q * Math.PI) * S.loncat; } R.b.position.y = y; }   // Bangbung: melompat salto saat menyerang
   const sk = E.skalaB || R.skala;
   if (E.kilau > 0) { E.kilau -= dt; R.b.scale.setScalar(sk * (1 + E.kilau * .4)); }
@@ -11116,7 +11119,7 @@ async function wnMulaiOnline(m) {
   const pl = m.pl.map(p => Object.assign({}, p, { tm: (p.tm ? 1 : 0) ^ WN.saya, n: p.bot && !RANK ? '🤖 ' + (NAMA_HERO[HERO_3D[p.h]] || p.h) : p.n }));
   NAMA_TIM[0] = 'TIM ' + WN_NAMA_TIM[0].toUpperCase(); NAMA_TIM[1] = 'TIM ' + WN_NAMA_TIM[1].toUpperCase();
   $('#lobi').classList.remove('on'); $('#load').classList.remove('off'); $('#load b').textContent = 'Menyiapkan War Nanas…'; tampilVS(pl);
-  if (!ARENA_DIBUAT) { ARENA = 'nanas'; aturArena(); buatArena(); siapkanApi(); setKual(KUAL.lv); }
+  if (!ARENA_DIBUAT) { ARENA = 'nanas'; aturArena(); buatArena(); siapkanApi(); setKual(KUAL.lv, null); }
   try { await MODEL_SIAP; await wnBuat(); } catch (e) { console.error(e); }
   await timMulai(Object.assign({}, m, { pl, kw: 1e9, dur: 1e9, a: 0 }));
   wnKanon(); wnSiapkan();
@@ -11595,7 +11598,7 @@ function updLawan(dt) {
 }
 async function mulaiDuelOnline() {
   $('#lobi').classList.remove('on'); $('#load').classList.remove('off'); $('#load b').textContent = 'Lawan ditemukan! Memuat arena…';
-  buatArena(); siapkanApi(); setKual(KUAL.lv);
+  buatArena(); siapkanApi(); setKual(KUAL.lv, null);
   try { await MODEL_SIAP; } catch (e) { gagalMuat(e); return; }
   try { await muatModelHero(R.hero, R, null, R.skinMau || ''); }
   catch (e) { console.warn('[Online] model lawan ' + R.hero + ' gagal — tampil sebagai Ocong', e); try { R.hero = 'ocong'; await muatModelHero('ocong', R, null, ''); } catch (e2) { gagalMuat(e2); return; } }
@@ -11782,7 +11785,7 @@ async function timMulai(m) {
   UMP.on = !!m.um; UMP.jaga = m.um || 0;
   $('#lobi').classList.remove('on'); $('#hasil').classList.remove('on'); $('#load').classList.remove('off'); $('#load b').textContent = WN.on ? 'Memuat War Nanas…' : 'Memuat Duel Tim…';
   if (LOOP) { MUAT.tgt = MUAT.tampil = 30; MUAT.cap = 45; }
-  if (!ARENA_DIBUAT) { ARENA = ARENA_NAMA[m.a] || 'kuil'; aturArena(); buatArena(); siapkanApi(); setKual(KUAL.lv); }
+  if (!ARENA_DIBUAT) { ARENA = ARENA_NAMA[m.a] || 'kuil'; aturArena(); buatArena(); siapkanApi(); setKual(KUAL.lv, null); }
   try { await MODEL_SIAP; } catch (e) { gagalMuat(e); return; }
   timBersihkan();
   { const lain = m.pl.filter(p => p.i !== m.me); muatTahap(45, 50); let k = 0;
@@ -12529,7 +12532,7 @@ async function mulai() {
   cekTegak();
   if (!MAIN) { const q = new URLSearchParams(); ['room', 'server', 'kartu'].forEach(k => Q.get(k) && q.set(k, Q.get(k))); location.replace('game.html' + (q.toString() ? '?' + q : '')); return; }
   $('#nmhero').textContent = NAMA_HERO[HERO] + ' · ' + NAMA_ARENA[ARENA];
-  let lv = HP_LEMAH ? 0 : /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 1 : 2; try { const s = localStorage.getItem('uji3dKual'); if (s !== null) lv = +s; } catch (e) { }
+  let lv = HP_LEMAH ? 0 : /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 1 : 2; try { const s = localStorage.getItem('uji3dKual'); if (s !== null) lv = +s; const o = localStorage.getItem('uji3dKualOto'); if (o !== null && +o < lv) lv = +o; } catch (e) { }
   KUAL.lv = lv;
   MODEL_SIAP = muatModelHero(HERO, P, prog, SKIN);
   muatEfek();
@@ -12537,7 +12540,7 @@ async function mulai() {
     MODEL_SIAP.catch(() => { $('#lbStat').textContent = 'Model tidak bisa dimuat'; });
     $('#load').classList.add('off'); sambung(); return;
   }
-  buatArena(); siapkanApi(); setKual(lv);
+  buatArena(); siapkanApi(); setKual(lv, null);
   if (LAWAN === 'boneka') [[-4, -1.5], [4, -.5], [0, -4]].forEach(p => buatMusuh(p[0], PUSAT_Z + p[1]));
   try { await MODEL_SIAP; muatTahap(30, 45); if (WN.on) { await wnMulai(); return; } if (LAWAN === 'bot') { await siapkanBot(); updSkorBot(); } }
   catch (e) { gagalMuat(e); return; }
