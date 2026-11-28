@@ -413,7 +413,8 @@ function tmMsg(ws, m, raw) {
       tmMulaiRoom(r);
       return;
     }
-    case 'tmOver': if (r && r.host === ws && r.state === 'game' && r.wn) tmBotGG(r);
+    case 'tmOver': if (r && r.host === ws && r.state === 'game') misiCatat(r, m);   // Misi Harian: main / menang / kill / tugu tiap pemain yang masuk akun
+      if (r && r.host === ws && r.state === 'game' && r.wn) tmBotGG(r);
       if (r && r.host === ws && r.state === 'game' && r.rank) { rkSelesai(r, m); return; }
       if (r && r.host === ws && r.state === 'game') { if (r.um && r.lb && m.first) { const w = r.pl.find(x => x.id === (m.first | 0)), L = lbrooms.get(r.lb); if (w && L) L.umNext = w.pid; } r.state = 'lobby'; r.pl.forEach(w => { w.tmR = 0; }); tmRoomMsg(r); if (r.lb) { r.exp = null; lbKembali(r.lb, r.code); } } return;
     case 'tmBack': if (r) tmRoomMsg(r); return;
@@ -1052,6 +1053,21 @@ function rkTutup(r) {   // room Rank bubar tanpa hasil (semua pergi) → yang be
   if (!r.rank || !r.rkAkun) return;
   const hasil = []; r.rkAkun.forEach((a, pid) => { if (!r.rkSudah.has(pid)) hasil.push({ pid, akun: a.akun, nama: a.n, menang: false, mvp: false, afk: rkAfkMenit(r, pid), keluar: true }); });
   rkKirimHasil(r, hasil);
+}
+// =================== MISI HARIAN (Event) ===================
+// Akhir pertandingan tim online (Duel Tim, War Nanas, Rank): HP wasit mengirim m.m (tim pemenang, urutan server) & m.st = [[id pemain, kill, tugu], ...].
+// Server menyaring ke pemain yang benar-benar ada di room & masuk akun, lalu mengirim ke Supabase (game_misi_catat) memakai kunci rahasia server.
+function misiCatat(r, m) {
+  if (!Array.isArray(m.st)) return;   // HP versi lama / Petak Umpet: tidak dihitung
+  const st = new Map(); m.st.slice(0, 6).forEach(x => { if (Array.isArray(x)) st.set(x[0] | 0, [Math.max(0, Math.min(30, x[1] | 0)), Math.max(0, Math.min(10, x[2] | 0))]); });
+  const menang = m.m === 0 || m.m === 1 ? m.m : -1, data = [];
+  r.pl.forEach(w => {
+    if (!w.akun || data.some(d => d.akun === w.akun)) return;
+    const t = w.tmT != null ? w.tmT : r.exp && r.exp.get(w.pid), s = st.get(w.id) || [0, 0];
+    data.push({ akun: w.akun, menang: menang >= 0 && t === menang, kill: s[0], tugu: s[1] });
+  });
+  if (!data.length) return;
+  sbRpc('game_misi_catat', { p_kunci: RANK_KUNCI, p_data: data }).then(n => console.log(new Date().toISOString(), 'misi', r.code, n == null ? 'GAGAL (cek kunci server di tabel game_kunci)' : n + ' pemain', data.map(d => d.akun + (d.menang ? ' M' : '') + ' k' + d.kill + ' t' + d.tugu).join(', ')));
 }
 function rkSelesai(r, m) {   // pertandingan Rank selesai (dikirim HP wasit): m.m = tim pemenang, m.mvp = [id MVP tim 0, id MVP tim 1]
   const menang = m.m === 0 || m.m === 1 ? m.m : -1, mvp = Array.isArray(m.mvp) ? m.mvp.map(v => v | 0) : [];

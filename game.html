@@ -517,6 +517,7 @@ window.pkUiGagal=function(img,teks,kelas){var e=document.createElement('span');e
 <button class="btn" id="bOnl" style="display:none">🌐 Main Online</button><button class="btn" id="bChar" style="display:none">Karakter</button><button class="btn" id="bPk" style="display:none">🏃 Parkur Hantu</button>
 <small class="mnHint">Semua duel kini 3D · Keyboard: WASD gerak, J serang, U/I/O skill</small><div id="apkBar"><button id="bUpd" type="button">🔄 Update</button><button id="bShare" type="button"><img src="gambar-game/menu/share.webp" alt="" draggable="false"><span>Share</span></button><button id="bApk" type="button"><img src="gambar-game/menu/download-apk.webp" alt="" draggable="false"><span>Download APK</span></button></div><details id="mVer"><summary id="mVerS">Versi</summary><div>doni-v10 · erick-v3 · timun-v5 · buto-v3 · lutung-v4 · saras-v3 · angling-v1 · dayang-v1 · nyi-v1 · siliwangi-v1 · ciung-v1 · sangkuriang-v1 · kiansantang-v1 · lina-v3 · tuyulbot-v1 · tuyulhalo-v1 · tuyulmecha-v1 · tuyulsetan-v1 · tuyultangan-v2 · golem-v2 · santi-v1 · roberick-v1 · lunara-v3</div></details>
 <div id="mnToast"></div>
+<div id="mnIE"><div class="ieBox"><button class="ieX" id="ieX" aria-label="Tutup">✕</button><h3 id="ieJudul"></h3><div class="ieTab" id="ieTab"></div><div class="ieIsi" id="ieIsi"></div></div></div>
 <div id="mnSet"><div class="mnSetBox"><h3>⚙️ Pengaturan</h3><label>Grafis 3D</label><div class="mnSetRow" id="mnGrafis"><button data-q="0">Rendah</button><button data-q="1">Sedang</button><button data-q="2">Tinggi</button></div><p>Rendah = paling ringan untuk HP kentang · Tinggi = model & bayangan penuh</p><label>🎵 Musik Menu</label><div class="mnSetRow" id="mnMusik"><button data-v="0">Mati</button><button data-v="1">Pelan</button><button data-v="2">Normal</button><button data-v="3">Keras</button></div><button class="btn g" id="mnSetX">Tutup</button></div></div></div>
 <div id="onl" class="scr"><div class="onwrap"><div class="onL"><h2>Main Online</h2><div class="onrow" id="oBalik" style="display:none"></div>
 <div class="onrow" id="oMode"><label>Mode</label><button class="btn on" data-m="duel">⚔️ Duel 1 vs 1</button><button class="btn" data-m="tim">👥 Duel Tim</button><button class="btn" data-m="pk">🏃 Parkur Hantu</button></div>
@@ -1599,7 +1600,7 @@ async function krpc(fn,body){if(!KBASE)throw new Error('Tidak terhubung ke serve
  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
  if(!r.ok){const m=String((j&&j.message)||t||('HTTP '+r.status));if(/PGRST202|Could not find the function/i.test(m))throw new Error('Fitur kartu belum dipasang di server.');const e=new Error(m.replace(/^SESI:\s*/,''));e.sesi=/^SESI:/.test(m);throw e}return j}
 async function muatKoleksi(){try{const k=await krpc('game_koleksi',{p_sesi:ksSesi()});KOL=Object.assign({login:false,hero:[],skin:[],kartu:[]},k||{});KOL.err=''}catch(e){KOL.err=e.message}
- if(!punyaHero(pick))pick='pocong';if($('#kar').classList.contains('on'))karRender();if($('#sel').classList.contains('on'))grid();if(KOL.login)akSamakan();if(typeof akBadge=='function')akBadge();if($('#akn')&&$('#akn').classList.contains('on'))akRender()}
+ if(!punyaHero(pick))pick='pocong';if(typeof ieMuat=='function'&&KOL.login&&!IE.d)ieMuat();if($('#kar').classList.contains('on'))karRender();if($('#sel').classList.contains('on'))grid();if(KOL.login)akSamakan();if(typeof akBadge=='function')akBadge();if($('#akn')&&$('#akn').classList.contains('on'))akRender()}
 // akun yang sedang masuk = sumber nama & foto game: salinan di HP ini selalu disamakan (penting setelah ganti akun)
 function akSamakan(){try{const n=String(KOL.nama||'').trim();if(n&&n!='Pemain'){localStorage.setItem('kgName',n);const o=$('#oName');if(o)o.value=n}
  if('foto' in KOL){if(KOL.foto)localStorage.setItem('kgFoto',KOL.foto);else localStorage.removeItem('kgFoto')}}catch(e){}}
@@ -2932,12 +2933,53 @@ $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-mn]');if
  if(k=='store')window.open('https://kalensari.web.id/','_blank');
  else if(k=='hero')$('#bChar').click();
  else if(k=='kartu')bukaKartu('koleksi');
- else if(k=='item')mnToast('🎒 Item segera hadir — nantikan ya!');
- else if(k=='event')mnToast('📣 Belum ada event — pantau terus ya!');
+ else if(k=='item')ieBuka('item');
+ else if(k=='event')ieBuka('event');
  else if(k=='mail')mnToast('📭 Belum ada pesan');
  else if(k=='notif'){const u=$('#bUpd');if(u&&u.classList.contains('on'))u.click();else mnToast('🔔 Tidak ada notifikasi baru')}
  else if(k=='set'){let q=1;try{const v=localStorage.getItem('uji3dKual');q=v!==null?+v:(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?1:2)}catch(x){}
   document.querySelectorAll('#mnGrafis button').forEach(x=>x.classList.toggle('on',+x.dataset.q===q));document.querySelectorAll('#mnMusik button').forEach(x=>x.classList.toggle('on',+x.dataset.v===MSK.lv));$('#mnSet').classList.add('on')}});
+// ===== ITEM & EVENT: tas, peti, pecahan skin, login harian 7 hari, misi harian (semua di Supabase) =====
+const IE={mode:'event',tab:'login',d:null,sibuk:false};
+const IE_BRG={peti_kayu:['📦','Peti Kayu','#6b4320'],peti_perak:['🎁','Peti Perak','#7d8794'],peti_emas:['👑','Peti Emas','#b8860b'],pecahan:['🧩','Pecahan Skin','#5a2a8a']};
+const ieIsiTeks=o=>Object.entries(o||{}).map(([k,v])=>(IE_BRG[k]?IE_BRG[k][0]:'')+' '+v+(k=='pecahan'?' pecahan':' '+(IE_BRG[k]?IE_BRG[k][1]:k))).join(' + ');
+const ieIkon=o=>{const k=Object.keys(o||{});return k.length?IE_BRG[k.includes('peti_emas')?'peti_emas':k.includes('peti_perak')?'peti_perak':k[0]][0]:'🎁'};
+function ieAdaHadiah(d){return !!d&&(d.login&&d.login.bisa||(d.misi||[]).some(m=>!m.klaim&&m.nilai>=m.target))}
+function ieTitik(){const d=IE.d,e=document.querySelector('#menu [data-mn="event"]'),t=document.querySelector('#menu [data-mn="item"]');
+ if(e)e.classList.toggle('ieAda',ieAdaHadiah(d));if(t)t.classList.toggle('ieAda',!!d&&['peti_kayu','peti_perak','peti_emas'].some(k=>(d.tas||{})[k]>0))}
+async function ieMuat(){if(!ksSesi()){IE.d={login:false};ieTitik();return}
+ try{const d=await krpc('game_item',{p_sesi:ksSesi()});IE.d=d||{login:false};IE.err=''}catch(e){IE.err=/belum dipasang|Could not find/i.test(e.message)?'Fitur Item & Event belum dipasang di server (jalankan supabase-game-item-event.sql).':e.message}
+ ieTitik();if($('#mnIE').classList.contains('on'))ieRender()}
+function ieBuka(mode){IE.mode=mode;IE.tab=mode=='event'?'login':'tas';$('#mnIE').classList.add('on');ieRender();ieMuat()}
+$('#ieX').onclick=()=>$('#mnIE').classList.remove('on');$('#mnIE').onclick=e=>{if(e.target.id==='mnIE')$('#mnIE').classList.remove('on')};
+async function iePanggil(fn,body,pesan){if(IE.sibuk)return;IE.sibuk=true;ieRender();
+ try{const d=await krpc(fn,Object.assign({p_sesi:ksSesi()},body||{}));IE.d=Object.assign({login:true},d);if(pesan)mnToast(pesan(d));if(fn=='game_tukar_skin')muatKoleksi()}
+ catch(e){mnToast('⚠️ '+e.message)}IE.sibuk=false;ieTitik();ieRender()}
+function ieRender(){const d=IE.d,ev=IE.mode=='event';$('#ieJudul').textContent=ev?'📣 Event':'🎒 Item';
+ $('#ieTab').innerHTML=ev?`<button data-t="login" class="${IE.tab=='login'?'on':''} ${d&&d.login&&d.login.bisa?'ieAda':''}">🗓️ Login Harian</button><button data-t="misi" class="${IE.tab=='misi'?'on':''} ${d&&(d.misi||[]).some(m=>!m.klaim&&m.nilai>=m.target)?'ieAda':''}">🎯 Misi Harian</button>`:'';
+ const el=$('#ieIsi');
+ if(IE.err&&!d){el.innerHTML=`<div class="ieLog">⚠️ ${IE.err}</div>`;return}
+ if(!d){el.innerHTML='<div class="ieLog">Memuat…</div>';return}
+ if(!d.login){el.innerHTML=`<div class="ieLog">Masuk akun warga desa Kalensari Store dulu supaya hadiahmu tersimpan.<br><button class="ieBtn" id="ieMasuk">Masuk Akun</button></div>`;$('#ieMasuk').onclick=()=>kMasuk('');return}
+ const S=IE.sibuk?'disabled':'';
+ if(ev&&IE.tab=='login'){const L=d.login;
+  el.innerHTML=`<div class="ieHari">${L.hadiah.map((h,i)=>{const n=i+1,sdh=L.bisa?n<L.hari:n<=L.hari,ini=L.bisa&&n==L.hari;return`<div class="ieHr ${sdh?'sdh':''} ${ini?'ini':''} ${n==7?'h7':''}"><b>Hari ${n}</b><i>${ieIkon(h)}</i><small>${ieIsiTeks(h)}</small></div>`}).join('')}</div>
+  <button class="ieBtn" id="ieKlaim" ${L.bisa&&!IE.sibuk?'':'disabled'}>${L.bisa?'🎁 Ambil Hadiah Hari '+L.hari:'✓ Sudah diambil · datang lagi besok'}</button>
+  <p class="ieKet">Masuk tiap hari untuk hadiah makin besar. Bolos sehari = mulai lagi dari Hari 1. Hari 7 = Peti Emas!</p>`;
+  $('#ieKlaim').onclick=()=>iePanggil('game_login_klaim',{},r=>'🎁 Dapat '+ieIsiTeks(r.dapat))}
+ else if(ev){el.innerHTML=(d.misi||[]).map(m=>{const ok=m.nilai>=m.target;return`<div class="ieMisi ${m.klaim?'done':''}"><div class="t"><b>${m.judul}</b><div class="ieBar"><i style="width:${Math.min(100,m.nilai/m.target*100)}%"></i></div><small>${m.nilai} / ${m.target}</small></div>
+   <span class="h">${ieIsiTeks(m.hadiah)}</span><button data-m="${m.k}" ${!m.klaim&&ok&&!IE.sibuk?'':'disabled'}>${m.klaim?'✓ Diambil':ok?'Ambil':'Belum'}</button></div>`}).join('')+
+   `<p class="ieKet">Misi dihitung dari pertandingan online (Main Bareng & Rank) · ganti baru setiap tengah malam.</p>`;
+  el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>iePanggil('game_misi_klaim',{p_misi:b.dataset.m},r=>'🎯 Dapat '+ieIsiTeks(r.dapat)))}
+ else{const t=d.tas||{},H=d.harga_skin||30,pec=t.pecahan|0,punya=new Set(d.skin||[]);
+  const kunci=Object.keys(SKINS).filter(s=>!SKINS[s].spr&&!punyaSkin(s)&&!punya.has(s));
+  el.innerHTML=`<div class="ieTas">${['peti_kayu','peti_perak','peti_emas','pecahan'].map(k=>{const B=IE_BRG[k],n=t[k]|0;return`<div class="ieBrg"><i style="background:radial-gradient(${B[2]},#000)">${B[0]}</i><b>${B[1]}</b><em>${k=='pecahan'?n+' / '+H:'×'+n}</em><br>${k=='pecahan'?'':`<button data-p="${k}" ${n>0&&!IE.sibuk?'':'disabled'}>Buka</button>`}</div>`}).join('')}</div>
+   <h4>🧩 Tukar ${H} Pecahan → 1 Skin</h4>${kunci.length?`<div class="ieSkin">${kunci.map(s=>`<div class="ieSk"><img src="${heroHead(SKINS[s].h,s)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>${SKINS[s].n}</b><button data-s="${s}" ${pec>=H&&!IE.sibuk?'':'disabled'}>Tukar</button></div>`).join('')}</div>`:'<p class="ieKet">Semua skin sudah kamu miliki 🎉</p>'}
+   <p class="ieKet">Peti didapat dari Login Harian & Misi Harian di menu Event. Kayu 2–5 · Perak 5–10 · Emas 12–20 pecahan.</p>`;
+  el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>iePanggil('game_peti_buka',{p_peti:b.dataset.p},r=>IE_BRG[r.peti][0]+' '+IE_BRG[r.peti][1]+' dibuka: '+ieIsiTeks(r.dapat)));
+  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('yakin')){el.querySelectorAll('.yakin').forEach(x=>{x.classList.remove('yakin');x.textContent='Tukar'});b.classList.add('yakin');b.textContent='Yakin?';return}
+   iePanggil('game_tukar_skin',{p_skin:b.dataset.s},r=>'✨ Skin '+(SKINS[r.skin]?SKINS[r.skin].n:r.skin)+' terbuka! Pilih di menu Hero')})}
+ $('#ieTab').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{IE.tab=b.dataset.t;ieRender()})}
 // ===== MENU HIDUP: tingkat gerak mengikuti pilihan Grafis (Rendah = diam · Sedang = tombol & animasi masuk · Tinggi = semua) =====
 function mnAturGerak(){const m=$('#menu');if(!m)return;let q=null;try{q=localStorage.getItem('uji3dKual')}catch(e){}
  const lv=q==null?((navigator.deviceMemory||4)>=6?2:1):+q;   // belum pernah memilih: HP RAM besar = Tinggi, lainnya = Sedang
@@ -3797,6 +3839,31 @@ html.kgapp #menu #bApk{display:none}
 #mnToast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.9);padding:.9cqw 2.2cqw;border-radius:1cqw;background:#0b0906f0;border:.2cqw solid #c9963a;font:400 1.7cqw 'Lilita One',Arial;color:#ffe9b0;opacity:0;pointer-events:none;transition:.25s;z-index:20;white-space:nowrap}
 #mnToast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #mnSet{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:#000a}#mnSet.on{display:flex}
+/* ===== ITEM & EVENT (data di Supabase: supabase-game-item-event.sql) ===== */
+#menu .mnSide button.ieAda::after{content:'';position:absolute;top:.4cqw;right:.4cqw;width:1.1cqw;height:1.1cqw;border-radius:50%;background:#ff3a2a;border:.15cqw solid #fff;box-shadow:0 0 .6cqw #ff3a2a}
+#mnIE{position:absolute;inset:0;z-index:31;display:none;align-items:center;justify-content:center;background:#000b;font-family:Arial}#mnIE.on{display:flex}
+#mnIE .ieBox{position:relative;width:72cqw;max-height:44cqw;display:flex;flex-direction:column;padding:1.4cqw 1.8cqw;border-radius:1.4cqw;background:linear-gradient(#1d160c,#0a0806);border:.25cqw solid #c9963a;color:#f3e6c4}
+#mnIE h3{font:400 2.4cqw 'Lilita One',Arial;color:#ffe48a;margin:0 0 .8cqw;text-align:center}#mnIE .ieX{position:absolute;right:1cqw;top:.8cqw;width:3.2cqw;height:3.2cqw;border-radius:50%;border:.15cqw solid #c9963a;background:#2a1e10;color:#ffe48a;font:700 1.8cqw Arial;cursor:pointer}
+#mnIE .ieTab{display:flex;gap:.8cqw;justify-content:center;margin-bottom:1cqw}#mnIE .ieTab button{font:400 1.6cqw 'Lilita One',Arial;padding:.5cqw 2.4cqw;border-radius:.8cqw;color:#fff;background:#1c2233;border:.18cqw solid #3a4870;cursor:pointer;position:relative}
+#mnIE .ieTab button.on{background:linear-gradient(#ffe48a,#e8a21a);color:#3a1c00;border-color:#fff3b0}#mnIE .ieTab button.ieAda::after{content:'';position:absolute;top:-.3cqw;right:-.3cqw;width:1cqw;height:1cqw;border-radius:50%;background:#ff3a2a}
+#mnIE .ieIsi{overflow-y:auto;flex:1;min-height:0;padding:.2cqw}#mnIE .ieKet{font:1.15cqw Arial;color:#a99a78;text-align:center;margin:.8cqw 0 0}
+#mnIE .ieHari{display:grid;grid-template-columns:repeat(7,1fr);gap:.8cqw}#mnIE .ieHr{border-radius:1cqw;padding:.8cqw .4cqw;text-align:center;background:#15110a;border:.18cqw solid #4a3a1e}
+#mnIE .ieHr b{display:block;font:400 1.4cqw 'Lilita One',Arial;color:#cdb98a}#mnIE .ieHr i{display:block;font-style:normal;font-size:3.4cqw;line-height:1.3}#mnIE .ieHr small{font:700 1.1cqw Arial;color:#f3e6c4}
+#mnIE .ieHr.sdh{opacity:.45}#mnIE .ieHr.sdh b::after{content:' ✓';color:#7dff8a}#mnIE .ieHr.ini{border-color:#ffe48a;background:linear-gradient(#3a2a10,#1a1208);box-shadow:0 0 1.2cqw #ffb70388}#mnIE .ieHr.h7{background:linear-gradient(#3a2a08,#160f04)}
+#mnIE .ieBtn{display:block;margin:1.2cqw auto 0;font:400 2cqw 'Lilita One',Arial;padding:.6cqw 4cqw;border-radius:1cqw;border:.18cqw solid #b6ffb0;background:linear-gradient(#5fd35a,#2a8a26);color:#fff;cursor:pointer}#mnIE .ieBtn:disabled{filter:grayscale(1);opacity:.6;cursor:default}
+#mnIE .ieMisi{display:flex;align-items:center;gap:1.2cqw;padding:.8cqw 1cqw;margin-bottom:.7cqw;border-radius:1cqw;background:#15110a;border:.15cqw solid #4a3a1e}#mnIE .ieMisi .t{flex:1;text-align:left}
+#mnIE .ieMisi .t b{font:700 1.4cqw Arial}#mnIE .ieBar{height:.9cqw;margin-top:.5cqw;border-radius:.5cqw;background:#000;overflow:hidden}#mnIE .ieBar i{display:block;height:100%;background:linear-gradient(90deg,#e8a21a,#ffe48a)}
+#mnIE .ieMisi small{font:1.1cqw Arial;color:#a99a78}#mnIE .ieMisi .h{font:700 1.3cqw Arial;white-space:nowrap}#mnIE .ieMisi button{font:400 1.4cqw 'Lilita One',Arial;padding:.4cqw 1.4cqw;border-radius:.8cqw;border:.15cqw solid #b6ffb0;background:linear-gradient(#5fd35a,#2a8a26);color:#fff;cursor:pointer;min-width:8cqw}
+#mnIE .ieMisi button:disabled{background:#2a2a2a;border-color:#555;color:#999;cursor:default}#mnIE .ieMisi.done{opacity:.55}
+#mnIE .ieTas{display:grid;grid-template-columns:repeat(4,1fr);gap:1cqw}#mnIE .ieBrg{text-align:center;padding:.8cqw;border-radius:1cqw;background:#15110a;border:.18cqw solid #4a3a1e}
+#mnIE .ieBrg i{display:flex;align-items:center;justify-content:center;margin:0 auto .3cqw;width:5.6cqw;height:5.6cqw;border-radius:50%;font-style:normal;font-size:3.2cqw}#mnIE .ieBrg b{display:block;font:700 1.3cqw Arial}#mnIE .ieBrg em{font:400 1.8cqw 'Lilita One',Arial;color:#ffe48a;font-style:normal}
+#mnIE .ieBrg button{margin-top:.5cqw;font:400 1.3cqw 'Lilita One',Arial;padding:.3cqw 1.6cqw;border-radius:.7cqw;border:.15cqw solid #ffe48a;background:linear-gradient(#e8a21a,#9a5a08);color:#fff;cursor:pointer}#mnIE .ieBrg button:disabled{filter:grayscale(1);opacity:.5;cursor:default}
+#mnIE h4{font:400 1.7cqw 'Lilita One',Arial;color:#ffe48a;margin:1.4cqw 0 .7cqw}#mnIE .ieSkin{display:grid;grid-template-columns:repeat(6,1fr);gap:.8cqw}
+#mnIE .ieSk{text-align:center;padding:.6cqw;border-radius:1cqw;background:#15110a;border:.15cqw solid #4a3a1e}#mnIE .ieSk img{width:6cqw;height:6cqw;border-radius:50%;object-fit:cover;background:#000;border:.15cqw solid #c9963a}
+#mnIE .ieSk b{display:block;font:700 1.1cqw Arial;margin:.3cqw 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mnIE .ieSk button{font:400 1.2cqw 'Lilita One',Arial;padding:.25cqw 1cqw;border-radius:.6cqw;border:.15cqw solid #b6ffb0;background:linear-gradient(#5fd35a,#2a8a26);color:#fff;cursor:pointer}
+#mnIE .ieSk button:disabled{filter:grayscale(1);opacity:.5;cursor:default}#mnIE .ieSk button.yakin{background:linear-gradient(#ff8a3a,#c8400a);border-color:#ffd0a0}
+#mnIE .ieLog{text-align:center;padding:3cqw 1cqw;font:700 1.5cqw Arial;color:#cdb98a}#mnIE .ieLog button{margin-top:1.2cqw}
+
 #mnSet .mnSetBox{width:40cqw;padding:1.6cqw 2cqw;border-radius:1.4cqw;background:linear-gradient(#1a140c,#0a0806);border:.25cqw solid #c9963a;text-align:center;font-family:Arial}
 #mnSet h3{font:400 2.4cqw 'Lilita One',Arial;color:#ffe48a;margin:0 0 1cqw}#mnSet label{display:block;font:700 1.3cqw Arial;color:#cdb98a;margin-bottom:.5cqw}
 #mnSet .mnSetRow{display:flex;gap:.8cqw;justify-content:center}#mnSet .mnSetRow button{flex:1;font:400 1.6cqw 'Lilita One',Arial;padding:.6cqw;border-radius:.8cqw;color:#fff;background:#1c2233;border:.18cqw solid #3a4870}

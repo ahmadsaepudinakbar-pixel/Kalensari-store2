@@ -11653,7 +11653,7 @@ function tampilkanMenu() {
 // Lobi: pilih tim, siap, pembuat room mengatur arena / target kill / bot. Pertandingan: tiap HP menjalankan hero-nya sendiri,
 // server meneruskan keadaan semua pemain ke semua (pesan 'st'/'in' + w = id pengirim). Bot dijalankan HP pembuat room.
 // Koordinat dikirim dalam sudut pandang Tim Biru; pemain Tim Merah mencerminkan dunia, jadi semua orang melihat timnya di bawah layar.
-const TIM = { on: MODE === 'timbuat' || MODE === 'timgabung' || MODE === 'nanas', me: 0, hostId: 0, host: false, pl: [], a: 1, kw: 10, state: 'lobby', saya: null,
+const TIM = { on: MODE === 'timbuat' || MODE === 'timgabung' || MODE === 'nanas', mk: new Map(), me: 0, hostId: 0, host: false, pl: [], a: 1, kw: 10, state: 'lobby', saya: null,
   skor: [0, 0], obj: new Map(), bot: new Map(), main: false, sisa: 300, DUR: 300, terakhir: null, hidupT: 0, sudahMain: false, kode: '', lobiTunda: null, akhir: false };
 const IKON_AR = ['🏫', '⛩️', '🌾', '💗', '🌳'], TIM_KW = [3, 5, 10, 15, 20], NAMA_TIM = ['TIM BIRU', 'TIM MERAH'], IKON_H = { pocong: '👻', kuntilanak: '🩸', tuyul: '👶', genderuwo: '👹', pitung: '🥋', erick: '🔥', doni: '⛓️', timunmas: '🥒', buto: '👺', lutung: '🐒', saras: '⚡', angling: '🦅', dayang: '🌸', nyiroro: '🧜‍♀️', siliwangi: '🐯', ciung: '🐓', sangkuriang: '🛶', kiansantang: '🗡️', wiro: '🪓', roro: '🛕', masdim: '🔫', wewe: '👶', blorong: '🐍', dewisri: '🌾', arjuna: '🏹', rawa: '💀', guntur: '⚡', patimura: '🗡️', woyo: '🛵' };
 const escH = x => String(x == null ? '' : x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -11795,7 +11795,7 @@ async function timMulai(m) {
   { const lain = m.pl.filter(p => p.i !== m.me); muatTahap(45, 50); let k = 0;
     for (const p of lain) { if (p.bot && TIM.host && !WN.botSrv) await buatBotTim(p); else await buatObjTim(p); k++; muatTahap(45 + 40 * k / lain.length, 45 + 40 * Math.min(1, (k + 1) / lain.length)); } }
   TIM.DUR = m.dur > 0 ? m.dur : 300;   // batas durasi dari lobi Main Bareng (5/7/10/15 menit)
-  TIM.skor = [0, 0]; TIM.sisa = TIM.DUR; TIM.mulaiT = performance.now(); TIM.akhir = false; TIM.hidupT = 0; TIM.terakhir = null; TIM.sudahMain = true; TIM.lobiTunda = null;
+  TIM.skor = [0, 0]; TIM.mk = new Map(); TIM.sisa = TIM.DUR; TIM.mulaiT = performance.now(); TIM.akhir = false; TIM.hidupT = 0; TIM.terakhir = null; TIM.sudahMain = true; TIM.lobiTunda = null;
   NET.antre = []; mainLagi(); NET.on = true; TIM.main = true;
   $('#nmlawan').textContent = '· ' + NAMA_TIM[TIM.saya.tm]; $('#nmhero').textContent = NAMA_HERO[HERO] + ' · ' + NAMA_ARENA[ARENA];
   $('#timHud').style.display = ''; updHudTim();
@@ -11877,6 +11877,7 @@ function killBerikut() {
 function timTerimaMati(id, oleh) {
   const tm = timOf(id); if (tm < 0 || TIM.akhir) return;
   if (WN.on) oleh = wnCatatMati(id, oleh);   // War Nanas: kill / assist / mati + kartu emas
+  if (oleh != null && timOf(oleh) === 1 - tm) TIM.mk.set(oleh, (TIM.mk.get(oleh) || 0) + 1);   // jumlah kill tiap pemain (Misi Harian)
   TIM.skor[1 - tm]++;
   killCatat(id, oleh);   // pengumuman kill besar di tengah atas
   updHudTim();
@@ -11884,7 +11885,7 @@ function timTerimaMati(id, oleh) {
 }
 function timAkhir(menang) {   // menang = 0/1, -1 = seri
   if (TIM.akhir) return; TIM.akhir = true; SELESAI = true; K.bidik = false; if (WN_ONLINE) wnLupaMain();
-  if (TIM.host) { const mNet = WN_ONLINE && menang >= 0 ? menang ^ WN.saya : menang; netEvent({ k: 'akhir', m: mNet }); kirimKeadaanTim(); const mvp = RANK ? rkMvpNet() : null; setTimeout(() => kirim(RANK ? { t: 'tmOver', m: mNet, mvp } : { t: 'tmOver' }), 400); }
+  if (TIM.host) { const mNet = WN_ONLINE && menang >= 0 ? menang ^ WN.saya : menang; netEvent({ k: 'akhir', m: mNet }); kirimKeadaanTim(); const mvp = RANK ? rkMvpNet() : null, st = misiStat(); setTimeout(() => kirim(RANK ? { t: 'tmOver', m: mNet, mvp, st } : { t: 'tmOver', m: mNet, st }), 400); }
   const saya = TIM.saya.tm, t = $('#hasilT');
   setTimeout(() => {
     const satu = menang >= 0 && TIM.pl.filter(p => p.tm === menang).length === 1 ? TIM.pl.find(p => p.tm === menang) : null;   // duel 1 lawan 1: tampilkan nama pemenang
@@ -12117,6 +12118,9 @@ function voiceUpd() {   // dipanggil tiap frame dari updTim (ringan: sinkron tia
 // ---------- RANK ONLINE: MVP & poin ----------
 const RK_T = [[0, 'Anak Bawang', '🌱', '#8fd06a'], [100, 'Prajurit', '🛡️', '#a9b6c8'], [250, 'Jagoan', '⚔️', '#d0924a'], [450, 'Pendekar', '🥋', '#4ab8e8'], [700, 'Ksatria', '🐎', '#7a8cff'], [1000, 'Panglima Tempur', '🦅', '#c46cff'], [1400, 'Suhu', '🐉', '#ff7a3a'], [1900, 'Sepuh', '👑', '#ffd040']];
 const RKH = { d: null };
+function misiStat() {   // Misi Harian: [id pemain, kill, rebut tugu] untuk server (hanya pemain manusia; server menyaring yang masuk akun)
+  return TIM.pl.filter(p => !p.bot).map(p => [p.i, (TIM.mk && TIM.mk.get(p.i)) | 0, WN.on ? ((WN.sk.get(p.i) || {}).tugu | 0) : 0]);
+}
 function rkMvpNet() {   // MVP tiap tim (urutan tim server: 0 = Merah, 1 = Putih)
   const lok = [0, 1].map(t => { let b = 0, bs = -1e9; TIM.pl.forEach(p => { if (p.tm !== t) return; const v = wnSkor(WN.sk.get(p.i) || wnSkBaru(p.i)); if (v > bs) { bs = v; b = p.i; } }); return b; });
   return [lok[0 ^ WN.saya], lok[1 ^ WN.saya]];
