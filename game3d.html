@@ -3280,7 +3280,7 @@ const DN = { cepat: 4.1,
 const DW = { combo: 0, comboT: 0 };
 const DN_MERAH = 0xff1a1a, DN_DARAH = 0xb00000, DN_PUTIH = 0xffe0d8;
 const DN_WARNA = [{ m: 0xff1a1a, d: 0xb00000, p: 0xffe0d8, c: 0xff3020, s: 0xffc0a0, n: 0xff0000, mata: 0xc01010, gir: 0x8a0a0a, teks: '#ff4040', ban: '#ff5050' },   // Doni: merah
-  { m: 0x2a8cff, d: 0x0a4ec8, p: 0xd8f0ff, c: 0x40b4ff, s: 0xa8e4ff, n: 0x2070ff, mata: 0x1060e0, gir: 0x0a3a9a, teks: '#5ab0ff', ban: '#6ab8ff' },   // skin Robot Manchung: biru
+  { m: 0xffc81e, d: 0xb07800, p: 0xfff8dc, c: 0xffe066, s: 0xfff0b0, n: 0xffb400, mata: 0xd8a010, gir: 0x9a7008, teks: '#ffd84a', ban: '#ffe070' },   // skin Robot Manchung: emas bercahaya (kuning emas + inti putih, lebih kuning dari Dawala)
   { m: 0xffb21a, d: 0xc4400a, p: 0xfff0c8, c: 0xff7a1a, s: 0xffd890, n: 0xff5a10, mata: 0xb86a08, gir: 0x8a4a06, teks: '#ffc23a', ban: '#ffcc55' },
   { m: 0x4ad8ff, d: 0x1a6aa8, p: 0xffffff, c: 0x9af0ff, s: 0xfff27a, n: 0x30b8ff, mata: 0x3a4048, gir: 0x0a3a6a, teks: '#7ae4ff', ban: '#8ae8ff' }];   // skin Gendra: biru pianika + putih (selang), percik kuning   // skin Dawala: emas & merah-oranye (ikut tekstur kotak-kotak merah + kuning)
 const dnI = w => w === 3 ? 3 : w === 2 ? 2 : w ? 1 : 0, dnW = w => DN_WARNA[dnI(w)], dnBiru = () => P.skin === 'robot' ? 1 : P.skin === 'dawala' ? 2 : P.skin === 'gendra' ? 3 : 0;   // warna efek ikut skin Doni (dikirim lewat jaringan sebagai angka 0/1)
@@ -3301,6 +3301,15 @@ function siapkanDoni(gl, m, T) {
   T.tanganD = null; m.traverse(o => { if (!T.tanganD && o.isBone && /RightHand$/.test(o.name)) T.tanganD = o; });
   let pn = null; m.traverse(o => { if (!pn && o.name === 'pianikaDoni') pn = o; });   // skin Gendra: pianika di tangan kanan (tampil hanya saat diam / main pianika)
   if (pn) { T.pianika = pn; pn.visible = false; m.traverse(o => { if (!T.kepalaD && o.isBone && /Head$/.test(o.name)) T.kepalaD = o; }); dnPianikaSumber(pn); DN_GENDRA.add(T); }
+  if (T.skin === 'robot') {   // skin Robot Manchung: bola cahaya emas di kedua telapak tangan (berdenyut) — seperti gambar konsep
+    const bola = []; m.traverse(o => { if (o.isBone && /(Left|Right)Hand$/.test(o.name)) bola.push(o); });
+    bola.forEach((b, k) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: T_BULAT, color: 0xffd040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      const inti = new THREE.Sprite(new THREE.SpriteMaterial({ map: T_BULAT, color: 0xfff6d0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      sp.renderOrder = inti.renderOrder = 4; sp.frustumCulled = inti.frustumCulled = false; sp.scale.setScalar(.001); inti.scale.setScalar(.001); const ws = new THREE.Vector3();
+      sp.onBeforeRender = () => { if (!sp.userData.k) { sp.parent.getWorldScale(ws); sp.userData.k = 1 / (ws.x || 1); } const t = performance.now() / 1000 + k * 1.7, f = .85 + .2 * Math.sin(t * 5.2) + .06 * Math.sin(t * 13);
+        sp.scale.setScalar(.62 * f * sp.userData.k); inti.scale.setScalar(.22 * f * sp.userData.k); sp.material.opacity = .75 + .2 * Math.sin(t * 5.2); };
+      b.add(sp); b.add(inti); });
+  }
 }
 function tanganDoni(T) { const v = new THREE.Vector3(); if (T.tanganD) T.tanganD.getWorldPosition(v); else v.copy(T.root.position).setY(1.1); return v; }
 
