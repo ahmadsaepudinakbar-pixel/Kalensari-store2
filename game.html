@@ -507,7 +507,7 @@ window.pkUiGagal=function(img,teks,kelas){var e=document.createElement('span');e
 <div id="wrap">
 <canvas id="cv" width="800" height="400"></canvas>
 <div id="menu" class="scr on mnu"><div class="mnLatarB"></div><div class="mnLatar"></div><div class="mnLatarL"></div><div class="mnLatarR"></div><div class="mnVig"></div><div class="mnHidup" aria-hidden="true"><div class="awan"></div><div class="awan b"></div><div class="bulan"></div><div class="kilauLogo"></div></div>
-<button id="akBadge" title="Akun game"><i></i><span>Masuk</span><em id="mnTk">Ketuk untuk masuk</em><b class="mnBar"><u id="mnBarI"></u></b></button>
+<button id="akBadge" title="Akun game"><i class="hbB"></i><div class="akNm"><span>Masuk</span><small id="akGelar" class="hg"></small></div><em id="mnTk">Ketuk untuk masuk</em><b class="mnBar"><u id="mnBarI"></u></b></button>
 <div class="mnSide"><button data-mn="store"><img src="gambar-game/menu/store.webp" alt="" draggable="false"><span>Store</span></button><button data-mn="hero"><img src="gambar-game/menu/hero.webp" alt="" draggable="false"><span>Hero</span></button><button data-mn="kartu"><img src="gambar-game/menu/kartu.webp" alt="" draggable="false"><span>Kartu</span><i class="mnDot" id="mnDotKartu"></i></button><button data-mn="item"><img src="gambar-game/menu/item.webp" alt="" draggable="false"><span>Item</span></button><button data-mn="event"><img src="gambar-game/menu/event.webp" alt="" draggable="false"><span>Event</span></button></div>
 <div class="mnTop"><button data-mn="mail" title="Pesan"><img src="gambar-game/menu/mail.webp" alt="" draggable="false"><i class="mnDot" id="mnDotMail"></i></button><button data-mn="notif" title="Notifikasi"><img src="gambar-game/menu/notifikasi.webp" alt="" draggable="false"><i class="mnDot" id="mnDotNotif"></i></button><button data-mn="set" title="Pengaturan"><img src="gambar-game/menu/pengaturan.webp" alt="" draggable="false"></button></div>
 <img class="mnLogo" src="gambar-game/menu/logo.webp" alt="KALENSARI GAME" draggable="false"><div class="mnPita"><span>DUEL 1 VS 1</span></div>
@@ -1601,7 +1601,7 @@ async function krpc(fn,body){if(!KBASE)throw new Error('Tidak terhubung ke serve
  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
  if(!r.ok){const m=String((j&&j.message)||t||('HTTP '+r.status));if(/PGRST202|Could not find the function/i.test(m))throw new Error('Fitur kartu belum dipasang di server.');const e=new Error(m.replace(/^SESI:\s*/,''));e.sesi=/^SESI:/.test(m);throw e}return j}
 async function muatKoleksi(){try{const k=await krpc('game_koleksi',{p_sesi:ksSesi()});KOL=Object.assign({login:false,hero:[],skin:[],kartu:[]},k||{});KOL.err=''}catch(e){KOL.err=e.message}
- if(!punyaHero(pick))pick='pocong';if(typeof ieMuat=='function'&&KOL.login&&!IE.d)ieMuat();if($('#kar').classList.contains('on'))karRender();if($('#sel').classList.contains('on'))grid();if(KOL.login)akSamakan();if(typeof akBadge=='function')akBadge();if($('#akn')&&$('#akn').classList.contains('on'))akRender()}
+ if(!punyaHero(pick))pick='pocong';if(typeof ieMuat=='function'&&KOL.login&&!IE.d)ieMuat();if($('#kar').classList.contains('on'))karRender();if($('#sel').classList.contains('on'))grid();if(KOL.login){akSamakan();hsMuat()}if(typeof akBadge=='function')akBadge();if($('#akn')&&$('#akn').classList.contains('on'))akRender()}
 // akun yang sedang masuk = sumber nama & foto game: salinan di HP ini selalu disamakan (penting setelah ganti akun)
 function akSamakan(){try{const n=String(KOL.nama||'').trim();if(n&&n!='Pemain'){localStorage.setItem('kgName',n);const o=$('#oName');if(o)o.value=n}
  if('foto' in KOL){if(KOL.foto)localStorage.setItem('kgFoto',KOL.foto);else localStorage.removeItem('kgFoto')}}catch(e){}}
@@ -1731,6 +1731,33 @@ $('#kDet').addEventListener('click',e=>{const d=$('#kDet');if(e.target===d||e.ta
 $('#kar').addEventListener('contextmenu',e=>{if(e.target.closest('.kc,.kDet,.krwF'))e.preventDefault()});   // kartu tidak bisa disimpan lewat klik kanan / tahan lama
 $('#kar').addEventListener('dragstart',e=>{if(e.target.tagName=='IMG')e.preventDefault()});
 $('#kBack').onclick=()=>{kCamOff();$('#kPop').classList.remove('on');$('#kDet').classList.remove('on');sc('menu')};
+// ===== HIASAN PROFIL: bingkai foto & gelar (milik pemain disimpan di Supabase: supabase-game-hiasan.sql) =====
+// [nama, kelas, warna bingkai [luar, dalam], cahaya, cara dapat] — samakan dengan game_hiasan_katalog() di SQL
+const HIAS={b_kayu:['Bingkai Kayu','biasa',['#c8925a','#6b4320'],'','Gratis'],b_perunggu:['Bingkai Perunggu','biasa',['#f0b070','#9a5a28'],'','Peti'],
+ b_perak:['Bingkai Perak','langka',['#f4f8ff','#8a94a2'],'#cfe6ff88','Peti Perak / Emas'],b_giok:['Bingkai Giok','langka',['#8affc8','#128a5a'],'#3affa088','Peti Perak / Emas'],
+ b_api:['Bingkai Api Neraka','epik',['#ffd040','#ff3a1a'],'#ff5a1acc','Peti Emas'],b_gaib:['Bingkai Ungu Gaib','epik',['#f0a8ff','#7a2ad8'],'#b04affcc','Peti Emas'],
+ b_emas:['Bingkai Emas Kerajaan','legendaris',['#fff3a0','#d4a017'],'#ffcc33ee','Peti Emas (langka sekali)'],
+ b_rk3:['Bingkai Pendekar','rank',['#bfe8ff','#4ab8e8'],'#4ab8e8bb',450],b_rk5:['Bingkai Panglima','rank',['#f0c8ff','#c46cff'],'#c46cffcc',1000],b_rk7:['Bingkai Sepuh','rank',['#fff8c0','#ffd040'],'#ffd040ff',1900],
+ g_warga:['Warga Kalensari','biasa',0,0,'Gratis'],g_jawara:['Jawara Kampung','biasa',0,0,'Peti'],g_tuyul:['Pemburu Tuyul','biasa',0,0,'Peti'],g_hutan:['Penunggu Hutan','biasa',0,0,'Peti'],g_gaspol:['Si Paling Gaspol','biasa',0,0,'Peti'],
+ g_nanas:['Pendekar Nanas','langka',0,0,'Peti Perak / Emas'],g_buto:['Raja Buto','langka',0,0,'Peti Perak / Emas'],g_kunti:['Ratu Kunti','langka',0,0,'Peti Perak / Emas'],g_petir:['Pawang Petir','langka',0,0,'Peti Perak / Emas'],
+ g_genderuwo:['Raja Genderuwo','epik',0,0,'Peti Emas'],g_dukun:['Dukun Sakti','epik',0,0,'Peti Emas'],g_sultan:['Sultan Desa','legendaris',0,0,'Peti Emas (langka sekali)'],
+ g_rk1:['Prajurit','rank',0,0,100],g_rk2:['Jagoan','rank',0,0,250],g_rk3:['Pendekar','rank',0,0,450],g_rk4:['Ksatria','rank',0,0,700],g_rk5:['Panglima Tempur','rank',0,0,1000],g_rk6:['Suhu','rank',0,0,1400],g_rk7:['Sepuh','rank',0,0,1900]};
+const HIAS_WARNA={biasa:'#d8dde8',langka:'#6ab8ff',epik:'#d08aff',legendaris:'#ffd040',rank:'#ffb050'},HIAS_KELAS={biasa:'Biasa',langka:'Langka',epik:'Epik',legendaris:'Legendaris',rank:'Rank'};
+const hiasWarnaG=id=>{const h=HIAS[id];if(!h)return HIAS_WARNA.biasa;if(h[1]=='rank'&&typeof RK_T!='undefined'){const t=RK_T.find(x=>x[0]==h[4]);if(t)return t[3]}return HIAS_WARNA[h[1]]};
+const hiasCara=id=>{const h=HIAS[id];if(!h)return'';if(typeof h[4]=='number'){const t=typeof RK_T!='undefined'&&RK_T.find(x=>x[0]==h[4]);return'Rank '+(t?t[2]+' '+t[1]:h[4]+' poin')}return h[4]};
+const hiasGelar=id=>{const h=HIAS[id];return h&&id[0]=='g'?`<small class="hg k_${h[1]}" style="--gc:${hiasWarnaG(id)}">${h[1]=='rank'&&typeof RK_T!='undefined'?(RK_T.find(x=>x[0]==h[4])||['',''])[2]+' ':''}${h[0]}</small>`:''};
+(function hiasCss(){let c='';for(const id in HIAS){const h=HIAS[id];if(id[0]!='b')continue;const[a,b]=h[2],g=h[3];
+  c+=`.hbB.hb_${id}{border-color:${a}!important;box-shadow:0 0 0 var(--hw,.15cqw) ${b},0 0 0 calc(var(--hw,.15cqw)*2) ${a}${g?`,0 0 calc(var(--hw,.15cqw)*7) ${g}`:''}!important}`;
+  c+=`.hbR.hb_${id}{background:conic-gradient(${a},${b},${a},${b},${a})!important;box-shadow:0 0 1cqw ${g||'#0008'}!important}`}
+ const st=document.createElement('style');st.textContent=c;document.head.appendChild(st)})();
+let HS=(()=>{try{return JSON.parse(localStorage.getItem('kgHias')||'null')}catch(e){return null}})()||{punya:[],bingkai:'b_kayu',gelar:'g_warga'};
+const hsPunya=id=>!!HIAS[id]&&(HIAS[id][4]=='Gratis'||(HS.punya||[]).includes(id));
+function hsSimpan(h){HS=Object.assign({punya:[],bingkai:'b_kayu',gelar:'g_warga'},h||{});try{localStorage.setItem('kgHias',JSON.stringify(HS))}catch(e){}if(typeof akBadge=='function')akBadge()}
+async function hsMuat(){if(!ksSesi())return;try{const d=await krpc('game_hiasan',{p_sesi:ksSesi()});if(d&&d.login&&d.hiasan)hsSimpan(d.hiasan);HS.err=''}catch(e){HS.err=/Could not find|belum dipasang/i.test(e.message)?'Fitur Hiasan belum dipasang di server (jalankan supabase-game-hiasan.sql).':e.message}
+ if($('#mnIE')&&$('#mnIE').classList.contains('on')&&IE.tab=='hias')ieRender()}
+async function hsPakai(jenis,id){if(IE.sibuk)return;IE.sibuk=true;ieRender();
+ try{const d=await krpc('game_hiasan_set',{p_sesi:ksSesi(),p_bingkai:jenis=='b'?id:null,p_gelar:jenis=='g'?id:null});if(d&&d.hiasan)hsSimpan(d.hiasan);mnToast('✅ '+HIAS[id][0]+' dipakai');if(typeof netSend=='function'&&NET.ws&&NET.ws.readyState===1)netSend({t:'hias'})}
+ catch(e){mnToast('⚠️ '+e.message)}IE.sibuk=false;ieRender()}
 // ===== AKUN GAME: masuk / daftar akun warga desa + nama & foto profil =====
 const AKG={foto:null,ubahFoto:false};
 const akFotoLokal=()=>{try{return localStorage.getItem('kgFoto')||''}catch(e){return''}};
@@ -1742,7 +1769,8 @@ function kirimFoto(){if(NET.ws&&NET.ws.readyState===1)netSend({t:'foto',f:FOTO_K
 function fotoKecilCek(){const f=akFotoSaya()||'';if(f===FOTO_SUMBER)return;FOTO_SUMBER=f;if(!f){FOTO_KECIL='';kirimFoto();return}
  const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,72,72);
   let d=c.toDataURL('image/webp',.72);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/jpeg',.72);FOTO_KECIL=d.length<9000?d:''}catch(e){FOTO_KECIL=''}kirimFoto()};im.onerror=()=>{FOTO_KECIL=''};im.src=f}
-function akBadge(){fotoKecilCek();const b=$('#akBadge');if(!b)return;akGambar(b.querySelector('i'),akFotoSaya());b.querySelector('span').textContent=KOL.login?myName():'Masuk / Daftar'}
+function akBadge(){fotoKecilCek();const b=$('#akBadge');if(!b)return;const i=b.querySelector('i');akGambar(i,akFotoSaya());b.querySelector('span').textContent=KOL.login?myName():'Masuk / Daftar';
+ i.className='hbB'+(KOL.login?' hb_'+HS.bingkai:'');const g=$('#akGelar');if(g){const h=KOL.login&&HIAS[HS.gelar];g.className='hg'+(h?' k_'+h[1]:'');g.style.setProperty('--gc',h?hiasWarnaG(HS.gelar):'');g.textContent=h?(h[1]=='rank'?(RK_T.find(x=>x[0]==h[4])||['',''])[2]+' ':'')+h[0]:''}}
 function akMsg(t,err){const e=$('#akMsg');e.textContent=t||'';e.className='akMsg'+(err?' err':'')}
 function bukaAkun(){AKG.foto=null;AKG.ubahFoto=false;akMsg('');$('#akNama').value=myName()=='Pemain'?'':myName();akRender();sc('akn')}
 function akRender(){
@@ -2744,7 +2772,7 @@ function mbRender(){const r=MB.room,E=$('#mbl');
  let pl='';for(let k=0;k<(rkM?Math.max(3,orang.length):r.max);k++){const p=diKotak(k);
   const tim=timM&&p,aku=p&&p.k===r.me;
   if(p&&p.bot){pl+=`<div class="mbp bot ${timM?(p.tm?'tr':'tb'):''}" ${host&&timM?`data-btim="${p.k}"`:''}><i class="rb">🤖</i><span>${esc(p.n)}</span>${host?`<b class="bx" data-bdel="${p.k}">✖</b>`:''}${timM?`<u>${p.tm?TR:TB}${host?' · ketuk ganti':''}</u>`:lbl(k)}</div>`;continue}
-  pl+=p?`<div class="mbp ${aku?'me':''} ${p.on?'':'off'} ${tim?(p.tm?'tr':'tb'):''}" ${tim&&aku?'data-tukar':''}>${MB.foto&&MB.foto[p.k]?`<i class="ft" style="--c:${MBWARNA[p.k%MBWARNA.length]}"><img src="${MB.foto[p.k]}" alt=""></i>`:`<i style="--c:${MBWARNA[p.k%MBWARNA.length]};--h:${(p.k*57)%360}deg"><img src="${MBIMG('avatar-hantu')}" alt=""></i>`}<span>${esc(p.n)}${aku?' (kamu)':''}</span>${p.h?'<em>👑</em>':''}${tim?`<u>${p.tm?TR:TB}${aku?' · ketuk ganti':''}</u>`:lbl(k)}</div>`
+  pl+=p?`<div class="mbp ${aku?'me':''} ${p.on?'':'off'} ${tim?(p.tm?'tr':'tb'):''}" ${tim&&aku?'data-tukar':''}>${MB.foto&&MB.foto[p.k]?`<i class="ft hbR ${p.hb&&HIAS[p.hb]?'hb_'+p.hb:''}" style="--c:${MBWARNA[p.k%MBWARNA.length]}"><img src="${MB.foto[p.k]}" alt=""></i>`:`<i class="hbR ${p.hb&&HIAS[p.hb]?'hb_'+p.hb:''}" style="--c:${MBWARNA[p.k%MBWARNA.length]};--h:${(p.k*57)%360}deg"><img src="${MBIMG('avatar-hantu')}" alt=""></i>`}<span>${esc(p.n)}${aku?' (kamu)':''}</span>${hiasGelar(p.hg)}${p.h?'<em>👑</em>':''}${tim?`<u>${p.tm?TR:TB}${aku?' · ketuk ganti':''}</u>`:lbl(k)}</div>`
    :`<div class="mbp kos ${MB.ops===k?'pil':''} ${timM?(k%2?'tr':'tb'):''}" data-tambah="${k}"><b>＋</b>${wnM?'🤖 Bot otomatis':'Tambah'}${lbl(k)}</div>`}
  const ops=MB.ops!=null&&!diKotak(MB.ops)?`<div class="mbops"><b>Kotak ${MB.ops+1}${duel?(MB.ops<2?' · ⚔️ Pemain':' · 👁️ Wasit'):timM?(MB.ops%2?' · '+TR:' · '+TB):''}</b><button class="mbb" data-opsi="pindah">📍 Pindah ke kotak ini</button><button class="mbb kd" data-opsi="teman">👥 Teman yang aktif</button><button class="mbb" data-opsi="acak">🎲 Random</button>${host&&!rkM?`<button class="mbb wa" data-opsi="bot">🤖 Bot</button>`:''}<button class="mbb x" data-opsi="tutup">✖</button></div>`:'';
  const modeH=Object.keys(MBM).filter(k=>k!='umpet').map(k=>`<div class="mbm ${k} ${mode==k?'on':''} ${host?'':'dis'}" ${host?`data-mode="${k}"`:''}>${MBM[k].img?`<img src="${MBIMG(MBM[k].img)}" alt="">`:`<span class="mbmE" style="background:${MBM[k].bg}">${MBM[k].e}</span>`}<div class="mt"><b>${MBM[k].n}</b><small>${MBM[k].d}</small></div></div>`).join('');
@@ -2943,7 +2971,7 @@ $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-mn]');if
 // ===== ITEM & EVENT: tas, peti, pecahan skin, login harian 7 hari, misi harian (semua di Supabase) =====
 const IE={mode:'event',tab:'login',d:null,sibuk:false};
 const IE_BRG={peti_kayu:['📦','Peti Kayu','#6b4320'],peti_perak:['🎁','Peti Perak','#7d8794'],peti_emas:['👑','Peti Emas','#b8860b'],pecahan:['🧩','Pecahan Skin','#5a2a8a']};
-const ieIsiTeks=o=>Object.entries(o||{}).map(([k,v])=>(IE_BRG[k]?IE_BRG[k][0]:'')+' '+v+(k=='pecahan'?' pecahan':' '+(IE_BRG[k]?IE_BRG[k][1]:k))).join(' + ');
+const ieIsiTeks=o=>Object.entries(o||{}).map(([k,v])=>k=='hiasan'?'✨ '+(HIAS[v]?(v[0]=='b'?'':'Gelar ')+HIAS[v][0]:v)+' (hiasan baru!)':k=='hiasan_dobel'?'('+(HIAS[v]?HIAS[v][0]:v)+' sudah dimiliki → jadi pecahan)':(IE_BRG[k]?IE_BRG[k][0]:'')+' '+v+(k=='pecahan'?' pecahan':' '+(IE_BRG[k]?IE_BRG[k][1]:k))).join(' + ');
 const ieIkon=o=>{const k=Object.keys(o||{});return k.length?IE_BRG[k.includes('peti_emas')?'peti_emas':k.includes('peti_perak')?'peti_perak':k[0]][0]:'🎁'};
 function ieAdaHadiah(d){return !!d&&(d.login&&d.login.bisa||(d.misi||[]).some(m=>!m.klaim&&m.nilai>=m.target))}
 function ieTitik(){const d=IE.d,e=document.querySelector('#menu [data-mn="event"]'),t=document.querySelector('#menu [data-mn="item"]');
@@ -2951,13 +2979,13 @@ function ieTitik(){const d=IE.d,e=document.querySelector('#menu [data-mn="event"
 async function ieMuat(){if(!ksSesi()){IE.d={login:false};ieTitik();return}
  try{const d=await krpc('game_item',{p_sesi:ksSesi()});IE.d=d||{login:false};IE.err=''}catch(e){IE.err=/belum dipasang|Could not find/i.test(e.message)?'Fitur Item & Event belum dipasang di server (jalankan supabase-game-item-event.sql).':e.message}
  ieTitik();if($('#mnIE').classList.contains('on'))ieRender()}
-function ieBuka(mode){IE.mode=mode;IE.tab=mode=='event'?'login':'tas';$('#mnIE').classList.add('on');ieRender();ieMuat()}
+function ieBuka(mode,tab){IE.mode=mode;IE.tab=tab||(mode=='event'?'login':'tas');$('#mnIE').classList.add('on');ieRender();ieMuat();if(mode=='item')hsMuat()}
 $('#ieX').onclick=()=>$('#mnIE').classList.remove('on');$('#mnIE').onclick=e=>{if(e.target.id==='mnIE')$('#mnIE').classList.remove('on')};
 async function iePanggil(fn,body,pesan){if(IE.sibuk)return;IE.sibuk=true;ieRender();
- try{const d=await krpc(fn,Object.assign({p_sesi:ksSesi()},body||{}));IE.d=Object.assign({login:true},d);if(pesan)mnToast(pesan(d));if(fn=='game_tukar_skin')muatKoleksi()}
+ try{const d=await krpc(fn,Object.assign({p_sesi:ksSesi()},body||{}));IE.d=Object.assign({login:true},d);if(pesan)mnToast(pesan(d));if(fn=='game_tukar_skin')muatKoleksi();if(fn=='game_peti_buka'&&d&&d.dapat&&d.dapat.hiasan)hsMuat()}
  catch(e){mnToast('⚠️ '+e.message)}IE.sibuk=false;ieTitik();ieRender()}
 function ieRender(){const d=IE.d,ev=IE.mode=='event';$('#ieJudul').textContent=ev?'📣 Event':'🎒 Item';
- $('#ieTab').innerHTML=ev?`<button data-t="login" class="${IE.tab=='login'?'on':''} ${d&&d.login&&d.login.bisa?'ieAda':''}">🗓️ Login Harian</button><button data-t="misi" class="${IE.tab=='misi'?'on':''} ${d&&(d.misi||[]).some(m=>!m.klaim&&m.nilai>=m.target)?'ieAda':''}">🎯 Misi Harian</button>`:'';
+ $('#ieTab').innerHTML=ev?`<button data-t="login" class="${IE.tab=='login'?'on':''} ${d&&d.login&&d.login.bisa?'ieAda':''}">🗓️ Login Harian</button><button data-t="misi" class="${IE.tab=='misi'?'on':''} ${d&&(d.misi||[]).some(m=>!m.klaim&&m.nilai>=m.target)?'ieAda':''}">🎯 Misi Harian</button>`:`<button data-t="tas" class="${IE.tab=='tas'?'on':''}">🎒 Tas</button><button data-t="hias" class="${IE.tab=='hias'?'on':''}">🖼️ Hiasan Profil</button>`;
  const el=$('#ieIsi');
  if(IE.err&&!d){el.innerHTML=`<div class="ieLog">⚠️ ${IE.err}</div>`;return}
  if(!d){el.innerHTML='<div class="ieLog">Memuat…</div>';return}
@@ -2972,11 +3000,20 @@ function ieRender(){const d=IE.d,ev=IE.mode=='event';$('#ieJudul').textContent=e
    <span class="h">${ieIsiTeks(m.hadiah)}</span><button data-m="${m.k}" ${!m.klaim&&ok&&!IE.sibuk?'':'disabled'}>${m.klaim?'✓ Diambil':ok?'Ambil':'Belum'}</button></div>`}).join('')+
    `<p class="ieKet">Misi dihitung dari pertandingan online (Main Bareng & Rank) · ganti baru setiap tengah malam.</p>`;
   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>iePanggil('game_misi_klaim',{p_misi:b.dataset.m},r=>'🎯 Dapat '+ieIsiTeks(r.dapat)))}
+ else if(IE.tab=='hias'){const ft=akFotoSaya(),fs=ft?`background-image:url(${ft})`:`background-image:url(${heroHead(pick,skinOf(pick))})`,ids=Object.keys(HIAS),poin=HS.poin|0;
+  const kartu=(id,on)=>{const h=HIAS[id],ok=hsPunya(id),pk=id[0]=='b'?HS.bingkai==id:HS.gelar==id;
+   return `<div class="hsIt ${ok?'':'lk'} ${pk?'pk':''}" ${ok&&!pk&&!IE.sibuk?`data-hs="${id}"`:''}>${id[0]=='b'?`<i class="hbB hb_${id}" style="${fs}"></i>`:hiasGelar(id)}
+    ${id[0]=='b'?`<b>${h[0].replace('Bingkai ','')}</b>`:''}<em style="color:${hiasWarnaG(id)}">${HIAS_KELAS[h[1]]}</em><small>${pk?'✓ Dipakai':ok?'Ketuk untuk pakai':'🔒 '+hiasCara(id)}</small></div>`};
+  el.innerHTML=HS.err?`<div class="ieLog">⚠️ ${HS.err}</div>`:`<div class="hsPrev"><i class="hbB hb_${HS.bingkai}" style="${fs}"></i><div><b>${esc(myName())}</b>${hiasGelar(HS.gelar)}<small>Begini tampilanmu di menu, lobi Main Bareng & layar hasil pertandingan</small></div></div>
+   <h4>🖼️ Bingkai Foto <small>${ids.filter(i=>i[0]=='b'&&hsPunya(i)).length}/${ids.filter(i=>i[0]=='b').length}</small></h4><div class="hsGrid">${ids.filter(i=>i[0]=='b').map(i=>kartu(i)).join('')}</div>
+   <h4>🏷️ Gelar <small>${ids.filter(i=>i[0]=='g'&&hsPunya(i)).length}/${ids.filter(i=>i[0]=='g').length}</small></h4><div class="hsGrid g">${ids.filter(i=>i[0]=='g').map(i=>kartu(i)).join('')}</div>
+   <p class="ieKet">Hiasan didapat dari membuka Peti (Kayu 6% · Perak 12% · Emas 30%) dan naik tingkat Rank${poin?` · poin Rank kamu: <b>${poin}</b>`:''}. Hiasan Rank tetap milikmu walau poin turun.</p>`;
+  el.querySelectorAll('[data-hs]').forEach(b=>b.onclick=()=>hsPakai(b.dataset.hs[0],b.dataset.hs))}
  else{const t=d.tas||{},H=d.harga_skin||30,pec=t.pecahan|0,punya=new Set(d.skin||[]);
   const kunci=Object.keys(SKINS).filter(s=>!SKINS[s].spr&&!punyaSkin(s)&&!punya.has(s));
   el.innerHTML=`<div class="ieTas">${['peti_kayu','peti_perak','peti_emas','pecahan'].map(k=>{const B=IE_BRG[k],n=t[k]|0;return`<div class="ieBrg"><i style="background:radial-gradient(${B[2]},#000)">${B[0]}</i><b>${B[1]}</b><em>${k=='pecahan'?n+' / '+H:'×'+n}</em><br>${k=='pecahan'?'':`<button data-p="${k}" ${n>0&&!IE.sibuk?'':'disabled'}>Buka</button>`}</div>`}).join('')}</div>
    <h4>🧩 Tukar ${H} Pecahan → 1 Skin</h4>${kunci.length?`<div class="ieSkin">${kunci.map(s=>`<div class="ieSk"><img src="${heroHead(SKINS[s].h,s)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>${SKINS[s].n}</b><button data-s="${s}" ${pec>=H&&!IE.sibuk?'':'disabled'}>Tukar</button></div>`).join('')}</div>`:'<p class="ieKet">Semua skin sudah kamu miliki 🎉</p>'}
-   <p class="ieKet">Peti didapat dari Login Harian & Misi Harian di menu Event. Kayu 2–5 · Perak 5–10 · Emas 12–20 pecahan.</p>`;
+   <p class="ieKet">Peti didapat dari Login Harian & Misi Harian di menu Event. Kayu 2–5 · Perak 5–10 · Emas 12–20 pecahan, plus kesempatan dapat <b>Hiasan Profil</b> (bingkai / gelar).</p>`;
   el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>iePanggil('game_peti_buka',{p_peti:b.dataset.p},r=>IE_BRG[r.peti][0]+' '+IE_BRG[r.peti][1]+' dibuka: '+ieIsiTeks(r.dapat)));
   el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('yakin')){el.querySelectorAll('.yakin').forEach(x=>{x.classList.remove('yakin');x.textContent='Tukar'});b.classList.add('yakin');b.textContent='Yakin?';return}
    iePanggil('game_tukar_skin',{p_skin:b.dataset.s},r=>'✨ Skin '+(SKINS[r.skin]?SKINS[r.skin].n:r.skin)+' terbuka! Pilih di menu Hero')})}
@@ -3791,9 +3828,14 @@ html.kgapp .mgrid #bTut{grid-column:1/-1;width:calc(50% - .7cqw);justify-self:ce
 #menu button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #menu button:active{transform:translateY(.2cqw) scale(.98)}
 #menu button img{pointer-events:none;-webkit-user-drag:none;user-select:none}
+/* hiasan profil: gelar (pil kecil di bawah nama) — warna bingkai dibuat dari HIAS oleh hiasCss() */
+.hg{display:inline-block;justify-self:start;max-width:100%;padding:.05em .55em;border-radius:1em;font:400 1em 'Lilita One',Arial;font-style:normal;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--gc,#d8dde8);background:linear-gradient(90deg,color-mix(in srgb,var(--gc,#d8dde8) 28%,#0000),color-mix(in srgb,var(--gc,#d8dde8) 8%,#0000));border:.08em solid color-mix(in srgb,var(--gc,#d8dde8) 70%,#0000);text-shadow:0 .08em 0 #000}
+.hg:empty{display:none}.hg.k_legendaris,.hg.k_rank{box-shadow:0 0 .5em color-mix(in srgb,var(--gc) 55%,#0000)}
+#menu #akBadge .akNm{display:flex;align-items:center;gap:.6cqw;min-width:0}#menu #akBadge .akNm span{min-width:0;flex:0 1 auto}#menu #akBadge .hg{font-size:1cqw;flex:none;max-width:11cqw}
+.mbp .hg{font-size:.9cqw;margin-top:-.1cqw;max-width:11cqw}.mbp:has(.hg){gap:.15cqw}.mbp:has(.hg) i{width:4cqw;height:4cqw;padding:.2cqw}
 /* profil + rank */
 #menu #akBadge{left:1.2cqw;top:1cqw;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:.9cqw;align-items:center;min-width:22cqw;max-width:27cqw;padding:.35cqw 1.4cqw .35cqw .35cqw;border-radius:3.5cqw;background:linear-gradient(90deg,#0b0906ee,#0b090699 80%,#0000);border:.18cqw solid #c9963a;box-shadow:0 .4cqw 1cqw #000a;text-align:left;margin:0}
-#menu #akBadge i{grid-row:1/4;width:5.4cqw;height:5.4cqw;border:.3cqw solid #ffcf4a;box-shadow:0 0 .8cqw #ffb70388;background:#2a1a08 url(gambar-game/menu/profile.webp) center/cover}
+#menu #akBadge i{grid-row:1/4;--hw:.16cqw;width:5.4cqw;height:5.4cqw;border:.3cqw solid #ffcf4a;box-shadow:0 0 .8cqw #ffb70388;background:#2a1a08 url(gambar-game/menu/profile.webp) center/cover}
 #menu #akBadge span{font:400 1.9cqw 'Lilita One',Arial;color:#fff;text-shadow:0 .15cqw 0 #000;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #menu #akBadge em{font:400 1.2cqw 'Lilita One',Arial;font-style:normal;color:#ffe48a;white-space:nowrap}#menu #akBadge em b{color:#fff;font-weight:400}
 #menu .mnBar{display:block;height:.75cqw;border-radius:1cqw;background:#2a2216;border:.12cqw solid #6a5226;overflow:hidden}#menu .mnBar u{display:block;height:100%;width:0;background:#ffd040;border-radius:1cqw;transition:width .6s}
@@ -3848,7 +3890,17 @@ html.kgapp #menu #bApk{display:none}
 #mnIE h3{font:400 2.4cqw 'Lilita One',Arial;color:#ffe48a;margin:0 0 .8cqw;text-align:center}#mnIE .ieX{position:absolute;right:1cqw;top:.8cqw;width:3.2cqw;height:3.2cqw;border-radius:50%;border:.15cqw solid #c9963a;background:#2a1e10;color:#ffe48a;font:700 1.8cqw Arial;cursor:pointer}
 #mnIE .ieTab{display:flex;gap:.8cqw;justify-content:center;margin-bottom:1cqw}#mnIE .ieTab button{font:400 1.6cqw 'Lilita One',Arial;padding:.5cqw 2.4cqw;border-radius:.8cqw;color:#fff;background:#1c2233;border:.18cqw solid #3a4870;cursor:pointer;position:relative}
 #mnIE .ieTab button.on{background:linear-gradient(#ffe48a,#e8a21a);color:#3a1c00;border-color:#fff3b0}#mnIE .ieTab button.ieAda::after{content:'';position:absolute;top:-.3cqw;right:-.3cqw;width:1cqw;height:1cqw;border-radius:50%;background:#ff3a2a}
-#mnIE .ieIsi{overflow-y:auto;flex:1;min-height:0;padding:.2cqw}#mnIE .ieKet{font:1.15cqw Arial;color:#a99a78;text-align:center;margin:.8cqw 0 0}
+#mnIE .ieIsi{overflow-y:auto;flex:1;min-height:0;padding:.2cqw}
+#mnIE .hsPrev{display:flex;align-items:center;gap:1.4cqw;padding:1cqw 1.4cqw;border-radius:1.1cqw;background:linear-gradient(90deg,#2a1e10,#0d0a06);border:.15cqw solid #6a5226;margin-bottom:.6cqw}
+#mnIE .hsPrev i{--hw:.2cqw;width:6.4cqw;height:6.4cqw;flex:none;border:.3cqw solid #ffcf4a;background:#2a1a08 center/cover;margin:.5cqw}
+#mnIE .hsPrev div{display:flex;flex-direction:column;align-items:flex-start;gap:.3cqw}#mnIE .hsPrev b{font:400 2.2cqw 'Lilita One',Arial;color:#fff}#mnIE .hsPrev .hg{font-size:1.3cqw}#mnIE .hsPrev small:last-child{font:1.05cqw Arial;color:#a99a78}
+#mnIE h4{font:400 1.6cqw 'Lilita One',Arial;color:#ffe48a;margin:1cqw 0 .5cqw}#mnIE h4 small{font:700 1.1cqw Arial;color:#a99a78;margin-left:.5cqw}
+#mnIE .hsGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:.7cqw}#mnIE .hsGrid.g{grid-template-columns:repeat(4,1fr)}
+#mnIE .hsIt{display:flex;flex-direction:column;align-items:center;gap:.25cqw;padding:.8cqw .4cqw;border-radius:.9cqw;background:#15110a;border:.15cqw solid #3a2e18;text-align:center;cursor:default}
+#mnIE .hsIt[data-hs]{cursor:pointer}#mnIE .hsIt[data-hs]:hover{border-color:#c9963a}#mnIE .hsIt.pk{border-color:#ffd040;background:linear-gradient(#3a2a08,#15110a);box-shadow:0 0 .8cqw #ffd04055}
+#mnIE .hsIt i{--hw:.15cqw;width:4.4cqw;height:4.4cqw;border:.25cqw solid #ffcf4a;background:#2a1a08 center/cover;margin:.45cqw}
+#mnIE .hsIt b{font:700 1.05cqw Arial;color:#f3e6c4}#mnIE .hsIt .hg{font-size:1.15cqw;max-width:96%}#mnIE .hsIt em{font:700 .9cqw Arial;font-style:normal}#mnIE .hsIt small{font:.9cqw Arial;color:#a99a78}#mnIE .hsIt.pk small{color:#ffe48a;font-weight:700}
+#mnIE .hsIt.lk i,#mnIE .hsIt.lk .hg{filter:grayscale(.85) brightness(.6)}#mnIE .hsIt.lk b{color:#8a7e66}#mnIE .ieKet{font:1.15cqw Arial;color:#a99a78;text-align:center;margin:.8cqw 0 0}
 #mnIE .ieHari{display:grid;grid-template-columns:repeat(7,1fr);gap:.8cqw}#mnIE .ieHr{border-radius:1cqw;padding:.8cqw .4cqw;text-align:center;background:#15110a;border:.18cqw solid #4a3a1e}
 #mnIE .ieHr b{display:block;font:400 1.4cqw 'Lilita One',Arial;color:#cdb98a}#mnIE .ieHr i{display:block;font-style:normal;font-size:3.4cqw;line-height:1.3}#mnIE .ieHr small{font:700 1.1cqw Arial;color:#f3e6c4}
 #mnIE .ieHr.sdh{opacity:.45}#mnIE .ieHr.sdh b::after{content:' ✓';color:#7dff8a}#mnIE .ieHr.ini{border-color:#ffe48a;background:linear-gradient(#3a2a10,#1a1208);box-shadow:0 0 1.2cqw #ffb70388}#mnIE .ieHr.h7{background:linear-gradient(#3a2a08,#160f04)}

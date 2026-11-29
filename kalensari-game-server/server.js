@@ -79,6 +79,19 @@ function cekAkun(sesi) {
     } catch { res(null); }
   });
 }
+// ---- hiasan profil (bingkai foto & gelar) yang dipakai pemain: diambil dari Supabase memakai kunci server ----
+const HIAS_BOT_B = ['b_kayu', 'b_kayu', 'b_perunggu', 'b_perak'], HIAS_BOT_G = ['g_warga', 'g_warga', 'g_jawara', 'g_tuyul', 'g_hutan', 'g_gaspol', 'g_rk1', 'g_rk2'];
+function hiasBot(b) { if (!b.hias) b.hias = { b: acakDari(HIAS_BOT_B), g: acakDari(HIAS_BOT_G) }; return b.hias; }   // bot Rank (bernama seperti pemain) ikut berhias
+function hiasMuat(ws) {
+  if (!ws.akun) return; ws.hiasT = Date.now();
+  sbRpc('game_hiasan_akun', { p_kunci: RANK_KUNCI, p_akun: ws.akun }).then(j => {
+    if (!j || typeof j !== 'object' || ws.readyState !== 1) return;
+    const b = String(j.b || '').replace(/[^a-z0-9_]/g, '').slice(0, 20), g = String(j.g || '').replace(/[^a-z0-9_]/g, '').slice(0, 20);
+    if (ws.hias && ws.hias.b === b && ws.hias.g === g) return;
+    ws.hias = { b, g };
+    const L = ws.lobi && lbrooms.get(ws.lobi); if (L) lbKirim(L);   // kotak pemain di lobi ikut berubah
+  });
+}
 function sbRpc(fn, isi) {   // panggil fungsi RPC Supabase (dipakai Rank)
   return new Promise(res => {
     try {
@@ -162,7 +175,8 @@ function tmJoin(ws, r) {
 }
 function tmMulaiRoom(r) {   // mulai Duel Tim (dipakai tombol MULAI & Main Bareng)
   r.state = 'game'; r.mulaiT = Date.now(); r.skor = [0, 0]; r.cadang = new Map();
-  const ppl = w => ({ i: w.id, n: w.name, h: w.hero, s: w.skin || '', tm: w.tmT }), pbot = b => ({ i: b.i, n: b.n, h: b.h, s: '', tm: b.tm, bot: 1 });
+  const ppl = w => ({ i: w.id, n: w.name, h: w.hero, s: w.skin || '', tm: w.tmT, hb: (w.hias && w.hias.b) || '', hg: (w.hias && w.hias.g) || '' }),
+    pbot = b => Object.assign({ i: b.i, n: b.n, h: b.h, s: '', tm: b.tm, bot: 1 }, r.rank ? { hb: hiasBot(b).b, hg: hiasBot(b).g } : {});
   const pl = [0, 1].flatMap(t => r.pl.filter(w => w.tmT === t).map(ppl).concat(r.bots.filter(b => b.tm === t).map(pbot)));
   let um = 0; if (r.um) { const p = r.pl.find(w => w.pid === r.um) || r.pl[Math.floor(Math.random() * r.pl.length)]; um = p.id; }
   // War Nanas: monster & bangunan dijalankan server (kalau semua HP sudah memakai game3d.html versi baru)
@@ -569,7 +583,7 @@ const lbKotakTim = (L, t) => { for (let p = t; p < LB_MAX; p += 2) if (lbKosong(
 function lbKirim(L) {
   if (L.rank) return;   // Rank: tidak ada layar lobi
   lbPos(L); if (L.state === 'lobby') lbTimPos(L);
-  const pl = [...L.mem.values()].map(x => ({ k: x.k, n: x.n, on: x.ws && x.ws.readyState === 1 ? 1 : 0, h: x.pid === L.hostPid ? 1 : 0, tm: x.tm | 0, p: x.pos }))
+  const pl = [...L.mem.values()].map(x => ({ k: x.k, n: x.n, on: x.ws && x.ws.readyState === 1 ? 1 : 0, h: x.pid === L.hostPid ? 1 : 0, tm: x.tm | 0, p: x.pos, hb: (x.ws && x.ws.hias && x.ws.hias.b) || '', hg: (x.ws && x.ws.hias && x.ws.hias.g) || '' }))
     .concat((L.bots || []).map(b => ({ k: b.k, n: b.n, on: 1, h: 0, tm: b.tm, bot: 1, p: b.pos })));   // bot yang ditambahkan host lewat tanda +
   const sisa = L.state === 'hero' ? Math.max(0, L.heroEnd - Date.now()) : 0;
   lbOn(L).forEach(x => send(x.ws, { t: 'lbRoom', code: L.code, me: x.k, host: x.pid === L.hostPid, pl, m: L.m, a: L.a, state: L.state, max: LB_MAX,
@@ -1151,10 +1165,14 @@ wss.on('connection', (ws, req) => {
           cekAkun(m.sesi).then(a => {
             if (!a || !a.ok || !a.id || ws.readyState !== 1) return;
             if (ws.akun && akunWs.get(ws.akun) === ws) akunWs.delete(ws.akun);
-            ws.akun = a.id; akunWs.set(a.id, ws); send(ws, { t: 'akun', id: a.id });
+            ws.akun = a.id; akunWs.set(a.id, ws); send(ws, { t: 'akun', id: a.id }); hiasMuat(ws);
           });
         }
         break;
+      case 'hias': {   // pemain mengganti bingkai / gelar → ambil ulang dari Supabase (bukan dari HP, supaya tidak bisa dipalsukan)
+        if (ws.akun && Date.now() - (ws.hiasT || 0) > 2500) hiasMuat(ws);
+        break;
+      }
       case 'foto': {   // foto profil kecil untuk kotak pemain di lobi Main Bareng (data URL ≤ 9 KB)
         const f = String(m.f || '');
         ws.foto = f.length <= 9000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(f) ? f : '';
