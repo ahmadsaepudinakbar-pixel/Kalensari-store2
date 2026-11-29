@@ -11869,14 +11869,19 @@ const KILL = { mulai: -1, pertama: false, beruntun: new Map(), multi: new Map(),
     document.body.appendChild(d); setTimeout(() => d.remove(), 2500); } catch (e) { } };
   if (document.readyState === 'complete') setTimeout(go, 800); else addEventListener('load', () => setTimeout(go, 800), { once: true });
 })();
-function killSiapAudio() { try { if (!KILL.ac) KILL.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } }
+// suara penyiar dari file (suara/kill/*.mp3) — dimuat & di-decode sekali setelah sentuhan pertama; judul tanpa file → text-to-speech seperti dulu
+const KILL_FILE = { 'FIRST BLOOD': 'first-blood', 'DOUBLE KILL': 'double-kill', 'TRIPLE KILL': 'triple-kill', MANIAC: 'maniac', SAVAGE: 'savage', 'KILLING SPREE': 'killing-spree', DOMINATING: 'dominating', 'MEGA KILL': 'mega-kill', UNSTOPPABLE: 'unstoppable', 'MONSTER KILL': 'monster-kill', GODLIKE: 'godlike', LEGENDARY: 'legendary', SHUTDOWN: 'shutdown' };
+const KILL_BUF = new Map();
+function killMuatSuara() { const ac = KILL.ac; if (!ac || KILL_BUF.size) return; for (const j in KILL_FILE) { KILL_BUF.set(j, null);
+  fetch('suara/kill/' + KILL_FILE[j] + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => KILL_BUF.set(j, buf)).catch(() => KILL_BUF.delete(j)); } }
+function killSiapAudio() { try { if (!KILL.ac) KILL.ac = new (window.AudioContext || window.webkitAudioContext)(); killMuatSuara(); } catch (e) { } }
 addEventListener('pointerdown', killSiapAudio, { once: true, passive: true });   // AudioContext dibuat saat sentuhan pertama, bukan saat kill pertama (pembuatannya bisa patah di HP)
 function killMuatFoto(url) {   // foto dimuat & di-decode di latar dulu (decode di thread lain), baru pengumuman tampil
   let pr = KILL.img.get(url); if (pr) return pr; const im = new Image(); im.decoding = 'async'; im.src = url;
   pr = (im.decode ? im.decode() : Promise.resolve()).catch(() => { }); KILL.img.set(url, pr); return pr;
 }
 const KILL_MULTI = [null, null, 'DOUBLE KILL', 'TRIPLE KILL', 'MANIAC', 'SAVAGE'];
-const KILL_RUNTUN = { 3: 'KILLING SPREE', 4: 'DOMINATING', 5: 'MEGA KILL', 6: 'UNSTOPPABLE', 7: 'WICKED SICK', 8: 'MONSTER KILL', 9: 'GODLIKE' };
+const KILL_RUNTUN = { 3: 'KILLING SPREE', 4: 'DOMINATING', 5: 'MEGA KILL', 6: 'UNSTOPPABLE', 8: 'MONSTER KILL', 9: 'GODLIKE' };
 function killHeroDari(id) {
   if (id === TIM.me) return [HERO, SKIN]; const o = objek(id); if (o) return [o.hero || (o.B && o.B.hero) || 'ocong', o.skin || (o.T && o.T.skin) || ''];
   const p = TIM.pl.find(x => x.i === id); return [p ? HERO_3D[p.h] || 'ocong' : 'ocong', ''];
@@ -11892,7 +11897,8 @@ function killSuara(kuat) {   // dentuman + desing (Web Audio)
       const f2 = ac.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 1200; s.connect(f2); f2.connect(sg); sg.connect(g); s.start(t + .05); s.stop(t + .72); }
   } catch (e) { }
 }
-function killPenyiar(teks) { try { if (!window.speechSynthesis || KUAL.lv === 0) return; /* grafis Rendah: suara penyiar (text-to-speech Android) dimatikan — bisa membekukan game ratusan ms */ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(teks.toLowerCase()); u.lang = 'en-US'; u.rate = .92; u.pitch = .65; u.volume = .9; speechSynthesis.speak(u); } catch (e) { } }
+function killPenyiar(teks) { try { const buf = KILL_BUF.get(teks), ac = KILL.ac; if (buf && ac) { if (ac.state === 'suspended') ac.resume(); const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = .95; s.buffer = buf; s.connect(g); g.connect(ac.destination); s.start(); return; } } catch (e) { }
+  try { if (!window.speechSynthesis || KUAL.lv === 0) return; /* grafis Rendah: suara penyiar (text-to-speech Android) dimatikan — bisa membekukan game ratusan ms */ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(teks.toLowerCase()); u.lang = 'en-US'; u.rate = .92; u.pitch = .65; u.volume = .9; speechSynthesis.speak(u); } catch (e) { } }
 function killCatat(id, oleh) {   // hitung judul untuk satu kill, lalu tampilkan
   if (KILL.mulai !== TIM.mulaiT) { KILL.mulai = TIM.mulaiT; KILL.pertama = false; KILL.beruntun.clear(); KILL.multi.clear(); }
   const now = performance.now(), korbanRuntun = KILL.beruntun.get(id) || 0; KILL.beruntun.set(id, 0); KILL.multi.delete(id);
@@ -11903,7 +11909,7 @@ function killCatat(id, oleh) {   // hitung judul untuk satu kill, lalu tampilkan
     if (!KILL.pertama) { KILL.pertama = true; judul = 'FIRST BLOOD'; kuat = true; }
     else if (n >= 2) { judul = KILL_MULTI[Math.min(5, n)]; kuat = true; }
     else if (korbanRuntun >= 3) { judul = 'SHUTDOWN'; kuat = true; }
-    else if (r >= 3) { judul = r >= 10 ? 'LEGENDARY' : KILL_RUNTUN[r]; kuat = true; }
+    else if (r >= 3 && (r >= 10 || KILL_RUNTUN[r])) { judul = r >= 10 ? 'LEGENDARY' : KILL_RUNTUN[r]; kuat = true; }   // 7 beruntun: tanpa judul (WICKED SICK dihapus)
   }
   killTampil({ id, oleh, judul, kuat, kawan: oleh != null ? timOf(oleh) === TIM.saya.tm : timOf(id) !== TIM.saya.tm, saya: oleh === TIM.me || id === TIM.me });
 }
