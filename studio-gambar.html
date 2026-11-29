@@ -48,7 +48,7 @@ h3{margin:0 0 8px;font-size:13px;color:var(--emas);text-transform:uppercase;lett
 .kepalaPrev canvas.bulat{width:64px;height:64px;border-radius:50%}
 .kotak{background:var(--panel2);border:1px solid var(--garis);border-radius:10px;padding:12px}
 .kotak p{margin:4px 0;color:var(--redup);font-size:12.5px}.kotak code{color:#cfe1ff;font-size:12px;word-break:break-all}
-.rar{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.rar .btn{padding:4px 8px;font-size:12px}
+.rar{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.rar .btn{padding:4px 8px;font-size:12px}.rarSimpan{display:flex;flex-direction:column;gap:4px;margin-top:6px}.rarSimpan small{color:var(--redup);font-size:11px}.rarSimpan .btn{padding:6px 10px;font-size:13px}
 .it .baru{font-size:10px;color:var(--hijau)}
 .notif{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:#13204a;border:1px solid var(--biru);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
 .notif.on{opacity:1}
@@ -90,7 +90,8 @@ body.mIkon .hanyaFoto{display:none!important}body:not(.mIkon) .hanyaIkon{display
  <aside class="kanan">
   <div class="hanyaIkon"><h3>Pratinjau tombol skill</h3><div class="ikPrev" id="ikPrev"></div><p style="margin:6px 0 0;color:var(--redup);font-size:12px">Klik ikon untuk memilih slot. Ikon berlaku untuk hero ini & semua skinnya. Slot bertanda ● sudah diubah & belum disimpan.</p></div>
   <div class="hanyaFoto"><h3>Pratinjau kartu</h3><div class="kartuPrev" id="kp"><canvas id="pvB" width="360" height="540"></canvas><em>Gratis</em><span id="pvNama">—</span></div>
-   <div class="rar" id="rar"><button class="btn on" data-c="#c9d1e0">Biasa</button><button class="btn" data-c="#3a8dff">Langka</button><button class="btn" data-c="#b06cff">Epik</button><button class="btn" data-c="#ffc83d">Legendaris</button></div></div>
+   <div class="rar" id="rar"><button class="btn on" data-k="biasa" data-c="#c9d1e0">Biasa</button><button class="btn" data-k="langka" data-c="#3a8dff">Langka</button><button class="btn" data-k="epik" data-c="#b06cff">Epik</button><button class="btn" data-k="legendaris" data-c="#ffc83d">Legendaris</button></div>
+   <div class="rarSimpan"><button class="btn emas" id="bRar" hidden>💾 Simpan kelangkaan</button><small id="rarInfo">Kelangkaan kartu bisa diubah tanpa mengganti gambar.</small></div></div>
   <div class="hanyaFoto"><h3>Pratinjau muka</h3><div class="kepalaPrev"><canvas id="pvK" width="256" height="256"></canvas><canvas id="pvK2" class="bulat" width="256" height="256"></canvas></div></div>
   <div class="kotak" id="ghKotak"><h3>Simpan langsung ke game</h3><p id="ghSt">Belum tersambung ke GitHub.</p>
   <div id="ghIsi"><input id="ghTok" type="text" name="gh-token-studio" placeholder="Token GitHub (github_pat_…)" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc;width:100%;padding:8px;border-radius:8px;border:1px solid var(--garis);background:#0a0f1e;margin:6px 0">
@@ -186,7 +187,7 @@ function pilih(h,s){if(target&&target.h!==h){[0,1,2,3].forEach(j=>{delete CTX['i
  const nm=s?SKINS[s].n:(ALL.find(a=>a[0]==h)||[0,h])[1];target={h,s,key:h+'|'+s,nama:nm,file:NAMA_FILE(h,s)};
  $('#hTarget').textContent=(s?'Skin ':'Hero ')+nm+(s?' · '+(ALL.find(a=>a[0]==h)||[0,h])[1]:'');$('#pvNama').textContent=nm;
  $('#nmB').textContent=target.file+'-badan.webp';$('#nmK').textContent=target.file+'-kepala.webp';$('#bLama').hidden=false;$('#nmI').textContent=ikFile(slot)+'.webp';
- daftar();tombol();gambar();infoGambar()}
+ rarPilih=null;rarTampil();daftar();tombol();gambar();infoGambar()}
 /* ---------- muat gambar ---------- */
 function muat(src,dariSitus,asli){const i=new Image();if(!dariSitus)i.crossOrigin='anonymous';
  i.onload=()=>{img=i;rot=0;flip=false;T.badan=null;T.kepala=null;T.ikon=null;pasAwal('badan');pasAwal('kepala');pasAwal('ikon');$('#kosong').style.display='none';if(ctx!=='foto'&&target&&!asli)ubahIk.add(ikFile(slot));tombol();gambar();infoGambar()};
@@ -241,7 +242,25 @@ $('#bPutar').onclick=()=>{if(!img)return;rot=(rot+90)%360;pasAwal('badan');pasAw
 $('#bBalik').onclick=()=>{if(!img)return;flip=!flip;tandai();gambar()};
 $('#bReset').onclick=()=>{if(!img)return;rot=0;flip=false;pasAwal('badan');pasAwal('kepala');pasAwal('ikon');gambar()};
 $('#latar').oninput=gambar;
-$('#rar').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;$('#kp').style.setProperty('--c',b.dataset.c);document.querySelectorAll('#rar .btn').forEach(x=>x.classList.toggle('on',x===b))};
+/* ---- kelangkaan kartu (Biasa/Langka/Epik/Legendaris): disimpan di gambar-game/potret-3d/kelangkaan.json, dibaca game.html ---- */
+let KLK={legendaris:[],epik:[],langka:[]},GRATIS=[],SKIN_GRATIS=[],KJ={};const KLK_NM={biasa:'Biasa',langka:'Langka',epik:'Epik',legendaris:'Legendaris'};
+fetch('gambar-game/potret-3d/kelangkaan.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j=='object'){KJ=j;rarTampil()}}).catch(()=>{});
+const rarId=()=>target?(target.s||target.h):'';
+function rarSkr(id){if(KJ[id])return KJ[id];for(const k of ['legendaris','epik','langka'])if((KLK[k]||[]).includes(id))return k;return (id.includes(':')?SKIN_GRATIS.includes(id):GRATIS.includes(id))?'biasa':'langka'}
+let rarPilih=null;
+function rarTampil(){const id=rarId();if(!id)return;let tok='';try{tok=ghTok}catch(e){}const k=rarPilih||rarSkr(id),b=$('#rar [data-k="'+k+'"]');if(!b)return;
+ $('#kp').style.setProperty('--c',b.dataset.c);document.querySelectorAll('#rar .btn').forEach(x=>x.classList.toggle('on',x===b));
+ const beda=rarPilih&&rarPilih!==rarSkr(id);$('#bRar').hidden=!beda;$('#bRar').disabled=!tok;
+ $('#rarInfo').textContent=beda?(tok?'Sekarang: '+KLK_NM[rarSkr(id)]+' → jadi '+KLK_NM[rarPilih]+'. Gambar tidak ikut berubah.':'Hubungkan GitHub dulu untuk menyimpan.'):'Kelangkaan sekarang: '+KLK_NM[rarSkr(id)]+'. Klik untuk mengubah (gambar tidak ikut berubah).'}
+$('#rar').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||!target)return;rarPilih=b.dataset.k;rarTampil()};
+$('#bRar').onclick=async()=>{const id=rarId(),k=rarPilih;if(!id||!k||!ghTok)return;const btn=$('#bRar');btn.disabled=true;btn.textContent='⏳ Menyimpan…';
+ try{const P='/contents/gambar-game/potret-3d/kelangkaan.json';let sha=null,j={};
+  try{const f=await gh(P+'?ref='+GH.cabang);sha=f.sha;j=JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\n/g,'')))))}catch(e){if(e.status!=404)throw e}
+  j[id]=k;const isi=btoa(unescape(encodeURIComponent(JSON.stringify(j,null,1))));
+  await gh(P,{method:'PUT',body:JSON.stringify({message:'Studio Gambar: kelangkaan '+target.nama+' → '+KLK_NM[k],content:isi,branch:GH.cabang,...(sha?{sha}:{})})});
+  KJ=j;rarPilih=null;notif('✅ Kelangkaan '+target.nama+' jadi '+KLK_NM[k]+'. Game memakai dalam ±1–2 menit.')}
+ catch(e){notif('❌ Gagal menyimpan kelangkaan: '+(e.status==401||e.status==403?'token tidak berlaku / tidak punya izin':e.message));console.error(e)}
+ finally{btn.textContent='💾 Simpan kelangkaan';rarTampil()}};
 function tandai(){if(target){if(ctx==='foto')ubah.add(target.key);else ubahIk.add(ikFile(slot))}}
 const ikSiap=()=>target?[0,1,2,3].filter(j=>{const st=stIk(j);return st&&st.img&&ubahIk.has(ikFile(j))}):[];
 function tombol(){const ok=!!(img&&target);['#bUnduhB','#bUnduhK','#bUnduh2','#bUnduhI'].forEach(q=>$(q).disabled=!ok);if($('#bSimpan'))$('#bSimpan').disabled=!(ghTok&&(mode=='ikon'?ikSiap().length:ok));if(img&&!target)$('#info').textContent='Pilih dulu hero / skin di daftar kiri supaya nama file-nya benar.'}
@@ -259,7 +278,7 @@ const GH={repo:'ahmadsaepudinakbar-pixel/Kalensari-store2',cabang:'main',map:'ga
 let ghTok=(()=>{try{return localStorage.getItem('stTokenGH')||''}catch(e){return ''}})();
 async function gh(path,opt={}){const r=await fetch('https://api.github.com/repos/'+GH.repo+path,{...opt,headers:{Authorization:'Bearer '+ghTok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
  if(!r.ok){const t=await r.text().catch(()=>'');const e=new Error(r.status+' '+t.slice(0,160));e.status=r.status;throw e}return r.status==204?null:r.json()}
-function ghUI(){const ok=!!ghTok;$('#ghTok').hidden=ok;$('#ghSambung').hidden=ok;$('#ghPutus').hidden=!ok;$('#ghSt').textContent=ok?'✅ Tersambung ke GitHub — tombol 🚀 Simpan ke game aktif.':'Belum tersambung ke GitHub. Tanpa ini, pakai tombol Unduh lalu unggah manual.';tombol()}
+function ghUI(){const ok=!!ghTok;$('#ghTok').hidden=ok;$('#ghSambung').hidden=ok;$('#ghPutus').hidden=!ok;$('#ghSt').textContent=ok?'✅ Tersambung ke GitHub — tombol 🚀 Simpan ke game aktif.':'Belum tersambung ke GitHub. Tanpa ini, pakai tombol Unduh lalu unggah manual.';tombol();rarTampil()}
 $('#ghSambung').onclick=async()=>{const t=$('#ghTok').value.trim();if(!t){notif('Tempel token GitHub dulu');return}ghTok=t;$('#ghSt').textContent='Memeriksa token…';
  try{const r=await gh('');if(!r.permissions||!r.permissions.push)throw new Error('Token tidak punya izin menulis ke repo ini');try{localStorage.setItem('stTokenGH',t)}catch(e){}$('#ghTok').value='';ghUI();notif('Tersambung ke GitHub')}
  catch(e){ghTok='';ghUI();$('#ghSt').textContent='❌ Gagal: '+(e.status==401?'token salah / kedaluwarsa':e.status==404?'token tidak punya akses ke repo Kalensari-store2':e.message)}};
@@ -305,6 +324,8 @@ fetch('game.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').th
  try{const a=ambil('const ALL=[',']];'),k=ambil('const SKINS={','}};'),i=t.indexOf('const POT3D=(id,s)=>'),j=t.indexOf(';\nconst',i);
   if(a&&k&&i>=0&&j>i){const A=Function('return '+a)(),S=Function('return '+k)(),P=Function('return '+t.slice(i+12,j))();
    if(Array.isArray(A)&&A.length&&S&&typeof P=='function'){ALL.length=0;A.forEach(x=>ALL.push(x));for(const x in SKINS)delete SKINS[x];Object.assign(SKINS,S);POT3D=P;daftar()}}
+  const ambilJ=(awal,akhir)=>{const i=t.indexOf(awal);if(i<0)return null;const e3=t.indexOf(akhir,i);try{return Function('return '+t.slice(i+awal.length-1,e3+1))()}catch(e){return null}};
+  const k1=ambilJ('const KLK={','};'),g1=ambilJ('const GRATIS=[','];'),g2=ambilJ('const SKIN_GRATIS=[','];');if(k1)KLK=k1;if(g1)GRATIS=g1;if(g2)SKIN_GRATIS=g2;rarTampil();
   const h=t.indexOf('const H3D={');if(h>=0){const e2=t.indexOf('};',h);const H=Function('return '+t.slice(h+10,e2+1))();if(H&&typeof H=='object')H3D=H}}catch(e){console.warn('daftar dari game.html gagal dibaca',e)}}).catch(()=>{});
 ghUI();
 /* mulai */
