@@ -1693,6 +1693,14 @@ addEventListener('keyup', e => { inp.k[e.key.toLowerCase()] = 0; { const kk = e.
     b.onpointerup = e => { e.preventDefault(); ik.style.transform = ''; if (K.bidik === i) { if (K.batalSiap) batalBidik(); else lepasBidik(); } tampilBatal(false); };
     b.onpointercancel = () => { ik.style.transform = ''; if (K.bidik === i) batalBidik(); tampilBatal(false); };
   } else if (i === 0 && HERO === 'masdim') pasangTombolMasdim(b); else if (i === 0 && HERO === 'lutung') pasangTombolLutung(b); else b.onpointerdown = e => { e.preventDefault(); pakai(i); }; });
+// ikon skill dari Studio Gambar (gambar-game/ikon-skill/<hero>-<0..3>.webp + versi.json) menimpa ikon bawaan tombol; dipasang setelah gambarnya selesai dimuat
+fetch('gambar-game/ikon-skill/versi.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j) return;
+  ['bA', 'b1', 'b2', 'b3'].forEach((id, i) => { const n = HERO + '-' + i + '.webp'; if (!j[n]) return; const src = 'gambar-game/ikon-skill/' + n + '?v=' + j[n], im = new Image();
+    im.onload = () => { if (!IKON_IMG[HERO]) IKON_IMG[HERO] = []; const lama = IKON_IMG[HERO][i]; IKON_IMG[HERO][i] = src;   // Erick (amuk) & Blorong (wujud ular) memakai larik yang sama → ikon baru terpakai lagi saat kembali normal
+      const b = $('#' + id); if (!b) return; let g = b.querySelector('.ikg');
+      if (!g) { b.insertAdjacentHTML('afterbegin', '<img class="ikg" alt="" draggable="false">'); g = b.querySelector('.ikg'); const k = b.querySelector('.ik'); if (k) k.style.visibility = 'hidden'; }
+      const kini = g.getAttribute('src'); if (!kini || kini === lama) g.src = src; };
+    im.src = src; }); }).catch(() => { });
 function pasangTombolLutung(b) {   // serangan dasar Lutung: di tanah = tekan biasa · di atas pohon = tahan & geser untuk memilih sasaran terkaman, lepas untuk menerkam
   const geser = e => { const r = b.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), L = Math.hypot(dx, dy);
     if (L > 14) { K.arahBidik = Math.atan2(dx, dy) + (kamCustom() ? KAM.yaw : 0); K.diarahkan = true; } };
