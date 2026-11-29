@@ -749,7 +749,9 @@ function phGrid(){const L=phSemuaHero();
   return `<div class="phC ${a[0]==PH.lihat?'on':''} ${own?'':'lk'} ${d?'ambil '+d.w:''}" data-id="${a[0]}" data-t="${d?(d.aku?'KAMU':d.w==PH.warnaA?'TEMAN':'LAWAN'):''}" style="background-image:url(${heroHead(a[0],a[0]==PH.lihat?skinOf(a[0]):'')})"><em>${PERAN_G[a[0]]||''}</em><span>${a[1]}</span></div>`}).join('')||'<div style="font:700 1.2cqw Arial;color:#9aa3b8;padding:2cqw">Hero tidak ditemukan</div>';
  $('#phGrid').querySelectorAll('.phC[data-id]').forEach(c=>ketuk(c,()=>phLihat(c.dataset.id)))}
 // suara penyiar menyebut nama hero saat dipilih (suara/hero/<id>.mp3, 1 file per hero, diputar ulang dari cache)
-const PH_SUARA={a:null,id:''};function phSebut(id){if(!id||id=='x'||PH_SUARA.id===id)return;PH_SUARA.id=id;try{const a=PH_SUARA.a||(PH_SUARA.a=new Audio());a.pause();a.src='suara/hero/'+id+'.mp3?v=1';a.volume=.95;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+// suara/versi.json (ditulis Studio Suara): path → waktu simpan, supaya file yang diganti langsung dipakai tanpa hapus cache
+const SUARA_V={};fetch('suara/versi.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j)Object.assign(SUARA_V,j)}).catch(()=>{});const sv=p=>p+'?v='+(SUARA_V[p]||'3');
+const PH_SUARA={a:null,id:''};function phSebut(id){if(!id||id=='x'||PH_SUARA.id===id)return;PH_SUARA.id=id;try{const a=PH_SUARA.a||(PH_SUARA.a=new Audio());a.pause();a.src=sv('suara/hero/'+id+'.mp3');a.volume=.95;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function phLihat(id){if(PHO.on&&!PH.kunci&&punyaHero(id)&&!phDiambil(id))netSend({t:'lbLihat',h:id,s:skinOf(id)||''});if(!(PH.kunci&&id!==pick))phSebut(id);
  if(PH.kunci&&id!==pick){$('#info').textContent='✔ Hero kamu sudah dikunci: '+phNamaH(pick);}
  else{PH.lihat=id;if(punyaHero(id)&&!(PH.n&&phDiambil(id)))pick=id;$('#info').textContent=!punyaHero(id)?'🔒 '+phNamaH(id)+' terkunci — scan kartu '+phNamaH(id)+' di menu 🃏 Kartu':PH.n&&phDiambil(id)?'⛔ '+phNamaH(id)+' sudah dipilih':''}
@@ -3038,7 +3040,10 @@ const MSK={lv:2,vol:[0,.18,.35,.6],a:null,jalan:false,fade:null};
 try{const v=localStorage.getItem('kgMusik');if(v!==null)MSK.lv=+v}catch(e){}
 function mskBoleh(){if(!MSK.lv||document.hidden)return false;const on=id=>{const e=document.getElementById(id);return e&&e.classList.contains('on')};return !on('pk')&&!on('bat')}
 function mskFade(target,cb){const a=MSK.a;if(!a)return;clearInterval(MSK.fade);MSK.fade=setInterval(()=>{const d=target-a.volume;if(Math.abs(d)<.02){a.volume=target;clearInterval(MSK.fade);cb&&cb();return}a.volume=Math.max(0,Math.min(1,a.volume+Math.sign(d)*.02))},40)}
-function mskAtur(){if(!MSK.jalan)return;const a=MSK.a||(MSK.a=Object.assign(new Audio('suara/musik-menu.mp3?v=2'),{loop:true,volume:0,preload:'auto'}));
+// playlist musik menu (suara/playlist-menu.json dari Studio Suara): diputar berurutan lalu mengulang · tanpa file → lagu bawaan
+MSK.pl=[{file:'suara/musik-menu.mp3?v=2'}];MSK.i=0;fetch('suara/playlist-menu.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.lagu)&&j.lagu.filter(x=>x&&x.file).length){MSK.pl=j.lagu.filter(x=>x&&x.file);if(MSK.a&&MSK.a.paused&&!MSK.mulai){MSK.a.src=MSK.pl[0].file;MSK.a.loop=MSK.pl.length<2}}}).catch(()=>{});
+function mskBuat(){const a=Object.assign(new Audio(MSK.pl[0].file),{loop:MSK.pl.length<2,volume:0,preload:'auto'});a.addEventListener('ended',()=>{if(MSK.pl.length<2)return;MSK.i=(MSK.i+1)%MSK.pl.length;a.src=MSK.pl[MSK.i].file;a.loop=false;const p=a.play();if(p&&p.catch)p.catch(()=>{})});a.addEventListener('playing',()=>MSK.mulai=1);return a}
+function mskAtur(){if(!MSK.jalan)return;const a=MSK.a||(MSK.a=mskBuat());
  if(mskBoleh()){if(a.paused){const p=a.play();if(p&&p.catch)p.catch(()=>{MSK.jalan=false})}mskFade(MSK.vol[MSK.lv])}
  else if(!a.paused)mskFade(0,()=>a.pause())}
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{if(!MSK.jalan){MSK.jalan=true;mskAtur()}},{capture:true,passive:true}));

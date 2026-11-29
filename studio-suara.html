@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Studio Suara – Kalensari Game</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#070a14;--panel:#0e1426;--panel2:#141c34;--garis:#26335c;--teks:#e8ecf7;--redup:#94a2c6;--emas:#ffc83d;--biru:#3a8dff;--ungu:#b06cff;--hijau:#3fd14b;--merah:#ff5a6a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--teks);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}a.btn{color:inherit;text-decoration:none}
+.btn{border:1px solid var(--garis);background:var(--panel2);padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#3d5191}.btn:disabled{opacity:.4;cursor:default}
+.btn.utama{background:linear-gradient(#ffd166,#ffb703);color:#1a1205;border-color:#ffb703;font-weight:700}
+.btn.on{background:#22305c;border-color:var(--biru)}.btn.kcl{padding:4px 8px;font-size:12px}.btn.mrh{border-color:#6a2a34}.btn.mrh:hover{border-color:var(--merah)}
+input[type=text],input[type=number],select{background:#0a0f1e;border:1px solid var(--garis);border-radius:8px;padding:6px 8px}
+.app{display:flex;flex-direction:column;height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--garis);background:#0a0f1e;flex-wrap:wrap}
+header h1{margin:0;font-size:17px}header h1 b{color:var(--emas)}header .sp{flex:1}
+.tabs{display:flex;gap:4px;background:#0a0f1e;padding:3px;border-radius:10px;border:1px solid var(--garis)}
+.tabs .btn{border:0;background:none}.tabs .btn.on{background:#22305c}
+.isi{flex:1;min-height:0;display:grid;grid-template-columns:1fr 300px}
+.hal{overflow:auto;padding:14px 16px;min-width:0}.hal[hidden]{display:none}
+aside{border-left:1px solid var(--garis);background:var(--panel);overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+h3{margin:0 0 8px;font-size:14px;color:var(--emas);letter-spacing:.4px;text-transform:uppercase}
+.kotak{background:var(--panel2);border:1px solid var(--garis);border-radius:12px;padding:12px}
+.ket{color:var(--redup);font-size:12.5px;margin:4px 0 10px}
+/* daftar slot */
+.slot{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--garis);border-radius:10px;background:var(--panel);margin-bottom:6px}
+.slot img{width:38px;height:38px;border-radius:8px;object-fit:cover;background:#000}
+.slot .ik{width:38px;height:38px;border-radius:8px;display:grid;place-items:center;background:#18213f;font-size:18px}
+.slot b{display:block}.slot small{color:var(--redup);font-size:12px}.slot small.ada{color:var(--hijau)}.slot small.kosong{color:#c48a3a}
+.slot .ak{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.slot.ubah{border-color:var(--emas)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:0 12px}
+.subj{color:var(--emas);font-weight:700;margin:14px 0 8px}
+/* playlist */
+.pl{border:1px solid var(--garis);border-radius:12px;padding:12px;background:var(--panel);margin-bottom:14px}
+.pl .lagu{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed #1f2a4d}
+.pl .lagu:last-child{border-bottom:0}.pl .lagu i{color:var(--redup);font-style:normal;text-align:center}
+.pl .lagu input{width:100%}
+/* galeri */
+.drop{border:2px dashed var(--garis);border-radius:12px;padding:18px;text-align:center;color:var(--redup);margin-bottom:12px}
+.drop.on{border-color:var(--emas);color:var(--teks);background:#1a1606}
+/* editor */
+.ed{display:flex;flex-direction:column;gap:10px}
+.edAlat{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.edAlat label{display:flex;align-items:center;gap:6px;color:var(--redup)}
+.tl{position:relative;border:1px solid var(--garis);border-radius:12px;background:#080c18;overflow:hidden}
+.tlBaris{display:grid;grid-template-columns:230px 1fr;border-bottom:1px solid #1a2444;min-height:86px}
+.tlBaris:last-child{border-bottom:0}
+.tlKiri{padding:8px;border-right:1px solid #1a2444;display:flex;flex-direction:column;gap:4px;font-size:12px;background:#0b1122}
+.tlKiri .nm{display:flex;gap:6px;align-items:center}.tlKiri .nm b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.tlKiri .nm i{width:10px;height:10px;border-radius:50%;flex:none}
+.tlKiri label{display:flex;align-items:center;gap:4px;color:var(--redup)}
+.tlKiri input[type=range]{flex:1;min-width:60px}
+.tlKiri input[type=number]{width:52px;padding:2px 4px}
+.tlKiri .rg{display:flex;gap:4px;flex-wrap:wrap}
+.tlKanan{position:relative;min-width:0}
+.tlKanan canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.tlPenggaris{display:grid;grid-template-columns:230px 1fr;border-bottom:1px solid #1a2444;height:24px}
+.tlPenggaris div:first-child{border-right:1px solid #1a2444;background:#0b1122;font-size:11px;color:var(--redup);padding:4px 8px}
+.tlPenggaris canvas{width:100%;height:24px;display:block;cursor:pointer}
+.kosongEd{padding:30px;text-align:center;color:var(--redup)}
+.notif{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(40px);background:#111a33;border:1px solid var(--biru);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:90vw}
+.notif.on{opacity:1;transform:translateX(-50%)}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:40}.modal.on{display:flex}
+.modal .kotak{width:min(560px,92vw);max-height:80vh;overflow:auto}
+.sibuk{opacity:.5;pointer-events:none}
+code{background:#0a0f1e;padding:1px 6px;border-radius:5px;font-size:12px}
+@media(max-width:1000px){.isi{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--garis)}.tlBaris,.tlPenggaris{grid-template-columns:170px 1fr}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+</head><body>
+<div class="app">
+ <header>
+  <h1>🎧 Studio Suara <b>Kalensari Game</b></h1>
+  <div class="tabs" id="tabs">
+   <button class="btn on" data-t="hero">🦸 Suara Hero</button><button class="btn" data-t="game">⚔️ Dalam Game</button><button class="btn" data-t="menu">🎵 Menu &amp; Playlist</button><button class="btn" data-t="galeri">🗂️ Galeri Mentahan</button><button class="btn" data-t="edit">✂️ Edit Suara</button>
+  </div>
+  <span class="sp"></span><a class="btn" href="studio-gambar.html">🖼️ Studio Gambar</a>
+ </header>
+ <div class="isi">
+  <!-- TAB 1: HERO -->
+  <section class="hal" id="h-hero">
+   <h3>Suara nama hero</h3><p class="ket">Diputar di layar Pilih Hero saat hero diketuk. File: <code>suara/hero/&lt;hero&gt;.mp3</code>. <b>⬆ Ganti</b> = unggah file lalu otomatis dirapikan (ujung dipotong, volume disamakan) · <b>✂️ Edit</b> = buka di editor untuk dipotong / disatukan sendiri.</p>
+   <div class="grid2" id="lHero"></div>
+  </section>
+  <!-- TAB 2: DALAM GAME -->
+  <section class="hal" id="h-game" hidden>
+   <h3>Suara di dalam pertandingan</h3><p class="ket">Pengumuman kill dan suara akhir pertandingan. Slot yang masih kosong tetap aman — game memakai suara cadangan sampai file diisi.</p>
+   <div id="lGame"></div>
+  </section>
+  <!-- TAB 3: MENU & PLAYLIST -->
+  <section class="hal" id="h-menu" hidden>
+   <h3>Musik menu &amp; playlist</h3><p class="ket">Lagu diputar berurutan lalu mengulang. Musik tidak dirapikan otomatis (dipakai apa adanya). Jangan lupa tekan <b>💾 Simpan playlist</b> setelah mengubah urutan / nama / menghapus.</p>
+   <div id="lPl"></div>
+  </section>
+  <!-- TAB 4: GALERI -->
+  <section class="hal" id="h-galeri" hidden>
+   <h3>Galeri suara mentahan</h3><p class="ket">Tempat menyimpan bahan suara (rekaman orang, efek, musik pendek) di repo: <code>suara/mentah/</code>. Bisa dibuka dari HP/PC mana saja. Ketuk <b>➕ Editor</b> untuk memotong / menyatukan.</p>
+   <div class="drop" id="drop">📂 Seret file suara ke sini, atau <button class="btn" id="bGalUnggah">Pilih file</button> (mp3, wav, m4a, ogg — boleh banyak sekaligus)</div>
+   <div id="lGal"></div>
+  </section>
+  <!-- TAB 5: EDITOR -->
+  <section class="hal" id="h-edit" hidden>
+   <div class="ed">
+    <div class="edAlat">
+     <button class="btn" id="eTambah">➕ Tambah suara</button><button class="btn" id="eGal">🗂️ Dari galeri</button>
+     <span style="width:10px"></span>
+     <button class="btn utama" id="ePutar">▶ Putar</button><button class="btn" id="eStop">⏹ Stop</button>
+     <label>Zoom <input type="range" id="eZoom" min="40" max="600" value="160"></label>
+     <label><input type="checkbox" id="eNorm" checked> Samakan volume akhir (puncak −1 dB)</label>
+     <span class="sp" style="flex:1"></span><span id="eDur" class="ket" style="margin:0"></span>
+    </div>
+    <div class="tl" id="tl"><div class="kosongEd">Belum ada suara. Tekan <b>➕ Tambah suara</b> / <b>🗂️ Dari galeri</b>, atau buka dari tab lain dengan tombol <b>✂️ Edit</b>.</div></div>
+    <p class="ket">Geser <b>tengah kotak</b> untuk memindah posisi · seret <b>tepi kiri / kanan</b> untuk memotong awal / akhir · klik penggaris untuk memutar dari titik itu.
+     <b>🔉 Kecilkan lainnya</b>: saat suara ini bunyi, suara lain (musik / efek) otomatis dikecilkan supaya suara orang jelas.</p>
+    <div class="kotak"><h3>Simpan hasil</h3>
+     <div class="edAlat"><label>Simpan ke <select id="eTujuan"></select></label><input type="text" id="eNama" placeholder="nama file (untuk galeri)" style="width:200px">
+      <button class="btn utama" id="eSimpan">🚀 Simpan</button><button class="btn" id="eUnduh">⬇️ Unduh MP3</button></div>
+     <p class="ket" id="eInfo">Hasil dibuat MP3 128 kbps stereo.</p></div>
+   </div>
+  </section>
+  <aside>
+   <div class="kotak"><h3>Simpan langsung ke game</h3>
+    <p class="ket" id="ghSt"></p>
+    <div id="ghMasuk"><input type="text" id="ghTok" placeholder="Token GitHub (github_pat_…)" style="width:100%;margin-bottom:6px"><button class="btn" id="ghSambung">🔗 Sambungkan</button></div>
+    <button class="btn" id="ghPutus" hidden>Putuskan</button>
+    <p class="ket">Token sama dengan Studio Gambar (tersimpan di browser ini saja). Buat di GitHub → Settings → Developer settings → Fine-grained tokens: repository <b>Kalensari-store2</b> saja, izin <b>Contents: Read and write</b>.</p></div>
+   <div class="kotak"><h3>Pemutar</h3><p class="ket" id="pmNama">—</p><audio id="pm" controls style="width:100%"></audio></div>
+   <div class="kotak"><h3>Catatan</h3><p class="ket">Setelah disimpan, situs diperbarui ±1–2 menit. Game memakai versi baru otomatis (lewat <code>suara/versi.json</code>), tidak perlu hapus cache.</p></div>
+  </aside>
+ </div>
+</div>
+<input type="file" id="fIn" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac" hidden>
+<input type="file" id="fEd" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac" multiple hidden>
+<input type="file" id="fGal" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac" multiple hidden>
+<div class="modal" id="mGal"><div class="kotak"><h3>Pilih dari galeri</h3><div id="mGalIsi"></div><p style="text-align:right;margin:10px 0 0"><button class="btn" id="mGalX">Tutup</button></p></div></div>
+<div class="notif" id="notif"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function notif(t,lama){const n=$('#notif');n.textContent=t;n.classList.add('on');clearTimeout(notif.t);notif.t=setTimeout(()=>n.classList.remove('on'),lama||2600)}
+let AC=null;const ac=()=>AC||(AC=new (window.AudioContext||window.webkitAudioContext)());
+
+/* ================= DATA ================= */
+let HERO=[['pocong','Ocong'],['kuntilanak','Kunti'],['tuyul','Tuyul'],['genderuwo','Genderuwo'],['pitung','Si Pitung'],['erick','Erick'],['doni','Doni'],['timunmas','Timun Mas'],['buto','Buto'],['lutung','Lutung Kasarung'],['saras','Saras'],['angling','Angling Dharma'],['dayang','Dayang Sumbi'],['nyiroro','Nyi Roro Kidul'],['siliwangi','Prabu Siliwangi'],['ciung','Ciung Wanara'],['sangkuriang','Sangkuriang'],['kiansantang','Kian Santang'],['wiro','Wiro Sableng'],['roro','Roro Jonggrang'],['masdim','Masdim'],['wewe','Wewe Gombel'],['blorong','Nyi Blorong'],['dewisri','Dewi Sri'],['arjuna','Arjuna'],['rawa','Rawa Rontek'],['guntur','Guntur'],['patimura','Pattimura'],['woyo','Boy']];
+let POT3D=null;
+const GAME=[['Pengumuman kill',[['FIRST BLOOD','kill/first-blood'],['DOUBLE KILL','kill/double-kill'],['TRIPLE KILL','kill/triple-kill'],['MANIAC','kill/maniac'],['SAVAGE','kill/savage'],['KILLING SPREE','kill/killing-spree'],['DOMINATING','kill/dominating'],['MEGA KILL','kill/mega-kill'],['UNSTOPPABLE','kill/unstoppable'],['MONSTER KILL','kill/monster-kill'],['GODLIKE','kill/godlike'],['LEGENDARY','kill/legendary'],['SHUTDOWN','kill/shutdown']]],
+ ['Akhir pertandingan',[['Menang (musik + suara)','menang'],['Kalah','kalah']]]];
+const PL=[{id:'menu',nama:'🎵 Musik menu',file:'suara/playlist-menu.json',awal:[{judul:'Masa Masa Indah',file:'suara/musik-menu.mp3?v=2'}]},{id:'wn',nama:'🍍 Playlist War Nanas (dalam game)',file:'suara/playlist.json',awal:[{judul:'Masa Masa Indah',file:'suara/musik-menu.mp3?v=2'}]}];
+let VER={};               // suara/versi.json: path → waktu simpan
+const ADA=new Map();      // path → true/false (file sudah ada di situs)
+const sv=p=>p+'?v='+(VER[p]||'3');
+const slotPath=k=>'suara/'+k+'.mp3';
+
+/* ================= GITHUB ================= */
+const GH={repo:'ahmadsaepudinakbar-pixel/Kalensari-store2',cabang:'main'};
+let ghTok=(()=>{try{return localStorage.getItem('stTokenGH')||''}catch(e){return ''}})();
+async function gh(path,opt={}){const r=await fetch('https://api.github.com/repos/'+GH.repo+path,{...opt,headers:{Authorization:'Bearer '+ghTok,Accept:opt.raw?'application/vnd.github.raw':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
+ if(!r.ok){const e=new Error((await r.json().catch(()=>({}))).message||('HTTP '+r.status));e.status=r.status;throw e}return opt.raw?r.arrayBuffer():r.status===204?null:r.json()}
+function ghUI(){const ok=!!ghTok;$('#ghSt').textContent=ok?'✅ Tersambung ke GitHub — tombol simpan aktif.':'Belum tersambung. Tanpa token, studio hanya bisa memutar & mengunduh.';$('#ghMasuk').hidden=ok;$('#ghPutus').hidden=!ok;document.querySelectorAll('[data-gh]').forEach(b=>b.disabled=!ok);if(ok)galMuat()}
+$('#ghSambung').onclick=async()=>{const t=$('#ghTok').value.trim();if(!t)return;ghTok=t;
+ try{const r=await gh('');if(!r.permissions||!r.permissions.push)throw new Error('Token tidak punya izin menulis ke repo ini');try{localStorage.setItem('stTokenGH',t)}catch(e){}$('#ghTok').value='';ghUI();notif('Tersambung ke GitHub')}
+ catch(e){ghTok='';ghUI();notif('❌ '+e.message)}};
+$('#ghPutus').onclick=()=>{ghTok='';try{localStorage.removeItem('stTokenGH')}catch(e){}ghUI()};
+const keB64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
+// 1 commit berisi beberapa file (blob / teks / null = hapus) + suara/versi.json diperbarui untuk path yang ditandai
+async function ghTulis(files,pesan,versi=[]){if(!ghTok)throw new Error('Sambungkan GitHub dulu');
+ for(let coba=0;coba<2;coba++){
+  const ref=await gh('/git/ref/heads/'+GH.cabang),induk=ref.object.sha,cm=await gh('/git/commits/'+induk);
+  const tree=[];
+  for(const f of files){if(f.hapus){tree.push({path:f.path,mode:'100644',type:'blob',sha:null});continue}
+   const sha=(await gh('/git/blobs',{method:'POST',body:JSON.stringify(f.teks!=null?{content:f.teks,encoding:'utf-8'}:{content:await keB64(f.blob),encoding:'base64'})})).sha;tree.push({path:f.path,mode:'100644',type:'blob',sha})}
+  if(versi.length){let v={};try{v=JSON.parse(new TextDecoder().decode(await gh('/contents/suara/versi.json?ref='+induk,{raw:1})))}catch(e){if(e.status!=404)throw e}
+   const t=Date.now();versi.forEach(p=>v[p]=t);VER=v;
+   tree.push({path:'suara/versi.json',mode:'100644',type:'blob',sha:(await gh('/git/blobs',{method:'POST',body:JSON.stringify({content:JSON.stringify(v,null,1),encoding:'utf-8'})})).sha})}
+  const tr=await gh('/git/trees',{method:'POST',body:JSON.stringify({base_tree:cm.tree.sha,tree})});
+  const baru=await gh('/git/commits',{method:'POST',body:JSON.stringify({message:pesan,tree:tr.sha,parents:[induk]})});
+  try{await gh('/git/refs/heads/'+GH.cabang,{method:'PATCH',body:JSON.stringify({sha:baru.sha})});return}catch(e){if(e.status==422&&coba==0)continue;throw e}}}
+
+/* ================= AUDIO: baca, rapikan, ekspor ================= */
+const CACHE=new Map();   // kunci → AudioBuffer
+async function bacaBuf(ab){const c=ac();return await new Promise((ok,no)=>c.decodeAudioData(ab.slice(0),ok,no))}
+async function bufDariUrl(url,kunci){if(kunci&&CACHE.has(kunci))return CACHE.get(kunci);const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('File tidak ditemukan ('+r.status+')');const b=await bacaBuf(await r.arrayBuffer());if(kunci)CACHE.set(kunci,b);return b}
+async function bufDariRepo(path){   // langsung dari GitHub (tidak menunggu situs diperbarui) — kalau belum tersambung, dari situs
+ if(ghTok){try{return await bacaBuf(await gh('/contents/'+encodeURI(path)+'?ref='+GH.cabang,{raw:1}))}catch(e){if(e.status!=404)console.warn(e)}}
+ return bufDariUrl(sv(path)+'&t='+Date.now())}
+// cari bagian suara: awal = pertama di atas ambang, akhir = hening ≥ 0,2 dtk pertama setelah 0,5 dtk (sisa napas / klik di ujung dibuang)
+function cariPotong(buf){const sr=buf.sampleRate,n=buf.length,ch=[...Array(buf.numberOfChannels)].map((_,i)=>buf.getChannelData(i)),w=Math.round(sr*.01),db=[];
+ for(let i=0;i<n;i+=w){let s=0,k=0;for(let j=i;j<Math.min(n,i+w);j++){let v=0;for(const c of ch)v+=c[j];v/=ch.length;s+=v*v;k++}db.push(10*Math.log10(s/k+1e-12))}
+ const thr=-35,A=db.findIndex(x=>x>thr);if(A<0)return{a:0,b:buf.duration};let B=db.length,i=A;
+ while(i<db.length){if(db[i]<=thr){let j=i;while(j<db.length&&db[j]<=thr)j++;if((j-i)*.01>=.2&&(i-A)*.01>=.5){B=i;break}i=j}else i++}
+ return{a:Math.max(0,A*.01-.02),b:Math.min(buf.duration,B*.01+.06)}}
+function puncak(buf){let m=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>m)m=v}}return m}
+// susun trek → AudioBuffer stereo 44,1 kHz (OfflineAudioContext). trek: {buf,a,b,t,vol,fi,fo,duck,mute}
+const DUCK=.35;
+function jadwal(c,T,mulai,o0){   // pasang semua trek ke context c; mulai = waktu context untuk detik-0 timeline; o0 = offset timeline (mulai dari detik ini)
+ const aktif=T.filter(x=>!x.mute&&x.b>x.a),ducks=aktif.filter(x=>x.duck);const node=[];
+ for(const x of aktif){const pj=x.b-x.a,t0=x.t,t1=x.t+pj;if(t1<=o0)continue;
+  const s=c.createBufferSource(),g=c.createGain();s.buffer=x.buf;s.connect(g);g.connect(c.destination);
+  const dari=Math.max(0,o0-t0),kapan=mulai+Math.max(0,t0-o0);
+  // kurva gain: volume × fade in/out × kecilkan saat suara 'duck' lain bunyi (100 titik / dtk)
+  const N=Math.max(2,Math.ceil((pj-dari)*100)+1),cv=new Float32Array(N);
+  for(let k=0;k<N;k++){const tt=dari+k*(pj-dari)/(N-1),tg=t0+tt;let v=x.vol;
+   if(x.fi>0&&tt<x.fi)v*=tt/x.fi;if(x.fo>0&&tt>pj-x.fo)v*=Math.max(0,(pj-tt)/x.fo);
+   if(!x.duck)for(const d of ducks){const ds=d.t,de=d.t+(d.b-d.a);if(tg>ds-.15&&tg<de+.3){const f=tg<ds?(ds-tg)/.15:tg>de?(tg-de)/.3:0;v*=DUCK+(1-DUCK)*f}}
+   cv[k]=Math.max(0,v)}
+  g.gain.setValueCurveAtTime(cv,kapan,Math.max(.01,pj-dari));s.start(kapan,x.a+dari,pj-dari);node.push(s)}
+ return node}
+const panjangMix=T=>T.filter(x=>!x.mute).reduce((m,x)=>Math.max(m,x.t+(x.b-x.a)),0);
+async function mixBuf(T,norm){const L=panjangMix(T);if(L<=0)throw new Error('Belum ada suara');const sr=44100,c=new OfflineAudioContext(2,Math.ceil(sr*(L+.05)),sr);jadwal(c,T,0,0);const out=await c.startRendering();
+ if(norm){const p=puncak(out);if(p>0){const k=Math.pow(10,-1/20)/p;for(let ch=0;ch<out.numberOfChannels;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]*=k}}}return out}
+function keMp3(buf){   // AudioBuffer → MP3 (lamejs) · tanpa lamejs → WAV
+ const ch=Math.min(2,buf.numberOfChannels),sr=buf.sampleRate,L=buf.getChannelData(0),R=ch>1?buf.getChannelData(1):L;
+ const i16=d=>{const o=new Int16Array(d.length);for(let i=0;i<d.length;i++){const v=Math.max(-1,Math.min(1,d[i]));o[i]=v<0?v*32768:v*32767}return o};
+ if(window.lamejs){const enc=new lamejs.Mp3Encoder(2,sr,128),l=i16(L),r=i16(R),out=[];for(let i=0;i<l.length;i+=1152){const m=enc.encodeBuffer(l.subarray(i,i+1152),r.subarray(i,i+1152));if(m.length)out.push(new Uint8Array(m))}const e=enc.flush();if(e.length)out.push(new Uint8Array(e));return new Blob(out,{type:'audio/mpeg'})}
+ const l=i16(L),r=i16(R),n=l.length,b=new DataView(new ArrayBuffer(44+n*4));const w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');b.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,2,true);b.setUint32(24,sr,true);b.setUint32(28,sr*4,true);b.setUint16(32,4,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*4,true);
+ for(let i=0;i<n;i++){b.setInt16(44+i*4,l[i],true);b.setInt16(46+i*4,r[i],true)}return new Blob([b],{type:'audio/wav'})}
+// unggahan → (rapikan) → MP3
+async function siapkanFile(file,rapikan){const buf=await bacaBuf(await file.arrayBuffer());const T=[{buf,a:0,b:buf.duration,t:0,vol:1,fi:0,fo:0,duck:false,mute:false}];
+ if(rapikan){const p=cariPotong(buf);T[0].a=p.a;T[0].b=p.b;T[0].fo=.08}return keMp3(await mixBuf(T,rapikan))}
+
+/* ================= PEMUTAR ================= */
+let pmUrl=null;
+function putar(src,nama){const a=$('#pm');if(pmUrl){URL.revokeObjectURL(pmUrl);pmUrl=null}if(src instanceof Blob){pmUrl=URL.createObjectURL(src);src=pmUrl}a.src=src;$('#pmNama').textContent=nama||'';a.play().catch(()=>{})}
+
+/* ================= TAB ================= */
+let TAB='hero';
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;bukaTab(b.dataset.t)};
+function bukaTab(t){TAB=t;document.querySelectorAll('#tabs .btn').forEach(x=>x.classList.toggle('on',x.dataset.t===t));document.querySelectorAll('.hal').forEach(h=>h.hidden=h.id!=='h-'+t);if(t==='edit')edGambar();if(t==='galeri')galMuat()}
+
+/* ---------- slot (hero & dalam game) ---------- */
+const slotHtml=(path,judul,ik,img)=>`<div class="slot" data-p="${path}">${img?`<img src="${img}" alt="" onerror="this.outerHTML='<div class=ik>${ik}</div>'">`:`<div class="ik">${ik}</div>`}
+ <div><b>${esc(judul)}</b><small class="st">${ADA.has(path)?(ADA.get(path)?'✔ ada':'belum ada file'):'…'}</small></div>
+ <div class="ak"><button class="btn kcl" data-a="putar">▶</button><button class="btn kcl" data-a="edit">✂️ Edit</button><button class="btn kcl" data-a="ganti" data-gh>⬆ Ganti</button><button class="btn kcl" data-a="gal" data-gh title="ambil dari galeri lalu dirapikan">🗂️ Galeri</button></div></div>`;
+function heroRender(){$('#lHero').innerHTML=HERO.map(([id,n])=>slotHtml('suara/hero/'+id+'.mp3',n,'🦸',POT3D?POT3D(id,'')+'-kepala.webp':'')).join('');cekAda('#lHero');ghUI()}
+function gameRender(){$('#lGame').innerHTML=GAME.map(([g,L])=>`<div class="subj">${g}</div><div class="grid2">${L.map(([n,k])=>slotHtml(slotPath(k),n,k.startsWith('kill')?'💀':k=='menang'?'🏆':'😢')).join('')}</div>`).join('');cekAda('#lGame');ghUI()}
+function cekAda(sel){document.querySelectorAll(sel+' .slot').forEach(el=>{const p=el.dataset.p;if(ADA.has(p))return tandaAda(el,ADA.get(p));
+ fetch(sv(p),{method:'HEAD',cache:'no-store'}).then(r=>{ADA.set(p,r.ok);tandaAda(el,r.ok)}).catch(()=>{})})}
+function tandaAda(el,ok){const s=el.querySelector('.st');s.textContent=ok?'✔ ada':'belum ada file';s.className='st '+(ok?'ada':'kosong')}
+let gantiP=null,gantiDariGal=null;
+document.addEventListener('click',async e=>{const b=e.target.closest('.slot [data-a]');if(!b)return;const el=b.closest('.slot'),p=el.dataset.p,nm=el.querySelector('b').textContent;
+ if(b.dataset.a==='putar')putar(sv(p)+'&t='+Date.now(),nm);
+ if(b.dataset.a==='edit'){try{notif('Memuat '+nm+'…');const buf=await bufDariRepo(p);edBersih();edTambahBuf(buf,nm);edTujuan(p);bukaTab('edit')}catch(x){notif('❌ '+x.message)}}
+ if(b.dataset.a==='ganti'){gantiP=p;$('#fIn').value='';$('#fIn').click()}
+ if(b.dataset.a==='gal'){galPilih(async f=>{try{notif('Memproses '+f.name+'…',9000);const buf=await bufDariRepo(f.path);await simpanSlotBuf(p,nm,buf,true)}catch(x){notif('❌ '+x.message)}})}});
+$('#fIn').onchange=async()=>{const f=$('#fIn').files[0];if(!f||!gantiP)return;const p=gantiP,el=document.querySelector(`.slot[data-p="${p}"]`),nm=el?el.querySelector('b').textContent:p;
+ const rap=confirm('Rapikan otomatis?\n\nOK = potong hening/sisa bunyi di awal & ujung + samakan volume (disarankan untuk suara orang)\nBatal = pakai apa adanya');
+ try{el&&el.classList.add('sibuk');notif('Memproses '+f.name+'…',9000);const buf=await bacaBuf(await f.arrayBuffer());await simpanSlotBuf(p,nm,buf,rap)}catch(x){notif('❌ '+x.message)}finally{el&&el.classList.remove('sibuk')}};
+async function simpanSlotBuf(p,nm,buf,rap){const T=[{buf,a:0,b:buf.duration,t:0,vol:1,fi:0,fo:0,duck:false,mute:false}];if(rap){const q=cariPotong(buf);T[0].a=q.a;T[0].b=q.b;T[0].fo=.08}
+ const blob=keMp3(await mixBuf(T,true));putar(blob,nm+' (baru)');await ghTulis([{path:p,blob}],'Studio Suara: ganti '+nm,[p]);ADA.set(p,true);CACHE.delete(p);
+ const el=document.querySelector(`.slot[data-p="${p}"]`);if(el){tandaAda(el,true);el.classList.add('ubah')}notif('✅ '+nm+' tersimpan — situs diperbarui ±1–2 menit')}
+
+/* ---------- playlist ---------- */
+const PLD={};
+async function plMuat(){for(const P of PL){try{const r=await fetch(P.file+'?t='+Date.now(),{cache:'no-store'});const j=r.ok?await r.json():null;PLD[P.id]=(j&&Array.isArray(j.lagu)&&j.lagu.length?j.lagu:P.awal).map(x=>({...x}))}catch(e){PLD[P.id]=P.awal.map(x=>({...x}))}}plRender()}
+function plRender(){$('#lPl').innerHTML=PL.map(P=>`<div class="pl" data-pl="${P.id}"><div class="subj" style="margin-top:0">${P.nama} <small class="ket">(${P.file})</small></div>
+ ${(PLD[P.id]||[]).map((x,i)=>`<div class="lagu" data-i="${i}"><i>${i+1}</i><input type="text" value="${esc(x.judul)}" data-j>
+  <div class="ak" style="display:flex;gap:4px"><button class="btn kcl" data-l="putar">▶</button><button class="btn kcl" data-l="naik">▲</button><button class="btn kcl" data-l="turun">▼</button><button class="btn kcl mrh" data-l="hapus">🗑</button></div></div>`).join('')}
+ <div class="edAlat" style="margin-top:10px"><button class="btn" data-l="tambah" data-gh>➕ Tambah lagu (unggah)</button><button class="btn" data-l="gal" data-gh>🗂️ Dari galeri</button><span style="flex:1"></span><button class="btn utama" data-l="simpan" data-gh>💾 Simpan playlist</button></div></div>`).join('');ghUI()}
+document.addEventListener('input',e=>{const i=e.target.closest('.lagu [data-j]');if(!i)return;const P=i.closest('[data-pl]').dataset.pl,k=+i.closest('.lagu').dataset.i;PLD[P][k].judul=i.value});
+let plTambahKe=null;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-l]');if(!b)return;const P=b.closest('[data-pl]').dataset.pl,L=PLD[P],li=b.closest('.lagu'),k=li?+li.dataset.i:-1;
+ if(b.dataset.l==='putar')putar(L[k].file,L[k].judul);
+ if(b.dataset.l==='naik'&&k>0){[L[k-1],L[k]]=[L[k],L[k-1]];plRender()}
+ if(b.dataset.l==='turun'&&k<L.length-1){[L[k+1],L[k]]=[L[k],L[k+1]];plRender()}
+ if(b.dataset.l==='hapus'){if(L.length<=1)return notif('Playlist minimal 1 lagu');if(confirm('Hapus "'+L[k].judul+'" dari playlist?')){L.splice(k,1);plRender()}}
+ if(b.dataset.l==='tambah'){plTambahKe=P;const f=$('#fGal');f.dataset.ke='pl';f.value='';f.click()}
+ if(b.dataset.l==='gal')galPilih(async f=>{try{notif('Menyalin '+f.name+'…',9000);const ab=await gh('/contents/'+encodeURI(f.path)+'?ref='+GH.cabang,{raw:1});await plTambahFile(P,new Blob([ab]),f.name)}catch(x){notif('❌ '+x.message)}});
+ if(b.dataset.l==='simpan'){const D=PL.find(x=>x.id===P);try{b.disabled=true;await ghTulis([{path:D.file,teks:JSON.stringify({lagu:L},null,2)}],'Studio Suara: '+D.nama.replace(/^\S+\s/,'')+' diperbarui');notif('✅ Playlist tersimpan')}catch(x){notif('❌ '+x.message)}finally{b.disabled=false}}});
+const slug=n=>n.replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'lagu';
+async function plTambahFile(P,blob,nama){const ext=(nama.match(/\.(mp3|m4a|ogg|wav|aac)$/i)||['','mp3'])[1].toLowerCase(),path='suara/musik/'+slug(nama)+'.'+ext,t=Date.now();
+ await ghTulis([{path,blob}],'Studio Suara: lagu baru '+nama);PLD[P].push({judul:nama.replace(/\.[^.]+$/,''),file:path+'?v='+t});plRender();notif('✅ Lagu diunggah — tekan 💾 Simpan playlist supaya dipakai')}
+
+/* ---------- galeri ---------- */
+let GAL=null;
+async function galMuat(paksa){if(!ghTok){$('#lGal').innerHTML='<p class="ket">Sambungkan GitHub dulu untuk melihat galeri.</p>';return}if(GAL&&!paksa)return galRender();
+ try{const L=await gh('/contents/suara/mentah?ref='+GH.cabang);GAL=(Array.isArray(L)?L:[]).filter(x=>x.type==='file'&&/\.(mp3|wav|m4a|ogg|aac|webm)$/i.test(x.name)).map(x=>({name:x.name,path:x.path,size:x.size,sha:x.sha}))}catch(e){if(e.status==404)GAL=[];else{$('#lGal').innerHTML='<p class="ket">❌ '+esc(e.message)+'</p>';return}}galRender()}
+const ukr=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB';
+function galRender(){$('#lGal').innerHTML=GAL.length?GAL.map((f,i)=>`<div class="slot" style="grid-template-columns:38px 1fr auto"><div class="ik">🎙️</div><div><b>${esc(f.name)}</b><small>${ukr(f.size)}</small></div>
+ <div class="ak"><button class="btn kcl" data-g="putar" data-i="${i}">▶</button><button class="btn kcl" data-g="edit" data-i="${i}">➕ Editor</button><button class="btn kcl mrh" data-g="hapus" data-i="${i}" data-gh>🗑</button></div></div>`).join(''):'<p class="ket">Galeri masih kosong.</p>'}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-g]');if(!b)return;const f=GAL[+b.dataset.i];
+ try{if(b.dataset.g==='putar'){const ab=await gh('/contents/'+encodeURI(f.path)+'?ref='+GH.cabang,{raw:1});putar(new Blob([ab]),f.name)}
+  if(b.dataset.g==='edit'){notif('Memuat '+f.name+'…');edTambahBuf(await bacaBuf(await gh('/contents/'+encodeURI(f.path)+'?ref='+GH.cabang,{raw:1})),f.name.replace(/\.[^.]+$/,''));bukaTab('edit')}
+  if(b.dataset.g==='hapus'&&confirm('Hapus '+f.name+' dari galeri?')){await gh('/contents/'+encodeURI(f.path),{method:'DELETE',body:JSON.stringify({message:'Studio Suara: hapus mentahan '+f.name,sha:f.sha,branch:GH.cabang})});GAL.splice(+b.dataset.i,1);galRender();notif('🗑 Dihapus')}}
+ catch(x){notif('❌ '+x.message)}});
+$('#bGalUnggah').onclick=()=>{const f=$('#fGal');f.dataset.ke='gal';f.value='';f.click()};
+$('#fGal').onchange=()=>{const L=[...$('#fGal').files];if(!L.length)return;if($('#fGal').dataset.ke==='pl'&&plTambahKe){const f=L[0];notif('Mengunggah '+f.name+'…',9000);plTambahFile(plTambahKe,f,f.name).catch(x=>notif('❌ '+x.message))}else galUnggah(L)};
+async function galUnggah(L){if(!ghTok)return notif('Sambungkan GitHub dulu');notif('Mengunggah '+L.length+' file…',9000);
+ try{const pakai=new Set((GAL||[]).map(f=>f.name));const files=L.map(f=>{let n=f.name.replace(/[^\w.\- ]+/g,'').replace(/\s+/g,' ').trim()||'suara.mp3';while(pakai.has(n))n=n.replace(/(\.[^.]+)$/,'-2$1');pakai.add(n);return{path:'suara/mentah/'+n,blob:f}});
+  await ghTulis(files,'Studio Suara: '+L.length+' suara mentahan');await galMuat(true);notif('✅ '+L.length+' file masuk galeri')}catch(x){notif('❌ '+x.message)}}
+const drop=$('#drop');['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('on')}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>{const L=[...e.dataTransfer.files].filter(f=>/audio|\.(mp3|wav|m4a|ogg|aac)$/i.test(f.type+f.name));if(L.length)galUnggah(L)});
+function galPilih(cb){if(!ghTok)return notif('Sambungkan GitHub dulu');galMuat().then(()=>{$('#mGalIsi').innerHTML=GAL&&GAL.length?GAL.map((f,i)=>`<div class="slot" style="grid-template-columns:1fr auto"><div><b>${esc(f.name)}</b><small>${ukr(f.size)}</small></div><div class="ak"><button class="btn kcl" data-m="${i}">Pilih</button></div></div>`).join(''):'<p class="ket">Galeri masih kosong — unggah dulu di tab 🗂️ Galeri.</p>';
+ $('#mGal').classList.add('on');$('#mGalIsi').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;$('#mGal').classList.remove('on');cb(GAL[+b.dataset.m])}})}
+$('#mGalX').onclick=()=>$('#mGal').classList.remove('on');
+
+/* ================= EDITOR ================= */
+const WARNA=['#3a8dff','#ffc83d','#3fd14b','#ff5a6a','#b06cff','#2fd4d4','#ff8a3d','#e86cff'];
+let TR=[],trId=0,PPS=160,main_={src:[],t0:0,o0:0,raf:0};
+function edBersih(){edStop();TR=[];edRender()}
+function edTambahBuf(buf,nama){const L=panjangMix(TR);TR.push({id:++trId,nama:nama||('Suara '+(TR.length+1)),buf,a:0,b:buf.duration,t:TR.length?L:0,vol:1,fi:0,fo:0,duck:false,mute:false,w:WARNA[TR.length%WARNA.length],pk:puncakRingkas(buf)});edRender()}
+function puncakRingkas(buf){const n=Math.min(4000,Math.ceil(buf.duration*200)),d=buf.getChannelData(0),d2=buf.numberOfChannels>1?buf.getChannelData(1):d,st=d.length/n,o=new Float32Array(n);
+ for(let i=0;i<n;i++){let m=0;const a=Math.floor(i*st),b=Math.floor((i+1)*st);for(let j=a;j<b;j++){const v=Math.max(Math.abs(d[j]),Math.abs(d2[j]));if(v>m)m=v}o[i]=m}return o}
+$('#eTambah').onclick=()=>{const f=$('#fEd');f.value='';f.click()};
+$('#fEd').onchange=async()=>{for(const x of $('#fEd').files){try{edTambahBuf(await bacaBuf(await x.arrayBuffer()),x.name.replace(/\.[^.]+$/,''))}catch(e){notif('❌ '+x.name+' tidak bisa dibaca')}}};
+$('#eGal').onclick=()=>galPilih(async f=>{try{notif('Memuat '+f.name+'…');edTambahBuf(await bacaBuf(await gh('/contents/'+encodeURI(f.path)+'?ref='+GH.cabang,{raw:1})),f.name.replace(/\.[^.]+$/,''))}catch(x){notif('❌ '+x.message)}});
+$('#eZoom').oninput=()=>{PPS=+$('#eZoom').value;edGambar()};
+function edRender(){const el=$('#tl');if(!TR.length){el.innerHTML='<div class="kosongEd">Belum ada suara. Tekan <b>➕ Tambah suara</b> / <b>🗂️ Dari galeri</b>, atau buka dari tab lain dengan tombol <b>✂️ Edit</b>.</div>';$('#eDur').textContent='';return}
+ el.innerHTML=`<div class="tlPenggaris"><div>Suara</div><canvas id="tlPg"></canvas></div>`+TR.map((x,i)=>`<div class="tlBaris" data-id="${x.id}"><div class="tlKiri">
+  <div class="nm"><i style="background:${x.w}"></i><b title="${esc(x.nama)}">Suara ${i+1} · ${esc(x.nama)}</b></div>
+  <label>Vol <input type="range" min="0" max="200" value="${Math.round(x.vol*100)}" data-k="vol"><span>${Math.round(x.vol*100)}%</span></label>
+  <label>Fade <input type="number" step=".05" min="0" value="${x.fi}" data-k="fi" title="fade in (dtk)">↗ <input type="number" step=".05" min="0" value="${x.fo}" data-k="fo" title="fade out (dtk)">↘</label>
+  <label><input type="checkbox" data-k="duck" ${x.duck?'checked':''}> 🔉 Kecilkan lainnya</label>
+  <div class="rg"><button class="btn kcl" data-e="solo">▶</button><button class="btn kcl" data-e="rapi" title="potong hening & sisa bunyi di awal/ujung">✨ Rapikan</button><button class="btn kcl" data-e="mute">${x.mute?'🔇':'🔊'}</button><button class="btn kcl" data-e="atas">▲</button><button class="btn kcl mrh" data-e="hapus">🗑</button></div>
+ </div><div class="tlKanan"><canvas></canvas></div></div>`).join('');
+ el.querySelectorAll('.tlKanan canvas').forEach(cv=>pasangSeret(cv));$('#tlPg').onclick=e=>{const r=e.target.getBoundingClientRect();edPutar((e.clientX-r.left)/PPS)};edGambar()}
+function edGambar(){if(TAB!=='edit'||!TR.length)return;const L=panjangMix(TR);$('#eDur').textContent='Panjang hasil: '+L.toFixed(2)+' dtk';
+ const lebarMin=(L+1.5)*PPS;document.querySelectorAll('.tlKanan,.tlPenggaris canvas').forEach(x=>x.style.minWidth=lebarMin+'px');
+ const pg=$('#tlPg');if(pg){const r=pg.getBoundingClientRect(),dpr=devicePixelRatio||1;pg.width=r.width*dpr;pg.height=24*dpr;const g=pg.getContext('2d');g.scale(dpr,dpr);g.fillStyle='#0b1122';g.fillRect(0,0,r.width,24);g.fillStyle='#94a2c6';g.font='10px Arial';
+  const lang=PPS>300?.1:PPS>120?.25:.5;for(let t=0;t*PPS<r.width;t+=lang){const x=t*PPS,besar=Math.abs(t-Math.round(t))<1e-6;g.fillRect(x,besar?10:17,1,besar?14:7);if(besar)g.fillText(Math.round(t)+'s',x+3,10)}
+  if(main_.raf){const x=(main_.o0+ac().currentTime-main_.t0)*PPS;g.fillStyle='#ff5a6a';g.fillRect(x-1,0,2,24)}}
+ document.querySelectorAll('.tlBaris').forEach(row=>{const x=TR.find(t=>t.id==row.dataset.id),cv=row.querySelector('canvas'),r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);const H=r.height;
+  g.strokeStyle='#141c34';for(let t=0;t*PPS<r.width;t+=1){g.beginPath();g.moveTo(t*PPS+.5,0);g.lineTo(t*PPS+.5,H);g.stroke()}
+  // sumber penuh (bayangan) + bagian terpakai
+  const s0=(x.t-x.a)*PPS,sw=x.buf.duration*PPS;g.globalAlpha=.18;gelombang(g,x,s0,sw,0,x.buf.duration,H);g.globalAlpha=1;
+  const cx=x.t*PPS,cw=(x.b-x.a)*PPS;g.fillStyle=x.mute?'#2228':x.w+'26';g.fillRect(cx,4,cw,H-8);g.strokeStyle=x.w;g.lineWidth=1.5;g.strokeRect(cx+.5,4.5,cw-1,H-9);
+  g.save();g.beginPath();g.rect(cx,4,cw,H-8);g.clip();g.globalAlpha=x.mute?.35:1;gelombang(g,x,s0,sw,0,x.buf.duration,H);g.restore();
+  g.fillStyle=x.w;g.fillRect(cx,4,5,H-8);g.fillRect(cx+cw-5,4,5,H-8);   // pegangan potong
+  if(x.duck){g.fillStyle='#ffc83d';g.font='11px Arial';g.fillText('🔉',cx+8,17)}
+  g.fillStyle='#e8ecf7';g.font='11px Arial';g.fillText((x.b-x.a).toFixed(2)+'s',cx+8,H-10);
+  if(main_.raf){const px=(main_.o0+ac().currentTime-main_.t0)*PPS;g.fillStyle='#ff5a6a';g.fillRect(px-1,0,2,H)}})}
+function gelombang(g,x,s0,sw,_,__,H){const n=x.pk.length,mid=H/2,amp=(H-14)/2*Math.min(2,x.vol);g.fillStyle=x.w;for(let i=0;i<n;i++){const px=s0+i/n*sw;if(px<-2||px>g.canvas.width)continue;const h=Math.max(1,x.pk[i]*amp);g.fillRect(px,mid-h,Math.max(1,sw/n),h*2)}}
+function pasangSeret(cv){let D=null;cv.addEventListener('pointerdown',e=>{const row=cv.closest('.tlBaris'),x=TR.find(t=>t.id==row.dataset.id),r=cv.getBoundingClientRect(),px=e.clientX-r.left,cx=x.t*PPS,cw=(x.b-x.a)*PPS;
+  if(px<cx-6||px>cx+cw+6)return;const mode=px<cx+9?'kiri':px>cx+cw-9?'kanan':'geser';D={x,mode,px0:e.clientX,a:x.a,b:x.b,t:x.t};cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left;if(!D){const row=cv.closest('.tlBaris'),x=TR.find(t=>t.id==row.dataset.id),cx=x.t*PPS,cw=(x.b-x.a)*PPS;cv.style.cursor=px>=cx-6&&px<cx+9||px>cx+cw-9&&px<=cx+cw+6?'ew-resize':px>cx&&px<cx+cw?'grab':'default';return}
+  const dt=(e.clientX-D.px0)/PPS,x=D.x;
+  if(D.mode==='geser')x.t=Math.max(0,D.t+dt);
+  else if(D.mode==='kiri'){let a=Math.min(x.b-.05,Math.max(0,D.a+dt));if(D.t+(a-D.a)<0)a=D.a-D.t;x.a=a;x.t=D.t+(a-D.a)}
+  else x.b=Math.max(x.a+.05,Math.min(x.buf.duration,D.b+dt));edGambar()});
+ const lepas=()=>{if(D){D=null;edGambar()}};cv.addEventListener('pointerup',lepas);cv.addEventListener('pointercancel',lepas)}
+$('#tl').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const x=TR.find(t=>t.id==e.target.closest('.tlBaris').dataset.id);
+ if(k==='vol'){x.vol=e.target.value/100;e.target.nextElementSibling.textContent=e.target.value+'%'}else if(k==='duck')x.duck=e.target.checked;else x[k]=Math.max(0,+e.target.value||0);edGambar()});
+$('#tl').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;const i=TR.findIndex(t=>t.id==b.closest('.tlBaris').dataset.id),x=TR[i];
+ if(b.dataset.e==='solo'){edStop();const c=ac();if(c.state==='suspended')c.resume();const n=jadwal(c,[{...x,t:0,mute:false}],c.currentTime+.05,0);main_.src=n}
+ if(b.dataset.e==='rapi'){const p=cariPotong(x.buf);x.t=Math.max(0,x.t+(p.a-x.a));x.a=p.a;x.b=p.b;x.fo=Math.max(x.fo,.08);edRender();notif('✨ '+x.nama+': dipotong '+p.a.toFixed(2)+'–'+p.b.toFixed(2)+' dtk')}
+ if(b.dataset.e==='mute'){x.mute=!x.mute;edRender()}
+ if(b.dataset.e==='atas'&&i>0){[TR[i-1],TR[i]]=[TR[i],TR[i-1]];edRender()}
+ if(b.dataset.e==='hapus'&&confirm('Hapus '+x.nama+' dari editor?')){TR.splice(i,1);edRender()}});
+function edPutar(o0){edStop();if(!TR.length)return;const c=ac();if(c.state==='suspended')c.resume();main_.t0=c.currentTime+.05;main_.o0=Math.max(0,o0||0);main_.src=jadwal(c,TR,main_.t0,main_.o0);
+ const L=panjangMix(TR);const loop=()=>{edGambar();if(main_.o0+c.currentTime-main_.t0>L+.1){edStop();return}main_.raf=requestAnimationFrame(loop)};main_.raf=requestAnimationFrame(loop)}
+function edStop(){main_.src.forEach(s=>{try{s.stop()}catch(e){}});main_.src=[];if(main_.raf)cancelAnimationFrame(main_.raf);main_.raf=0;edGambar()}
+$('#ePutar').onclick=()=>edPutar(0);$('#eStop').onclick=edStop;addEventListener('resize',()=>edGambar());
+// tujuan simpan
+function edTujuanIsi(){$('#eTujuan').innerHTML=`<option value="galeri">🗂️ Galeri mentahan (nama di sebelah)</option>
+ <optgroup label="Suara hero">${HERO.map(([id,n])=>`<option value="suara/hero/${id}.mp3">🦸 ${esc(n)}</option>`).join('')}</optgroup>
+ ${GAME.map(([g,L])=>`<optgroup label="${g}">${L.map(([n,k])=>`<option value="${slotPath(k)}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}
+ <optgroup label="Playlist">${PL.map(P=>`<option value="pl:${P.id}">➕ Lagu baru di ${esc(P.nama)}</option>`).join('')}</optgroup>`}
+function edTujuan(p){edTujuanIsi();$('#eTujuan').value=p}
+async function edHasil(){$('#eInfo').textContent='⏳ Membuat hasil…';const buf=await mixBuf(TR,$('#eNorm').checked),blob=keMp3(buf);$('#eInfo').textContent='Hasil '+buf.duration.toFixed(2)+' dtk · '+ukr(blob.size)+(window.lamejs?' · MP3 128 kbps':' · WAV (pembuat MP3 gagal dimuat)');return blob}
+$('#eUnduh').onclick=async()=>{try{const b=await edHasil(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(($('#eNama').value.trim()||'hasil-studio-suara').replace(/\.[^.]+$/,''))+(window.lamejs?'.mp3':'.wav');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){notif('❌ '+e.message)}};
+$('#eSimpan').onclick=async()=>{const tj=$('#eTujuan').value,btn=$('#eSimpan');if(!ghTok)return notif('Sambungkan GitHub dulu');
+ try{btn.disabled=true;const blob=await edHasil();putar(blob,'Hasil editor');const ext=window.lamejs?'mp3':'wav';
+  if(tj==='galeri'){const n=slug($('#eNama').value.trim()||('hasil-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'')))+'.'+ext;await ghTulis([{path:'suara/mentah/'+n,blob}],'Studio Suara: hasil editor '+n);GAL=null;notif('✅ Tersimpan ke galeri: '+n)}
+  else if(tj.startsWith('pl:')){await plTambahFile(tj.slice(3),blob,($('#eNama').value.trim()||'Lagu baru')+'.'+ext);bukaTab('menu')}
+  else{const nm=$('#eTujuan').selectedOptions[0].textContent;await ghTulis([{path:tj,blob}],'Studio Suara: '+nm+' dari editor',[tj]);ADA.set(tj,true);CACHE.delete(tj);notif('✅ '+nm+' tersimpan — situs diperbarui ±1–2 menit')}}
+ catch(e){notif('❌ '+e.message)}finally{btn.disabled=false}};
+
+/* ================= MULAI ================= */
+fetch('suara/versi.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j)VER=j}).catch(()=>{}).finally(()=>{heroRender();gameRender();plMuat();edTujuanIsi()});
+fetch('game.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;
+ try{const i=t.indexOf('const ALL=['),j=t.indexOf(']];',i);if(i>=0&&j>i){const A=Function('return '+t.slice(i+10,j+2))();if(Array.isArray(A)&&A.length){const H=A.filter(x=>x[0]&&x[0]!=='x').map(x=>[x[0],x[1]]);if(H.length)HERO=H}}
+  const k=t.indexOf('const POT3D=(id,s)=>'),e=t.indexOf(';\nconst',k);if(k>=0&&e>k){const P=Function('return '+t.slice(k+12,e))();if(typeof P=='function')POT3D=P}
+  heroRender();edTujuanIsi()}catch(e){console.warn('daftar hero dari game.html gagal',e)}}).catch(()=>{});
+ghUI();
+</script>
+</body></html>
