@@ -83,7 +83,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#07060a;font-family:Ar
 /* ===== Layar hasil pertandingan tim (Duel Tim, War Nanas, Rank) ===== */
 #hasil.baru{--u:min(1vw,2.05vh,13px);justify-content:safe center;gap:0;padding:calc(var(--u)*1.2) calc(var(--u)*2);overflow-y:auto;background:radial-gradient(ellipse at 50% 18%,#6a4208f0,#1c1004f5 55%,#080502fa);font-family:Arial}
 #hasil.baru.kalah{background:radial-gradient(ellipse at 50% 18%,#3a3d42f0,#16181bf5 55%,#060708fa)}
-#hasil.baru>#hasilT,#hasil.baru>#hasilS,#hasil.baru #wnHasil,#hasil.baru #rekSalinB,#hasil.baru #rekUnduhB{display:none}
+#hasil.baru::before,#hasil.baru>#hasilT,#hasil.baru>#hasilS,#hasil.baru #wnHasil,#hasil.baru #rekSalinB,#hasil.baru #rekUnduhB{display:none}
 #hasil.baru.stat #wnHasil{display:block;order:5;max-width:96vw;overflow-x:auto;margin:calc(var(--u)*.6) 0}#hasil.baru.stat #rekSalinB,#hasil.baru.stat #rekUnduhB{display:inline-block}
 #hasil #hsl b,#hasil #hsl i,#hasil #hsl small,#hasil #hsl em,#hasil #hsl span{letter-spacing:0;text-shadow:none;font-style:normal}
 #hsl{display:none;width:min(100%,calc(var(--u)*96));flex-direction:column;align-items:center}#hasil.baru #hsl{display:flex}
@@ -11296,7 +11296,8 @@ function kenaPemain(dmg, dari, dorong = 3) {
   if (P.hp <= 0) selesai('kalah');
 }
 // tema layar hasil: kelas menang/kalah pada judul → #hasil ikut bertema emas (hm) / abu-abu (hk)
-new MutationObserver(() => { const c = $('#hasilT').classList, h = $('#hasil').classList; h.toggle('hm', c.contains('menang')); h.toggle('hk', c.contains('kalah')); }).observe($('#hasilT'), { attributes: true, attributeFilter: ['class'] });
+const hasilTema = () => { const c = $('#hasilT').classList, h = $('#hasil').classList, b = h.contains('baru'); h.toggle('hm', !b && c.contains('menang')); h.toggle('hk', !b && c.contains('kalah')); };   // tema lama (elang + KEMENANGAN) tidak dipakai di layar hasil baru
+new MutationObserver(hasilTema).observe($('#hasilT'), { attributes: true, attributeFilter: ['class'] }); new MutationObserver(hasilTema).observe($('#hasil'), { attributes: true, attributeFilter: ['class'] });
 function selesai(hasil) {
   if (TIM.on) { if (hasil === 'kalah' && TIM.main) timSayaKalah(); return; }
   if (SELESAI) return; SELESAI = true;
