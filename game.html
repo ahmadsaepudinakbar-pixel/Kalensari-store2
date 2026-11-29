@@ -748,7 +748,9 @@ function phGrid(){const L=phSemuaHero();
   const d=PH.n?phDiambil(a[0]):null,own=punyaHero(a[0]);
   return `<div class="phC ${a[0]==PH.lihat?'on':''} ${own?'':'lk'} ${d?'ambil '+d.w:''}" data-id="${a[0]}" data-t="${d?(d.aku?'KAMU':d.w==PH.warnaA?'TEMAN':'LAWAN'):''}" style="background-image:url(${heroHead(a[0],a[0]==PH.lihat?skinOf(a[0]):'')})"><em>${PERAN_G[a[0]]||''}</em><span>${a[1]}</span></div>`}).join('')||'<div style="font:700 1.2cqw Arial;color:#9aa3b8;padding:2cqw">Hero tidak ditemukan</div>';
  $('#phGrid').querySelectorAll('.phC[data-id]').forEach(c=>ketuk(c,()=>phLihat(c.dataset.id)))}
-function phLihat(id){if(PHO.on&&!PH.kunci&&punyaHero(id)&&!phDiambil(id))netSend({t:'lbLihat',h:id,s:skinOf(id)||''});
+// suara penyiar menyebut nama hero saat dipilih (suara/hero/<id>.mp3, 1 file per hero, diputar ulang dari cache)
+const PH_SUARA={a:null,id:''};function phSebut(id){if(!id||id=='x'||PH_SUARA.id===id)return;PH_SUARA.id=id;try{const a=PH_SUARA.a||(PH_SUARA.a=new Audio());a.pause();a.src='suara/hero/'+id+'.mp3?v=1';a.volume=.95;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function phLihat(id){if(PHO.on&&!PH.kunci&&punyaHero(id)&&!phDiambil(id))netSend({t:'lbLihat',h:id,s:skinOf(id)||''});if(!(PH.kunci&&id!==pick))phSebut(id);
  if(PH.kunci&&id!==pick){$('#info').textContent='✔ Hero kamu sudah dikunci: '+phNamaH(pick);}
  else{PH.lihat=id;if(punyaHero(id)&&!(PH.n&&phDiambil(id)))pick=id;$('#info').textContent=!punyaHero(id)?'🔒 '+phNamaH(id)+' terkunci — scan kartu '+phNamaH(id)+' di menu 🃏 Kartu':PH.n&&phDiambil(id)?'⛔ '+phNamaH(id)+' sudah dipilih':''}
  $('#phGrid').querySelectorAll('.phC.on').forEach(x=>x.classList.remove('on'));const c=$(`#phGrid .phC[data-id="${PH.lihat}"]`);if(c)c.classList.add('on');
