@@ -700,12 +700,13 @@ $('#eNama').onclick=()=>{const n=prompt('Nama proyek',P.nama);if(n&&n.trim()){P.
   async function apply(){
     const mode = MODES[idx], so = screen.orientation;
     if (!so || !so.lock) return false;
+    if (mode === 'auto') { try { so.unlock(); } catch(e){} if (document.fullscreenElement && btn._fs) { btn._fs = 0; document.exitFullscreen().catch(()=>{}); } return true; }
+    try { await so.lock(mode); return true; } catch(e) {}
+    // Di Chrome & aplikasi APK (TWA), kunci layar hanya diizinkan saat layar penuh → masuk layar penuh dulu, lalu coba lagi
     try {
-      if (mode === 'auto') { so.unlock(); return true; }
-      const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
-      if (!standalone && !document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) { await document.documentElement.requestFullscreen({navigationUI:'hide'}); btn._fs = 1; }
       await so.lock(mode); return true;
-    } catch(e) { return false; }
+    } catch(e) { if (btn._fs && document.fullscreenElement) { btn._fs = 0; document.exitFullscreen().catch(()=>{}); } return false; }
   }
   btn.addEventListener('click', async () => {
     idx = (idx + 1) % MODES.length;
