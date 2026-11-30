@@ -312,7 +312,14 @@ async function siapkanGambar(f,lapor){let img=null;const MAKS=2560;
  if(Math.max(w,h)<=MAKS&&['jpg','png','webp','gif'].includes(fa)){if(img.close)img.close();return {w,h,dur:0,blob:f}}
  const k=Math.min(1,MAKS/Math.max(w,h)),nw=Math.round(w*k),nh=Math.round(h*k),c=document.createElement('canvas');c.width=nw;c.height=nh;c.getContext('2d').drawImage(img,0,0,nw,nh);if(img.close)img.close();
  const blob=await new Promise(ok=>c.toBlob(ok,fa==='png'?'image/png':'image/jpeg',.9));if(!blob)throw new Error('foto terlalu besar untuk memori HP ini');return {w:nw,h:nh,dur:0,blob}}
-async function bacaMeta(blob,jenis,lapor){if(jenis==='gambar')return siapkanGambar(blob,lapor);const url=urlBlob(blob);let el=null;
+// video/audio: kalau gagal dibaca langsung (file dari galeri/cloud kadang tidak bisa diputar langsung), isi file disalin ke memori lalu dicoba lagi
+async function bacaMeta(blob,jenis,lapor){if(jenis==='gambar')return siapkanGambar(blob,lapor);
+ try{return await bacaMetaEl(blob,jenis)}catch(e){
+  if(!blob.size)throw new Error('file kosong (0 KB) — mungkin video masih di cloud/Google Foto dan belum terunduh. Putar dulu videonya di Galeri sampai tampil, lalu impor lagi');
+  if(blob.size>6e8)throw e;lapor&&lapor('mencoba cara lain (menyalin file '+(blob.size/1e6).toFixed(0)+' MB)…');
+  let ab;try{ab=await blob.arrayBuffer()}catch(x){throw new Error('file tidak bisa dibaca dari penyimpanan HP ('+(x&&x.name||'gagal')+'). Coba pilih lewat aplikasi File, atau salin videonya dulu')}
+  const b2=new Blob([ab],{type:blob.type||(jenis==='video'?'video/mp4':'audio/mpeg')});const r=await bacaMetaEl(b2,jenis);r.blob=b2;return r}}
+async function bacaMetaEl(blob,jenis){const url=urlBlob(blob);let el=null;
  try{
   el=document.createElement(jenis==='video'?'video':'audio');el.preload='metadata';el.muted=true;el.playsInline=true;el.setAttribute('playsinline','');$('#gudang').appendChild(el);
   await new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('HP terlalu lama membaca file (lebih dari 40 detik)')),40000);
@@ -321,8 +328,8 @@ async function bacaMeta(blob,jenis,lapor){if(jenis==='gambar')return siapkanGamb
    el.src=url;try{el.load()}catch(e){}});
   const dur=await durasiBenar(el);return {dur,w:el.videoWidth||0,h:el.videoHeight||0}}
  finally{if(el){el.removeAttribute('src');try{el.load()}catch(e){}el.remove()}URL.revokeObjectURL(url)}}
-async function kodekVideo(b){try{const ambil=async(a,z)=>new Uint8Array(await b.slice(a,z).arrayBuffer());const bag=[await ambil(0,Math.min(b.size,3e6))];if(b.size>3e6)bag.push(await ambil(Math.max(0,b.size-4e6),b.size));
- const K=[['dvh1','Dolby Vision (HDR)'],['dvhe','Dolby Vision (HDR)'],['hvc1','HEVC / H.265'],['hev1','HEVC / H.265'],['av01','AV1'],['vp09','VP9'],['avc1','H.264'],['avc3','H.264']];
+async function kodekVideo(b){try{const ambil=async(a,z)=>new Uint8Array(await b.slice(a,z).arrayBuffer());const bag=[await ambil(0,Math.min(b.size,3e6))];if(b.size>3e6)bag.push(await ambil(Math.max(0,b.size-1e7),b.size));
+ const K=[['mp4v','MPEG-4 Part 2 (lama)'],['s263','H.263 (lama)'],['dvh1','Dolby Vision (HDR)'],['dvhe','Dolby Vision (HDR)'],['hvc1','HEVC / H.265'],['hev1','HEVC / H.265'],['av01','AV1'],['vp09','VP9'],['avc1','H.264'],['avc3','H.264']];
  for(const u of bag){let t='';for(let i=0;i<u.length;i++)t+=String.fromCharCode(u[i]);for(const [k,n] of K)if(t.includes('stsd')&&t.indexOf(k)>0){return n+(n.includes('HEVC')&&/smdm|mdcv|clli/.test(t)?' HDR':'')}}}catch(e){}return ''}
 function jenisFile(f){const t=f.type||'',n=(f.name||'').toLowerCase();
  if(t.startsWith('video')||/\.(mp4|mov|webm|mkv|3gp|m4v|avi)$/.test(n))return'video';if(t.startsWith('image')||/\.(jpe?g|png|webp|gif|bmp|heic)$/.test(n))return'gambar';
@@ -611,7 +618,12 @@ $('#tb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b
 /* ---------------- IMPOR ---------------- */
 let TUJUAN='utama';
 function pilihFile(accept,tujuan){TUJUAN=tujuan;const f=$('#fIn');f.accept=accept;f.multiple=tujuan!=='gambar';f.value='';f.click()}
-$('#fIn').addEventListener('change',e=>{const L=[...e.target.files];e.target.value='';if(L.length)impor(L,TUJUAN);else toast('Tidak ada file yang dipilih')});
+// Android memberi izin baca file pilihan galeri hanya sebentar → SEMUA file langsung disalin ke memori begitu dipilih,
+// baru diproses satu per satu (tanpa ini, file ke-2 dst. sering gagal "NotReadableError" saat file pertama masih diproses)
+async function salinDulu(L){const out=[];let total=0;const baris=L.map(f=>({t:'• '+esc(f.name||'file')+' — menyalin…',k:''}));impPanel(baris);
+ for(let i=0;i<L.length;i++){const f=L[i];if(f.size<=2e8&&total+f.size<=6e8){try{const ab=await f.arrayBuffer();total+=ab.byteLength;out.push(new File([ab],f.name,{type:f.type,lastModified:f.lastModified}));baris[i].t='• '+esc(f.name)+' — siap';impPanel(baris);continue}catch(e){}}out.push(f)}
+ return out}
+$('#fIn').addEventListener('change',async e=>{const L=[...e.target.files];e.target.value='';if(!L.length){toast('Tidak ada file yang dipilih');return}impor(await salinDulu(L),TUJUAN)});
 function impPanel(baris,selesai){let e=$('#imp');if(!e){e=document.createElement('div');e.id='imp';document.body.appendChild(e)}
  e.innerHTML=`<b>${selesai?'Impor selesai':'⏳ Mengimpor…'}</b>${baris.map(r=>`<div class="${r.k||''}">${r.t}</div>`).join('')}${selesai&&baris.some(r=>r.solusi)?'<div class="pr" style="margin-top:6px"><b>Cara mengatasi:</b><br>① Di aplikasi Kamera → Pengaturan, matikan <b>HEVC / Efisiensi tinggi</b> dan <b>HDR10+</b>, lalu rekam ulang.<br>② Untuk video yang sudah ada: buka di Galeri → Edit → Simpan sebagai salinan, atau kirim ke diri sendiri lewat WhatsApp lalu impor video dari WhatsApp (otomatis jadi H.264).</div>':''}${selesai&&baris.some(r=>r.solusiFoto)?'<div class="pr" style="margin-top:6px"><b>Cara mengatasi foto:</b><br>① Buka foto di Galeri → Edit → Simpan (atau Simpan sebagai salinan), lalu impor salinannya.<br>② Kalau foto dari Google Foto/cloud, buka dulu fotonya di Galeri sampai tampil jelas (terunduh ke HP), lalu impor lagi.<br>③ Untuk foto berikutnya: di Kamera → Pengaturan → Format foto, pilih <b>JPEG</b> (bukan HEIF/HEIC).</div>':''}${selesai?'<button class="bBesar abu" id="impX">Tutup</button>':''}`;e.classList.add('on');
  if(selesai){const x=$('#impX');x.onclick=()=>e.classList.remove('on');if(baris.every(r=>r.k==='ok'))setTimeout(()=>e.classList.remove('on'),1800)}}
@@ -638,7 +650,7 @@ async function impor(files,tujuan){berhenti();let n=0,sisip=null,adaBaru=false;c
    else if(tujuan==='musik'){tata();const t0=P.klip.length?T:0;let dur=m.dur;if(DUR>t0+.5)dur=Math.min(dur,DUR-t0);P.audio.push({id:uid(),m:m.id,t0,in:0,dur,vol:jenis==='video'?1:.8,fi:0,fo:Math.min(2,dur/4)})}
    tata();gambarTL();
    set(simpanGagal?`⚠️ ${nm} — ditambahkan, tapi <b>tidak bisa disimpan permanen</b> (memori HP penuh?). Akan hilang kalau aplikasi ditutup.`:`✅ ${nm} — ${jenis==='gambar'?'foto':jenis} ${meta.w?meta.w+'×'+meta.h:''} ${meta.dur?fmt(meta.dur):''}${kodek?' · '+kodek:''}`,simpanGagal?'pr':'ok')}
-  catch(e){const kd=/\.(mp4|mov|m4v|3gp)$/i.test(f.name||'')?await kodekVideo(f):'';set(`❌ ${nm} — ${esc(e&&e.message||'gagal dibuka')}${kd?` <b>(kodek: ${kd})</b>`:''}${/HEVC|Dolby|AV1/.test(kd)?'<br><small>HP/Chrome ini tidak bisa memutar kodek itu. Lihat cara mengatasi di bawah.</small>':''}`,'er');if(jenisFile(f)==='gambar')r.solusiFoto=1;else r.solusi=1}}
+  catch(e){const kd=/\.(mp4|mov|m4v|3gp)$/i.test(f.name||'')?await kodekVideo(f):'';set(`❌ ${nm} (${mb} MB) — ${esc(e&&e.message||'gagal dibuka')}${kd?` <b>(kodek: ${kd})</b>`:''}${/HEVC|Dolby|AV1/.test(kd)?'<br><small>HP/Chrome ini tidak bisa memutar kodek itu. Lihat cara mengatasi di bawah.</small>':''}`,'er');if(jenisFile(f)==='gambar')r.solusiFoto=1;else r.solusi=1}}
  if(adaBaru){if(P.klip.length===1&&tujuan==='utama'&&!P.diatur){const m=MED[P.klip[0].m];if(m&&m.w&&m.h){const r=m.w>m.h*1.2?'16:9':m.h>m.w*1.2?'9:16':'1:1';if(r!==P.rasio){P.rasio=r;setKanvas(...ukuranRasio(r,PV_PENDEK))}}}
   tata();if(tujuan==='utama'){T=clamp(tAwal,0,DUR)}ubah();toolbar();gulirKeT()}
  impPanel(baris,true)}
