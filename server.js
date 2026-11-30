@@ -58,7 +58,8 @@ wss.clients = clients;
 
 const PORT = +process.env.PORT || 8090;
 const HOST = process.env.HOST || '127.0.0.1';
-const HEROES = ["pocong", "kuntilanak", "tuyul", "genderuwo", "pitung", "erick", "doni", "timunmas", "buto", "lutung", "saras", "angling", "dayang", "nyiroro", "siliwangi", "ciung", "sangkuriang", "kiansantang", "wiro", "roro", "masdim", "wewe", "blorong", "dewisri"];   // samakan dengan HEROK di game.html (hero baru wajib ditambah di sini)   // doni: hero ke-7   // pitung: hero ke-5   // tuyul: hero ke-3, genderuwo: hero ke-4 (game3d)
+const UJI = process.env.KS_UJI === '1';   // ADVANCED SERVER (uji coba): Rank ditolak, misi tidak dicatat ke Supabase
+const HEROES = ["pocong", "kuntilanak", "tuyul", "genderuwo", "pitung", "erick", "doni", "timunmas", "buto", "lutung", "saras", "angling", "dayang", "nyiroro", "siliwangi", "ciung", "sangkuriang", "kiansantang", "wiro", "roro", "masdim", "wewe", "blorong", "dewisri", "arjuna", "rawa", "guntur", "patimura", "woyo"];   // samakan dengan HEROK di game.html (hero baru wajib ditambah di sini)   // doni: hero ke-7   // pitung: hero ke-5   // tuyul: hero ke-3, genderuwo: hero ke-4 (game3d)
 const RELAY_FROM_HOST = new Set(['st', 'end']);   // data pertandingan dari host → tamu
 const RELAY_FROM_GUEST = new Set(['in']);         // tombol tamu → host
 
@@ -77,6 +78,19 @@ function cekAkun(sesi) {
       });
       rq.on('error', () => res(null)); rq.on('timeout', () => { rq.destroy(); res(null); }); rq.end(body);
     } catch { res(null); }
+  });
+}
+// ---- hiasan profil (bingkai foto & gelar) yang dipakai pemain: diambil dari Supabase memakai kunci server ----
+const HIAS_BOT_B = ['b_kayu', 'b_kayu', 'b_perunggu', 'b_perak'], HIAS_BOT_G = ['g_warga', 'g_warga', 'g_jawara', 'g_tuyul', 'g_hutan', 'g_gaspol', 'g_rk1', 'g_rk2'];
+function hiasBot(b) { if (!b.hias) b.hias = { b: acakDari(HIAS_BOT_B), g: acakDari(HIAS_BOT_G) }; return b.hias; }   // bot Rank (bernama seperti pemain) ikut berhias
+function hiasMuat(ws) {
+  if (!ws.akun) return; ws.hiasT = Date.now();
+  sbRpc('game_hiasan_akun', { p_kunci: RANK_KUNCI, p_akun: ws.akun }).then(j => {
+    if (!j || typeof j !== 'object' || ws.readyState !== 1) return;
+    const b = String(j.b || '').replace(/[^a-z0-9_]/g, '').slice(0, 20), g = String(j.g || '').replace(/[^a-z0-9_]/g, '').slice(0, 20);
+    if (ws.hias && ws.hias.b === b && ws.hias.g === g) return;
+    ws.hias = { b, g };
+    const L = ws.lobi && lbrooms.get(ws.lobi); if (L) lbKirim(L);   // kotak pemain di lobi ikut berubah
   });
 }
 function sbRpc(fn, isi) {   // panggil fungsi RPC Supabase (dipakai Rank)
@@ -161,15 +175,18 @@ function tmJoin(ws, r) {
   if (r.exp && r.state === 'lobby' && [...r.exp.keys()].every(p => r.pl.some(w => w.pid === p))) setTimeout(() => lbTmMulai(r), 600);
 }
 function tmMulaiRoom(r) {   // mulai Duel Tim (dipakai tombol MULAI & Main Bareng)
-  r.state = 'game'; r.mulaiT = Date.now();
-  const ppl = w => ({ i: w.id, n: w.name, h: w.hero, s: w.skin || '', tm: w.tmT }), pbot = b => ({ i: b.i, n: b.n, h: b.h, s: '', tm: b.tm, bot: 1 });
+  r.state = 'game'; r.mulaiT = Date.now(); r.skor = [0, 0]; r.cadang = new Map();
+  const ppl = w => ({ i: w.id, n: w.name, h: w.hero, s: w.skin || '', tm: w.tmT, hb: (w.hias && w.hias.b) || '', hg: (w.hias && w.hias.g) || '' }),
+    pbot = b => Object.assign({ i: b.i, n: b.n, h: b.h, s: '', tm: b.tm, bot: 1 }, r.rank ? { hb: hiasBot(b).b, hg: hiasBot(b).g } : {});
   const pl = [0, 1].flatMap(t => r.pl.filter(w => w.tmT === t).map(ppl).concat(r.bots.filter(b => b.tm === t).map(pbot)));
   let um = 0; if (r.um) { const p = r.pl.find(w => w.pid === r.um) || r.pl[Math.floor(Math.random() * r.pl.length)]; um = p.id; }
   // War Nanas: monster & bangunan dijalankan server (kalau semua HP sudah memakai game3d.html versi baru)
-  r.sim = r.wn && r.pl.every(w => w.wns) ? new WasitWN(r, m => kirimWasit(r, m)) : null;
-  const wnSrv = r.sim ? 1 : 0;
-  r.pl.forEach(w => send(w, { t: 'tmStart', pl, me: w.id, host: r.host.id, a: r.a, kw: r.kw, dur: r.dur || 0, code: r.code, um, wn: r.wn || 0, wnSrv }));
-  r.mulai = { pl, host: r.host.id, a: r.a, kw: r.kw, dur: r.dur || 0, code: r.code, um, wn: r.wn || 0, wnSrv };
+  const botSrv = BOT_SERVER && r.wn && r.pl.every(w => w.wns >= 2);   // Tahap 2: bot dijalankan server (semua HP sudah versi baru)
+  r.sim = r.wn && r.pl.every(w => w.wns) ? new WasitWN(r, m => kirimWasit(r, m), { botSrv, lv: r.host ? r.host.blv : 1 }) : null;
+  if (r.sim) r.sim.onMati = (id, tm) => { r.skor = r.skor || [0, 0]; r.skor[tm ? 0 : 1]++; };   // bot server mati → skor tim lawan
+  const wnSrv = r.sim ? 1 : 0, bs = r.sim && r.sim.botSrv ? 1 : 0;
+  r.pl.forEach(w => send(w, { t: 'tmStart', pl, me: w.id, host: r.host.id, a: r.a, kw: r.kw, dur: r.dur || 0, code: r.code, um, wn: r.wn || 0, wnSrv, botSrv: bs }));
+  r.mulai = { pl, host: r.host.id, a: r.a, kw: r.kw, dur: r.dur || 0, code: r.code, um, wn: r.wn || 0, wnSrv, botSrv: bs };
   (r.tonton || []).forEach(w => send(w, Object.assign({ t: 'tmStart', me: w.id, tonton: 1 }, r.mulai)));
   if (r.wn) tmBotSapa(r);
   console.log(new Date().toISOString(), 'duel tim mulai', r.code, r.lb ? '(main bareng ' + r.lb + ')' : '', pl.map(x => (x.tm ? 'M:' : 'B:') + x.n).join(', '));
@@ -218,6 +235,7 @@ function tmTundaHabis(r, pid) {
   if (trooms.get(r.code) !== r || r.state !== 'game') return;
   if (r.rank) rkKabur(r, pid);   // Rank: tidak kembali = kalah
   r.bots.push({ i: T.i, n: T.n, h: T.h, tm: T.tm, ganti: 1 });   // heronya diteruskan bot (id sama)
+  if (r.sim && r.sim.botSrv) { const h = r.sim.H.get(T.i); r.sim.tambahBot({ i: T.i, n: T.n, h: T.h, tm: T.tm }, { x: h && h.x, z: h && h.z, cadang: r.cadang && r.cadang.get(T.i) }); }   // bot server melanjutkan heronya
   if (!r.pl.length) { if (!r.tunda.size) { rkTutup(r); clearTimeout(r.autoT); trooms.delete(r.code); if (r.lb) lbKembali(r.lb, r.code); } return; }
   if (!r.host) {   // pindah wasit: HP terkuat yang tersisa
     r.host = r.pl.slice().sort((p, q) => (q.kuat || 0) - (p.kuat || 0))[0];
@@ -257,6 +275,53 @@ setInterval(() => {
     try { S.jalan(); } catch (e) { console.error(new Date().toISOString(), 'wasit war nanas error', r.code, e); }
   });
 }, Math.round(WN_TICK * 1000));
+// HP yang halamannya termuat ulang (mis. aplikasi ditutup Android saat membuka WhatsApp) masuk lagi ke War Nanas yang sama,
+// selama kursinya masih ditahan (90 dtk) atau server belum sadar koneksi lamanya putus. Kartu stat, Poin Skill & skor ikut dikembalikan.
+function tmCatat(r, ws, m) {
+  if (Array.isArray(m.ws) && m.ws.length <= 10) (r.cadang || (r.cadang = new Map())).set(ws.id, m.ws);
+  if (Array.isArray(m.e)) m.e.forEach(e => {
+    if (!e || e.k !== 'mati') return;
+    const id = e.id, p = r.pl.find(w => w.id === id), b = !p && r.bots.find(x => x.i === id), T = !p && !b && r.tunda && [...r.tunda.values()].find(x => x.i === id);
+    const tm = p ? p.tmT : b ? b.tm : T ? T.tm : -1; if (tm < 0) return;
+    r.skor = r.skor || [0, 0]; r.skor[tm ? 0 : 1]++;
+  });
+}
+function tmMasukLagi(ws, r) {
+  const T = r.tunda && r.tunda.get(ws.pid), lama = !T && r.pl.find(w => w !== ws && w.pid === ws.pid);
+  if (!T && !lama) return false;
+  leave(ws);
+  if (T) {
+    clearTimeout(T.timer); clearTimeout(T.timerW); r.tunda.delete(ws.pid);
+    ws.id = T.i; ws.tmT = T.tm; ws.hero = T.h; ws.skin = T.s; r.pl.push(ws);
+    if (T.wasit && !r.host) r.host = ws;
+  } else {
+    ws.id = lama.id; ws.tmT = lama.tmT; ws.hero = lama.hero; ws.skin = lama.skin;
+    r.pl[r.pl.indexOf(lama)] = ws; if (r.host === lama) r.host = ws;
+    lama.troom = null; lama.lobi = null; try { lama.terminate(); } catch { }
+  }
+  ws.tmR = 1; ws.troom = r.code;
+  if (!r.host) r.host = ws;
+  send(ws, Object.assign({ t: 'tmStart' }, r.mulai, { me: ws.id, host: r.host.id, ulang: 1, cadang: (r.cadang && r.cadang.get(ws.id)) || null, skor: r.skor || [0, 0], waktu: r.sim ? Math.round(r.sim.t) : 0 }));
+  r.pl.forEach(w => { if (w !== ws) send(w, { t: 'tmSambung', i: ws.id }); });
+  console.log(new Date().toISOString(), 'war nanas', r.code, ws.name, 'masuk lagi setelah halaman dimuat ulang');
+  return true;
+}
+// HP tuan rumah (yang menjalankan bot) macet: mis. tab browser disembunyikan / aplikasi di latar belakang → bot ikut diam.
+// Tidak ada kiriman 5 dtk → bot dipindah ke HP lain yang masih aktif (HP terkuat).
+const TM_MACET = 5000;
+const BOT_SERVER = true;   // false = bot War Nanas kembali dijalankan HP tuan rumah (cara lama)
+setInterval(() => {
+  const now = Date.now();
+  trooms.forEach(r => {
+    if (!r.wn || r.state !== 'game' || !r.host || !r.host.lastSt || r.pl.length < 2) return;
+    if (now - r.host.lastSt < TM_MACET) return;
+    const calon = r.pl.filter(w => w !== r.host && w.lastSt && now - w.lastSt < 2000).sort((p, q) => (q.kuat || 0) - (p.kuat || 0))[0];
+    if (!calon) return;
+    const lama = r.host; r.host = calon;
+    r.pl.forEach(w => send(w, { t: 'tmWasit', host: r.host.id, bots: r.bots.map(b => b.i), macet: lama.id }));
+    console.log(new Date().toISOString(), 'war nanas', r.code, 'HP wasit', lama.name, 'macet → bot pindah ke', calon.name);
+  });
+}, 1000);
 // =================== MIC (suara tim, WebRTC) ===================
 // Suara mengalir langsung antar-HP satu tim; server hanya menyampaikan "jabat tangan" (offer/answer/ICE) ke teman SATU TIM.
 // TURN (coturn di VPS) dipakai kalau jaringan seluler menghalangi sambungan langsung. Kunci harus sama dengan static-auth-secret di /etc/turnserver.conf
@@ -363,7 +428,8 @@ function tmMsg(ws, m, raw) {
       tmMulaiRoom(r);
       return;
     }
-    case 'tmOver': if (r && r.host === ws && r.state === 'game' && r.wn) tmBotGG(r);
+    case 'tmOver': if (r && r.host === ws && r.state === 'game') misiCatat(r, m);   // Misi Harian: main / menang / kill / tugu tiap pemain yang masuk akun
+      if (r && r.host === ws && r.state === 'game' && r.wn) tmBotGG(r);
       if (r && r.host === ws && r.state === 'game' && r.rank) { rkSelesai(r, m); return; }
       if (r && r.host === ws && r.state === 'game') { if (r.um && r.lb && m.first) { const w = r.pl.find(x => x.id === (m.first | 0)), L = lbrooms.get(r.lb); if (w && L) L.umNext = w.pid; } r.state = 'lobby'; r.pl.forEach(w => { w.tmR = 0; }); tmRoomMsg(r); if (r.lb) { r.exp = null; lbKembali(r.lb, r.code); } } return;
     case 'tmBack': if (r) tmRoomMsg(r); return;
@@ -382,6 +448,7 @@ function tmRelay(ws, m, raw) {   // data pertandingan tim
     if (!r.pl.includes(ws)) return true;
     ws.lastSt = Date.now();
     m.w = ws.id;
+    if (r.wn) tmCatat(r, ws, m);   // kartu stat & skor (dipakai kalau HP ini masuk lagi setelah halaman dimuat ulang)
     if (r.sim) r.sim.terima(ws, m);   // posisi hero & damage ke monster/bangunan untuk wasit server
     const str = JSON.stringify(m);
     // 'st' boleh dilewati kalau HP penerima sedang macet; 'in' (tombol) selalu dikirim
@@ -517,7 +584,7 @@ const lbKotakTim = (L, t) => { for (let p = t; p < LB_MAX; p += 2) if (lbKosong(
 function lbKirim(L) {
   if (L.rank) return;   // Rank: tidak ada layar lobi
   lbPos(L); if (L.state === 'lobby') lbTimPos(L);
-  const pl = [...L.mem.values()].map(x => ({ k: x.k, n: x.n, on: x.ws && x.ws.readyState === 1 ? 1 : 0, h: x.pid === L.hostPid ? 1 : 0, tm: x.tm | 0, p: x.pos }))
+  const pl = [...L.mem.values()].map(x => ({ k: x.k, n: x.n, on: x.ws && x.ws.readyState === 1 ? 1 : 0, h: x.pid === L.hostPid ? 1 : 0, tm: x.tm | 0, p: x.pos, hb: (x.ws && x.ws.hias && x.ws.hias.b) || '', hg: (x.ws && x.ws.hias && x.ws.hias.g) || '' }))
     .concat((L.bots || []).map(b => ({ k: b.k, n: b.n, on: 1, h: 0, tm: b.tm, bot: 1, p: b.pos })));   // bot yang ditambahkan host lewat tanda +
   const sisa = L.state === 'hero' ? Math.max(0, L.heroEnd - Date.now()) : 0;
   lbOn(L).forEach(x => send(x.ws, { t: 'lbRoom', code: L.code, me: x.k, host: x.pid === L.hostPid, pl, m: L.m, a: L.a, state: L.state, max: LB_MAX,
@@ -602,7 +669,7 @@ function lbRencanaBot(n0, n1) {   // isi slot kosong: kedua tim dibuat sama besa
 // Mode tim (Duel Tim, War Nanas, Rank): DRAFT BERGILIRAN seperti MLBB — urutan 1-2-2-1, semua pilihan (teman & lawan) terlihat, hero tidak boleh kembar.
 // Bot (pilihan host / pengisi War Nanas & Rank) ikut mendapat giliran dan "memilih" seperti pemain. Mode lain: semua memilih bersamaan.
 const LB_GILIRAN = 15000, LB_GILIRAN_BOT = [1600, 4200];
-const HERO_GRATIS = ['pocong', 'pitung', 'erick', 'doni', 'timunmas', 'buto', 'lutung', 'saras', 'angling', 'dayang', 'nyiroro', 'siliwangi', 'ciung', 'sangkuriang', 'kiansantang', 'wiro', 'roro', 'masdim', 'blorong', 'dewisri'];
+const HERO_GRATIS = ['pocong', 'pitung', 'erick', 'doni', 'timunmas', 'buto', 'lutung', 'saras', 'angling', 'dayang', 'nyiroro', 'siliwangi', 'ciung', 'sangkuriang', 'kiansantang', 'wiro', 'roro', 'masdim', 'blorong', 'dewisri', 'arjuna', 'rawa', 'guntur', 'patimura', 'woyo'];
 function lbSiapBot(L) {
   (L.preBots || []).forEach(b => clearTimeout(b.t)); L.preBots = [];
   if (L.draft) clearTimeout(L.draft.t); L.draft = null;
@@ -890,6 +957,7 @@ function rkLepasParty(code) {   // pertandingan Rank party selesai → lobi Main
 function rkMsg(ws, m) {
   switch (m.t) {
     case 'rkCari': {
+      if (UJI) { send(ws, { t: 'rkErr', msg: 'Rank hanya ada di Original Server (ini Advanced Server / uji coba)' }); return; }
       if (!ws.pid) { send(ws, { t: 'rkErr', msg: 'Muat ulang halaman game lalu coba lagi' }); return; }
       if (!ws.akun) {   // akun belum selesai dicek (hello baru dikirim) → tunggu sebentar
         if (ws.sesi && (m._c | 0) < 8) { setTimeout(() => { if (ws.readyState === 1) rkMsg(ws, Object.assign({}, m, { _c: (m._c | 0) + 1 })); }, 700); return; }
@@ -1002,6 +1070,21 @@ function rkTutup(r) {   // room Rank bubar tanpa hasil (semua pergi) → yang be
   const hasil = []; r.rkAkun.forEach((a, pid) => { if (!r.rkSudah.has(pid)) hasil.push({ pid, akun: a.akun, nama: a.n, menang: false, mvp: false, afk: rkAfkMenit(r, pid), keluar: true }); });
   rkKirimHasil(r, hasil);
 }
+// =================== MISI HARIAN (Event) ===================
+// Akhir pertandingan tim online (Duel Tim, War Nanas, Rank): HP wasit mengirim m.m (tim pemenang, urutan server) & m.st = [[id pemain, kill, tugu], ...].
+// Server menyaring ke pemain yang benar-benar ada di room & masuk akun, lalu mengirim ke Supabase (game_misi_catat) memakai kunci rahasia server.
+function misiCatat(r, m) {
+  if (!Array.isArray(m.st)) return;   // HP versi lama / Petak Umpet: tidak dihitung
+  const st = new Map(); m.st.slice(0, 6).forEach(x => { if (Array.isArray(x)) st.set(x[0] | 0, [Math.max(0, Math.min(30, x[1] | 0)), Math.max(0, Math.min(10, x[2] | 0))]); });
+  const menang = m.m === 0 || m.m === 1 ? m.m : -1, data = [];
+  r.pl.forEach(w => {
+    if (!w.akun || data.some(d => d.akun === w.akun)) return;
+    const t = w.tmT != null ? w.tmT : r.exp && r.exp.get(w.pid), s = st.get(w.id) || [0, 0];
+    data.push({ akun: w.akun, menang: menang >= 0 && t === menang, kill: s[0], tugu: s[1] });
+  });
+  if (!data.length || UJI) return;
+  sbRpc('game_misi_catat', { p_kunci: RANK_KUNCI, p_data: data }).then(n => console.log(new Date().toISOString(), 'misi', r.code, n == null ? 'GAGAL (cek kunci server di tabel game_kunci)' : n + ' pemain', data.map(d => d.akun + (d.menang ? ' M' : '') + ' k' + d.kill + ' t' + d.tugu).join(', ')));
+}
 function rkSelesai(r, m) {   // pertandingan Rank selesai (dikirim HP wasit): m.m = tim pemenang, m.mvp = [id MVP tim 0, id MVP tim 1]
   const menang = m.m === 0 || m.m === 1 ? m.m : -1, mvp = Array.isArray(m.mvp) ? m.mvp.map(v => v | 0) : [];
   const hasil = [];
@@ -1075,7 +1158,8 @@ wss.on('connection', (ws, req) => {
         ws.skin = clean(m.skin, 20);
         ws.kuat = Math.max(0, Math.min(999, +m.kuat || 0));   // perkiraan kekuatan HP (RAM, inti prosesor)
         ws.ver = clean(m.v, 8);   // '' = game.html (2D), '3d' = game3d.html
-        ws.wns = m.wns ? 1 : 0;   // game3d.html sudah bisa mengikuti wasit War Nanas di server
+        ws.wns = Math.max(0, Math.min(9, m.wns | 0));   // 1: game3d.html bisa mengikuti wasit War Nanas di server · 2: juga bot server
+        ws.blv = Math.max(0, Math.min(3, m.blv == null ? 1 : m.blv | 0));   // tingkat bot pilihan pemain (Main Bareng / Rank)
         if (m.pid) ws.pid = String(m.pid).replace(/[^A-Za-z0-9]/g, '').slice(0, 24);   // pengenal HP (Main Bareng)
         send(ws, { t: 'hi', id: ws.id });
         if (m.sesi && m.sesi !== ws.sesi) {
@@ -1083,10 +1167,14 @@ wss.on('connection', (ws, req) => {
           cekAkun(m.sesi).then(a => {
             if (!a || !a.ok || !a.id || ws.readyState !== 1) return;
             if (ws.akun && akunWs.get(ws.akun) === ws) akunWs.delete(ws.akun);
-            ws.akun = a.id; akunWs.set(a.id, ws); send(ws, { t: 'akun', id: a.id });
+            ws.akun = a.id; akunWs.set(a.id, ws); send(ws, { t: 'akun', id: a.id }); hiasMuat(ws);
           });
         }
         break;
+      case 'hias': {   // pemain mengganti bingkai / gelar → ambil ulang dari Supabase (bukan dari HP, supaya tidak bisa dipalsukan)
+        if (ws.akun && Date.now() - (ws.hiasT || 0) > 2500) hiasMuat(ws);
+        break;
+      }
       case 'foto': {   // foto profil kecil untuk kotak pemain di lobi Main Bareng (data URL ≤ 9 KB)
         const f = String(m.f || '');
         ws.foto = f.length <= 9000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(f) ? f : '';
@@ -1119,7 +1207,7 @@ wss.on('connection', (ws, req) => {
         if (Date.now() - (ws.ajakT || 0) < 1500) break; ws.ajakT = Date.now();
         const w = [...clients].find(x => x.id === (m.ke | 0));
         if (!w || w.readyState !== 1) { send(ws, { t: 'info', msg: 'Pemain itu sudah tidak aktif' }); break; }
-        send(w, { t: 'diajak', dari: ws.akun || '', n: ws.name, c: r.c, m: r.m, a: r.a, acak: 1 });
+        send(w, { t: 'diajak', dari: ws.akun || '', n: ws.name, f: ws.foto || '', c: r.c, m: r.m, a: r.a, acak: 1 });
         send(ws, { t: 'info', msg: 'Ajakan terkirim ke ' + w.name }); break;
       }
       case 'ajak': {     // ajak teman ke room saya
@@ -1127,7 +1215,7 @@ wss.on('connection', (ws, req) => {
         if (Date.now() - (ws.ajakT || 0) < 2000) break; ws.ajakT = Date.now();
         const w = akunWs.get(String(m.ke));
         if (!w || w.readyState !== 1) { send(ws, { t: 'info', msg: 'Teman sedang tidak membuka game' }); break; }
-        send(w, { t: 'diajak', dari: ws.akun || '', n: ws.name, c: r.c, m: r.m, a: r.a });
+        send(w, { t: 'diajak', dari: ws.akun || '', n: ws.name, f: ws.foto || '', c: r.c, m: r.m, a: r.a });   // f = foto profil kecil pengajak
         send(ws, { t: 'info', msg: 'Ajakan terkirim ke ' + w.name }); break;
       }
       case 'create': {
@@ -1145,6 +1233,7 @@ wss.on('connection', (ws, req) => {
         if (trooms.has(code) && (trooms.get(code).ver || '') !== (ws.ver || '')) { send(ws, { t: 'err', msg: 'Room Duel Tim ' + code + ' dibuat di versi game yang lain' }); break; }
         const tr = trooms.get(code);
         if (tr) {   // kode milik room Duel Tim
+          if (tr.state === 'game' && tr.wn && ws.pid && ws.ver === '3d' && tmMasukLagi(ws, tr)) break;   // War Nanas: HP yang halamannya termuat ulang masuk lagi ke kursinya
           if (tr.wasit && tr.wasit.has(ws.pid) && !(tr.exp && tr.exp.has(ws.pid))) {   // wasit Main Bareng: masuk sebagai penonton
             leave(ws); tr.tonton.push(ws); ws.troom = tr.code;
             if (tr.state === 'game' && tr.mulai) send(ws, Object.assign({ t: 'tmStart', me: ws.id, tonton: 1 }, tr.mulai));
@@ -1204,4 +1293,4 @@ setInterval(() => {
   wss.clients.forEach(ws => { if (!ws.alive) return ws.terminate(); ws.alive = false; try { ws.ping(); } catch {} });
 }, 15000);
 
-server.listen(PORT, HOST, () => console.log(`Kalensari Game Server jalan di http://${HOST}:${PORT}  (WebSocket: /ws)`));
+server.listen(PORT, HOST, () => console.log(`Kalensari Game Server${UJI ? ' [ADVANCED / UJI]' : ''} jalan di http://${HOST}:${PORT}  (WebSocket: /ws)`));

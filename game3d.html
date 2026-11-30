@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<script>/* ADVANCED SERVER: file *-uji.html = versi uji coba → server uji (/ws-uji), Rank tidak dihitung */var KG_UJI=/-uji\.html$/i.test(location.pathname),KG_MENU=KG_UJI?'game-uji.html':KG_MENU,KG_3D=KG_UJI?'game3d-uji.html':'game3d.html',KG_WS=KG_UJI?'wss://game.kalensari.web.id/ws-uji':'wss://game.kalensari.web.id/ws';
+if(KG_UJI){document.title='🧪 '+document.title;document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('a[href^="game.html"]').forEach(function(a){a.setAttribute('href',a.getAttribute('href').replace(KG_MENU,'game-uji.html'))});var b=document.createElement('div');b.id='kgUji';b.textContent='🧪 ADVANCED SERVER · versi uji coba';b.style.cssText='position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99999;pointer-events:none;font:700 11px/1 Arial,sans-serif;letter-spacing:.5px;color:#1a0f00;background:linear-gradient(#7dffb0,#2fc46a);padding:3px 10px 4px;border-radius:0 0 8px 8px;box-shadow:0 2px 8px #0008;opacity:.92';document.body.appendChild(b)})}</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <link rel="manifest" href="manifest-game.webmanifest">
@@ -11370,7 +11373,7 @@ function mainLagi(ronde) {   // ronde = lanjut ronde berikutnya (skor tetap); ta
   if (LAWAN === 'bot' && !ronde) { SKOR = [0, 0]; updSkorBot(); }
 }
 $('#lagi').onclick = () => { if (WN.on && !WN_ONLINE) { location.reload(); return; } if (TIM.on) { if (LOBI) { keLobiMB(); return; } timKeLobi(); return; } if (ONLINE) { if (!NET.on) return; NET.sayaLagi = true; netEvent({ k: 'lagi' }); kirimKeadaan(); cekLagi(); } else mainLagi(); };
-$('#keMenu').onclick = () => { keluarRoom(); location.href = 'game.html'; };
+$('#keMenu').onclick = () => { keluarRoom(); location.href = KG_MENU; };
 function posisiAwal() { if (TIM.on && TIM.saya) { const [x, z] = spawnTim(TIM.saya); P.root.position.set(x, 0, z); P.arah = Math.PI; P.root.rotation.y = Math.PI; camLihat.copy(P.root.position).setY(.8); return; }
   P.root.position.set(0, 0, PUSAT_Z + JARAK_AWAL()); P.arah = Math.PI; P.root.rotation.y = Math.PI; camLihat.copy(P.root.position).setY(.8); }
 function updBarPemain() {
@@ -11399,7 +11402,7 @@ async function siapkanBot() {
 // Main Bareng: datang dari lobi game.html (…&lobi=1234) → masuk otomatis, selesai kembali ke lobi yang sama
 const LOBI = (Q.get('lobi') || '').replace(/\D/g, '').slice(0, 4);
 const PID = (() => { try { return localStorage.getItem('kgPid') || ''; } catch (e) { return ''; } })();
-function keLobiMB() { if (WN_ONLINE) wnLupaMain(); if (TIM.main && !SELESAI) kirim({ t: 'leave' }); NET.keluar = true; try { if (NET.ws) NET.ws.close(); } catch (e) { } const pulang = (Q.get('pulang') || '').replace(/\D/g, '').slice(0, 4), q = new URLSearchParams(RANK && !pulang ? { rank: '1' } : { lobi: RANK ? pulang : LOBI }); if (Q.get('server')) q.set('server', Q.get('server')); location.href = 'game.html?' + q; }
+function keLobiMB() { if (WN_ONLINE) wnLupaMain(); if (TIM.main && !SELESAI) kirim({ t: 'leave' }); NET.keluar = true; try { if (NET.ws) NET.ws.close(); } catch (e) { } const pulang = (Q.get('pulang') || '').replace(/\D/g, '').slice(0, 4), q = new URLSearchParams(RANK && !pulang ? { rank: '1' } : { lobi: RANK ? pulang : LOBI }); if (Q.get('server')) q.set('server', Q.get('server')); location.href = KG_MENU + '?' + q; }
 const SESI = (() => { try { return localStorage.getItem('kalensari_sesi_pembeli') || ''; } catch (e) { return ''; } })();
 const ULANG = +Q.get('ulang') || 0;   // percobaan sambung ulang ke room yang sama
 function ingatRoom(c) { try { localStorage.setItem('kgRoom', JSON.stringify({ c: String(c), m: MODE.startsWith('tim') ? 'tim' : 'duel', t: Date.now() })); } catch (e) { } }
@@ -11420,13 +11423,13 @@ function bukaMenuKeluar() {
   kk.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
     if (k === 'batal') tutup(); else if (k === 'pilih') pilih(); else if (k === 'lobi' || k === 'keluar') tanya(k);
     else if (k === 'yaLobi') keLobiMB();
-    else if (k === 'yaKeluar') { if (online) { try { if (TIM.main && !SELESAI) kirim({ t: 'leave' }); } catch (x) { } keluarRoom(); } location.href = 'game.html'; } };
+    else if (k === 'yaKeluar') { if (online) { try { if (TIM.main && !SELESAI) kirim({ t: 'leave' }); } catch (x) { } keluarRoom(); } location.href = KG_MENU; } };
   box.onclick = e => { if (e.target === box) tutup(); };
   pilih(); box.classList.add('on');
 }
 $('#back').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); bukaMenuKeluar(); });
 function keluarRoom() { if (WN_ONLINE) wnLupaMain(); NET.keluar = true; kirim({ t: 'leave' }); try { localStorage.removeItem('kgRoom'); } catch (e) { } }
-const NET = { url: Q.get('server') || 'wss://game.kalensari.web.id/ws', ws: null, role: '', on: false, kirimT: 0, antre: [], sayaLagi: false, lawanLagi: false, kode: '', v3: false, mulaiT: 0 };
+const NET = { url: Q.get('server') || KG_WS, ws: null, role: '', on: false, kirimT: 0, antre: [], sayaLagi: false, lawanLagi: false, kode: '', v3: false, mulaiT: 0 };
 const HERO_SRV = { ocong: 'pocong', kunti: 'kuntilanak', tuyul: 'tuyul', genderuwo: 'genderuwo', pitung: 'pitung', erick: 'erick', doni: 'doni', timun: 'timunmas', buto: 'buto', lutung: 'lutung', saras: 'saras', angling: 'angling', dayang: 'dayang', nyi: 'nyiroro', siliwangi: 'siliwangi', ciung: 'ciung', sangkuriang: 'sangkuriang', kiansantang: 'kiansantang', wiro: 'wiro', roro: 'roro', masdim: 'masdim', wewe: 'wewe', blorong: 'blorong', dewisri: 'dewisri', arjuna: 'arjuna', rawa: 'rawa', guntur: 'guntur', patimura: 'patimura', woyo: 'woyo' }, HERO_3D = { pocong: 'ocong', kuntilanak: 'kunti', tuyul: 'tuyul', genderuwo: 'genderuwo', pitung: 'pitung', erick: 'erick', doni: 'doni', timunmas: 'timun', buto: 'buto', lutung: 'lutung', saras: 'saras', angling: 'angling', dayang: 'dayang', nyiroro: 'nyi', siliwangi: 'siliwangi', ciung: 'ciung', sangkuriang: 'sangkuriang', kiansantang: 'kiansantang', wiro: 'wiro', roro: 'roro', masdim: 'masdim', wewe: 'wewe', blorong: 'blorong', dewisri: 'dewisri', arjuna: 'arjuna', rawa: 'rawa', guntur: 'guntur', patimura: 'patimura', woyo: 'woyo' };
 const ARENA_IDX = { lapangan: 0, kuil: 1, sawah: 2, pink: 3, kebun: 4 }, ARENA_NAMA = ['lapangan', 'kuil', 'sawah', 'pink', 'kebun'];
 const r2 = v => Math.round(v * 100) / 100;
@@ -11536,7 +11539,7 @@ function lobi(teks, kode) {
 function linkRoom() { return location.origin + location.pathname + '?room=' + NET.kode; }
 $('#lbWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent('Ayo mabar Kalensari Game! 👻 ' + (TIM.on ? 'Duel Tim 3D' : 'Duel 1 vs 1') + ' · room ' + NET.kode + '\nKetuk untuk langsung masuk: ' + linkRoom()), '_blank');
 $('#lbSalin').onclick = () => { try { navigator.clipboard.writeText(linkRoom()); $('#lbSalin').textContent = '✅ Link disalin'; } catch (e) { prompt('Salin link ini:', linkRoom()); } };
-$('#lbMenu').onclick = () => { if (LOBI) { keLobiMB(); return; } keluarRoom(); location.href = 'game.html'; };
+$('#lbMenu').onclick = () => { if (LOBI) { keLobiMB(); return; } keluarRoom(); location.href = KG_MENU; };
 if (LOBI) $('#lbMenu').textContent = RANK && !Q.get('pulang') ? '← Kembali ke Rank' : '← Kembali ke Lobi';
 
 function sambung() {
@@ -12255,7 +12258,7 @@ function hslTampil(menang) {   // layar hasil pertandingan tim bergaya kartu (Du
   if (RANK) rkHasilTampil();
 }
 $('#hslStat').onclick = () => $('#hasil').classList.toggle('stat');   // tabel lengkap (damage bangunan, monster, tugu, skor) + hasil tes performa
-$('#hslHadiah').onclick = () => { keluarRoom(); location.href = 'game.html?buka=event'; };   // menu Event: ambil hadiah misi & login harian
+$('#hslHadiah').onclick = () => { keluarRoom(); location.href = KG_MENU + '?buka=event'; };   // menu Event: ambil hadiah misi & login harian
 function rkHasilTampil() {
   if (!RANK || !$('#hasil').classList.contains('on')) return;
   let e = $('#rkHasil'); if (!e) { e = document.createElement('div'); e.id = 'rkHasil'; $('#hasilS').after(e); }   // layar baru: #rkHasil ada di kotak Hadiah
@@ -12670,7 +12673,7 @@ $('#putarX').onclick = async () => {   // tombol: layar penuh + kunci miring; HP
 let MODEL_SIAP = null;
 async function mulai() {
   cekTegak();
-  if (!MAIN) { const q = new URLSearchParams(); ['room', 'server', 'kartu'].forEach(k => Q.get(k) && q.set(k, Q.get(k))); location.replace('game.html' + (q.toString() ? '?' + q : '')); return; }
+  if (!MAIN) { const q = new URLSearchParams(); ['room', 'server', 'kartu'].forEach(k => Q.get(k) && q.set(k, Q.get(k))); location.replace(KG_MENU + (q.toString() ? '?' + q : '')); return; }
   $('#nmhero').textContent = NAMA_HERO[HERO] + ' · ' + NAMA_ARENA[ARENA];
   let lv = HP_LEMAH ? 0 : /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 1 : 2; try { const s = localStorage.getItem('uji3dKual'); if (s !== null) lv = +s; const o = localStorage.getItem('uji3dKualOto'); if (o !== null && +o < lv) lv = +o; } catch (e) { }
   KUAL.lv = lv;
