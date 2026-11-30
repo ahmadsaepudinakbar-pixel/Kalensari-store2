@@ -142,8 +142,9 @@ textarea.tx{width:100%;min-height:84px;resize:vertical;border-radius:12px;border
 #hasilV{width:100%;max-height:42vh;border-radius:10px;background:#000;margin-top:4px}
 #toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;background:#000e;border:1px solid #fff2;color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
+#imp{position:fixed;left:12px;right:12px;top:calc(56px + env(safe-area-inset-top));z-index:70;max-width:520px;margin:0 auto;background:#111520f5;border:1px solid var(--gr);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px #000c;font-size:13px;line-height:1.45;display:none}#imp.on{display:block}#imp b{display:block;margin-bottom:4px}#imp div{padding:3px 0;word-break:break-word}#imp .ok{color:#8dffb0}#imp .er{color:#ff9aa6}#imp .pr{color:#ffd27a}#imp .bBesar{margin-top:10px;padding:9px}
 #gudang{position:fixed;left:0;bottom:0;width:96px;height:54px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1}#gudang video,#gudang audio{width:96px;height:54px}
-@media (min-width:900px){
+@media (min-width:900px) and (min-height:601px){
  #ed{display:none}
  #ed.on{display:grid;grid-template-columns:1fr 420px;grid-template-rows:auto 1fr auto auto auto}
  #ed .eTop{grid-column:1/-1}
@@ -154,6 +155,32 @@ textarea.tx{width:100%;min-height:84px;resize:vertical;border-radius:12px;border
  #sheet{left:auto;right:12px;bottom:auto;top:62px;width:400px;max-height:calc(100vh - 340px);border-radius:16px;border:1px solid var(--gr);transform:translateX(120%)}
  #sheet.on{transform:none}
  #tutup.on{display:none}
+}
+/* ===== MODE HP MIRING (landscape) — tata letak ala KineMaster ===== */
+@media (orientation:landscape) and (max-height:600px){
+ #ed.on{display:grid;grid-template-columns:auto 1fr minmax(150px,24vw);grid-template-rows:auto 1fr auto;grid-template-areas:"tb pv top" "tb pv tp" "tl tl tl"}
+ #ed.on>*{min-height:0;min-width:0}
+ #ed .eTop{grid-area:top;height:auto;flex-wrap:wrap;justify-content:flex-end;gap:2px;padding:calc(4px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) 4px 6px;border-bottom:0;border-left:1px solid var(--gr)}
+ #ed .eTop #eNama{flex:1 1 100%;order:-1;font-size:13.5px;padding:2px 4px}
+ #ed .eTop #eSimpan{display:none}
+ #ed .eTop .ib,#ed .eTp .ib{width:32px;height:32px;font-size:17px}
+ #ed .eTop .bEks{flex:1 1 100%;margin-top:2px;padding:7px}
+ #pv{grid-area:pv;min-height:0}
+ #ed .eTp{grid-area:tp;height:auto;flex-wrap:wrap;justify-content:center;align-content:center;gap:4px;padding:6px calc(6px + env(safe-area-inset-right)) 6px 6px;border-top:0;border-left:1px solid var(--gr)}
+ #ed .eTp>span[style]{display:none}
+ #eWaktu{flex:1 1 100%;text-align:center;min-width:0}
+ #bMain{width:54px;height:46px;font-size:20px;border-radius:50%;margin:0 2px}
+ #ed .eTp{gap:0 2px}
+ #tlW{grid-area:tl;height:var(--tlh,160px);max-height:50vh}
+ #tb{grid-area:tb;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:calc(4px + env(safe-area-inset-top)) 4px 4px calc(4px + env(safe-area-inset-left));border-top:0;border-right:1px solid var(--gr);width:74px}
+ #tb button{min-width:0;width:64px;padding:5px 2px;font-size:10.5px}
+ #tb button i{font-size:19px}
+ #tb .sp{width:auto;height:1px;margin:4px 6px}
+ #sheet{left:auto;right:0;top:0;bottom:0;width:min(46vw,420px);max-height:none;border-radius:16px 0 0 16px;border-left:1px solid var(--gr);transform:translateX(105%);padding-right:env(safe-area-inset-right)}
+ #sheet.on{transform:none}
+ #tutup.on{background:#0003}
+ #toast{bottom:calc(46vh + 10px)}
+ .hTop{padding-top:8px}.hBaru{margin:4px 16px 8px;padding:10px 14px}.hBuka{padding:8px 14px}
 }
 </style>
 </head>
@@ -177,6 +204,7 @@ textarea.tx{width:100%;min-height:84px;resize:vertical;border-radius:12px;border
   <span id="eSimpan"></span>
   <button class="ib" id="eUndo" title="Urungkan (Ctrl+Z)">↶</button>
   <button class="ib" id="eRedo" title="Ulangi (Ctrl+Y)">↷</button>
+  <button class="ib" id="eRot" title="Putar layar (miring / tegak)">⟳</button>
   <button class="bEks" id="eEks">Ekspor</button>
  </div>
  <div id="pv"><canvas id="cv" width="540" height="960"></canvas><div id="pvKos"><div><i>🎞️</i>Ketuk <b>🎬 Media</b> di bawah<br>untuk menambah video atau foto</div></div></div>
@@ -257,11 +285,15 @@ function tunggu(el,ev,ms){return new Promise((ok,no)=>{let t;const f=()=>{clearT
 async function durasiBenar(el){if(isFinite(el.duration)&&el.duration>0)return el.duration;
  // file rekaman WebM sering tidak punya durasi → lompat ke ujung untuk memaksa browser menghitungnya
  el.currentTime=1e7;try{await tunggu(el,'durationchange',4000)}catch(e){}const d=el.duration;el.currentTime=0;return isFinite(d)?d:0}
-async function bacaMeta(blob,jenis){const url=urlBlob(blob);
+async function bacaMeta(blob,jenis){const url=urlBlob(blob);let el=null;
  try{if(jenis==='gambar'){const im=new Image();im.src=url;await im.decode();return {w:im.naturalWidth,h:im.naturalHeight,dur:0}}
-  const el=document.createElement(jenis==='video'?'video':'audio');el.preload='metadata';el.muted=true;el.src=url;await tunggu(el,'loadedmetadata');
-  const dur=await durasiBenar(el);const r={dur,w:el.videoWidth||0,h:el.videoHeight||0};el.removeAttribute('src');el.load();return r}
- finally{URL.revokeObjectURL(url)}}
+  el=document.createElement(jenis==='video'?'video':'audio');el.preload='metadata';el.muted=true;el.playsInline=true;el.setAttribute('playsinline','');$('#gudang').appendChild(el);
+  await new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('HP terlalu lama membaca file (lebih dari 40 detik)')),40000);
+   el.addEventListener('loadedmetadata',()=>{clearTimeout(t);ok()},{once:true});
+   el.addEventListener('error',()=>{clearTimeout(t);const c=el.error&&el.error.code;no(new Error(c===4?'format/kodek video tidak didukung HP ini':c===3?'file video rusak atau tidak bisa didekode':c===2?'file tidak bisa dibaca (izin/jaringan)':'file tidak bisa dibuka'+(c?' (kode '+c+')':'')))},{once:true});
+   el.src=url;try{el.load()}catch(e){}});
+  const dur=await durasiBenar(el);return {dur,w:el.videoWidth||0,h:el.videoHeight||0}}
+ finally{if(el){el.removeAttribute('src');try{el.load()}catch(e){}el.remove()}URL.revokeObjectURL(url)}}
 function jenisFile(f){const t=f.type||'',n=(f.name||'').toLowerCase();
  if(t.startsWith('video')||/\.(mp4|mov|webm|mkv|3gp|m4v|avi)$/.test(n))return'video';if(t.startsWith('image')||/\.(jpe?g|png|webp|gif|bmp|heic)$/.test(n))return'gambar';
  if(t.startsWith('audio')||/\.(mp3|m4a|aac|wav|ogg|opus|flac|amr)$/.test(n))return'audio';return''}
@@ -399,7 +431,7 @@ function jalur(L){const ends=[];L.slice().sort((a,b)=>a.t0-b.t0).forEach(it=>{le
 function cari(j,id){return j==='klip'?P.klip.find(c=>c.id===id):j==='lapis'?P.lapis.find(l=>l.id===id):P.audio.find(a=>a.id===id)}
 function gambarTL(){if(!P)return;const pad=tl.clientWidth/2,ext=Math.max(DUR,...P.lapis.map(l=>l.t0+l.dur),...P.audio.map(a=>a.t0+a.dur))+3;
  const nL=jalur(P.lapis),nA=jalur(P.audio),yL=RUL+4,yM=yL+nL*LANE+6,yA=yM+MAINH+6,tinggi=yA+nA*LANE+8;
- document.documentElement.style.setProperty('--tlh',Math.min(tinggi,innerHeight*.42)+'px');
+ document.documentElement.style.setProperty('--tlh',Math.min(tinggi,innerHeight*(innerWidth>innerHeight&&innerHeight<=600?.5:.42))+'px');
  tlIsi.style.width=(ext*PPS+pad*2)+'px';tlIsi.style.height=tinggi+'px';let h='';
  const step=[.5,1,2,5,10,15,30,60,120].find(s=>s*PPS>=56)||300;for(let t=0;t<=ext;t+=step)h+=`<div class="rl" style="left:${pad+t*PPS}px">${t<60?(Math.round(t*10)/10)+'s':fmt(t).replace(/\.\d$/,'')}</div>`;h+='<div class="rlb"></div>';
  const X=t=>pad+t*PPS,isSel=(j,id)=>SEL&&SEL.j===j&&SEL.id===id,hd=s=>s?'<div class="hd hL" data-h="L"></div><div class="hd hR" data-h="R"></div>':'';
@@ -485,7 +517,7 @@ function toolbar(){const tb=$('#tb');let h='';const o=SEL&&cari(SEL.j,SEL.id);if
  else if(SEL.j==='klip'){const m=MED[o.m]||{},i=P.klip.indexOf(o);h=TB('✔','Selesai','x','ok')+'<span class="sp"></span>'+TB('✂️','Potong','split')+(m.jenis==='video'?TB('⏩','Kecepatan','spd')+TB('🔊','Volume','vol'):'')+TB('🎨','Filter','flt')+TB('⛶','Tampilan','fit')+(i>0?TB('✦','Transisi','trs'):'')+TB('◀','Geser','kiri')+TB('▶','Geser','kanan')+TB('⧉','Duplikat','dup')+TB('🗑️','Hapus','del','mr')}
  else if(SEL.j==='lapis'){const t=o.j==='teks';h=TB('✔','Selesai','x','ok')+'<span class="sp"></span>'+(t&&!o.stiker?TB('✏️','Edit','edit')+TB('🅰️','Gaya','gaya'):'')+(!t||o.stiker?TB('🔍','Ukuran','uk'):'')+TB('🎞️','Animasi','anim')+TB('✂️','Potong','split')+TB('⬆️','Depan','depan')+TB('⬇️','Belakang','blk')+TB('⧉','Duplikat','dup')+TB('🗑️','Hapus','del','mr')}
  else h=TB('✔','Selesai','x','ok')+'<span class="sp"></span>'+TB('🔊','Volume','avol')+TB('✂️','Potong','split')+TB('⧉','Duplikat','dup')+TB('🗑️','Hapus','del','mr');
- tb.innerHTML=h;tb.scrollLeft=0}
+ tb.innerHTML=h;tb.scrollLeft=0;tb.scrollTop=0}
 $('#tb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!P)return;getar();const k=b.dataset.k;
  ({media:()=>pilihFile('video/*,image/*','utama'),teks:tambahTeks,stiker:bukaStiker,gambar:()=>pilihFile('image/*','gambar'),musik:()=>pilihFile('audio/*,video/*','musik'),rekam:bukaRekam,rasio:bukaRasio,
   x:()=>pilih(null),split:potong,spd:bukaKecepatan,vol:bukaVolume,flt:bukaFilter,fit:bukaTampilan,trs:bukaTransisi,kiri:()=>pindahKlip(-1),kanan:()=>pindahKlip(1),dup:duplikat,del:hapus,
@@ -494,22 +526,35 @@ $('#tb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b
 /* ---------------- IMPOR ---------------- */
 let TUJUAN='utama';
 function pilihFile(accept,tujuan){TUJUAN=tujuan;const f=$('#fIn');f.accept=accept;f.multiple=tujuan!=='gambar';f.value='';f.click()}
-$('#fIn').addEventListener('change',e=>{const L=[...e.target.files];e.target.value='';if(L.length)impor(L,TUJUAN)});
-async function impor(files,tujuan){berhenti();let n=0,sisip=null;
+$('#fIn').addEventListener('change',e=>{const L=[...e.target.files];e.target.value='';if(L.length)impor(L,TUJUAN);else toast('Tidak ada file yang dipilih')});
+function impPanel(baris,selesai){let e=$('#imp');if(!e){e=document.createElement('div');e.id='imp';document.body.appendChild(e)}
+ e.innerHTML=`<b>${selesai?'Impor selesai':'⏳ Mengimpor…'}</b>${baris.map(r=>`<div class="${r.k||''}">${r.t}</div>`).join('')}${selesai?'<button class="bBesar abu" id="impX">Tutup</button>':''}`;e.classList.add('on');
+ if(selesai){const x=$('#impX');x.onclick=()=>e.classList.remove('on');if(baris.every(r=>r.k==='ok'))setTimeout(()=>e.classList.remove('on'),1800)}}
+async function impor(files,tujuan){berhenti();let n=0,sisip=null,adaBaru=false;const baris=files.map(f=>({t:'• '+esc(f.name||'file')+' — menunggu',k:''}));impPanel(baris);
  if(tujuan==='utama'){const i=P.klip.findIndex(c=>T<c._s+durK(c)/2);sisip=i<0?P.klip.length:i}
  const tAwal=sisip!=null&&sisip<P.klip.length?P.klip[sisip]._s:DUR;
- for(const f of files){n++;toast(`Mengimpor ${n}/${files.length}…`,60000);let jenis=jenisFile(f);if(!jenis){toast('Format tidak dikenal: '+f.name);continue}
-  if(tujuan==='musik')jenis=jenis==='gambar'?'':jenis;if(!jenis)continue;
-  try{let meta=await bacaMeta(f,jenis);if(jenis==='video'&&!meta.w){jenis='audio'}
-   if((jenis==='video'||jenis==='audio')&&!(meta.dur>0)){toast('⚠️ Durasi file tidak terbaca: '+f.name,3500);continue}
-   const rec={id:uid(),jenis,nama:f.name||jenis,blob:f,dur:meta.dur,w:meta.w,h:meta.h,ukuran:f.size,waktu:Date.now()};await DB.put('media',rec);const m=daftarkan(rec);
-   if(tujuan==='utama'){if(jenis==='audio'){P.audio.push({id:uid(),m:m.id,t0:T,in:0,dur:m.dur,vol:1,fi:0,fo:0});continue}
-    const c={id:uid(),m:m.id,in:0,out:jenis==='gambar'?3:m.dur,spd:1,vol:1,filter:'',fit:'blur',trans:{j:'none',d:.6},gerak:jenis==='gambar'?'masuk':''};P.klip.splice(sisip++,0,c)}
+ for(const f of files){const r=baris[n++],nm=esc(f.name||'file'),mb=(f.size/1e6).toFixed(1);const set=(t,k)=>{r.t=t;r.k=k||'';impPanel(baris)};
+  let jenis=jenisFile(f);if(tujuan==='musik'&&jenis==='gambar')jenis='';
+  set(`• ${nm} (${mb} MB) — membaca…`);
+  try{let meta=null,err=null;
+   for(const j of (jenis?[jenis]:tujuan==='musik'?['audio','video']:['video','gambar','audio'])){try{meta=await bacaMeta(f,j);jenis=j;break}catch(e){err=e}}
+   if(!meta)throw err||new Error('format tidak dikenal');
+   if(jenis==='video'&&!meta.w)jenis='audio';
+   if(tujuan==='utama'&&jenis==='audio'&&!files.some(x=>jenisFile(x)==='audio'))throw new Error('video tidak punya gambar (hanya suara) — mungkin kodek videonya tidak didukung HP ini');
+   if((jenis==='video'||jenis==='audio')&&!(meta.dur>0))throw new Error('durasi tidak terbaca');
+   const rec={id:uid(),jenis,nama:f.name||jenis,blob:f,dur:meta.dur,w:meta.w,h:meta.h,ukuran:f.size,waktu:Date.now()};
+   set(`• ${nm} — menyimpan ke HP…`);let simpanGagal=false;try{await DB.put('media',rec)}catch(e){simpanGagal=true}
+   const m=daftarkan(rec);adaBaru=true;
+   if(tujuan==='utama'){if(jenis==='audio')P.audio.push({id:uid(),m:m.id,t0:T,in:0,dur:m.dur,vol:1,fi:0,fo:0});
+    else{const c={id:uid(),m:m.id,in:0,out:jenis==='gambar'?3:m.dur,spd:1,vol:1,filter:'',fit:'blur',trans:{j:'none',d:.6},gerak:jenis==='gambar'?'masuk':''};P.klip.splice(sisip++,0,c)}}
    else if(tujuan==='gambar'){tata();const l={id:uid(),j:'gambar',m:m.id,t0:T,dur:Math.max(1,Math.min(4,(DUR||4)-T||4)),x:.5,y:.4,s:.45,anim:'pop',animK:'pudar'};P.lapis.push(l);SEL={j:'lapis',id:l.id}}
-   else if(tujuan==='musik'){tata();const t0=P.klip.length?T:0;let dur=m.dur;if(DUR>t0+.5)dur=Math.min(dur,DUR-t0);P.audio.push({id:uid(),m:m.id,t0,in:0,dur,vol:jenis==='video'?1:.8,fi:0,fo:Math.min(2,dur/4)})}}
-  catch(err){toast('⚠️ Gagal membuka '+f.name,3500)}}
- if(P.klip.length===1&&tujuan==='utama'&&!P.diatur){const m=MED[P.klip[0].m];if(m&&m.w&&m.h){const r=m.w>m.h*1.2?'16:9':m.h>m.w*1.2?'9:16':'1:1';if(r!==P.rasio){P.rasio=r;setKanvas(...ukuranRasio(r,PV_PENDEK))}}}
- tata();if(tujuan==='utama'){T=clamp(tAwal,0,DUR)}ubah();toolbar();toast('✓ Ditambahkan')}
+   else if(tujuan==='musik'){tata();const t0=P.klip.length?T:0;let dur=m.dur;if(DUR>t0+.5)dur=Math.min(dur,DUR-t0);P.audio.push({id:uid(),m:m.id,t0,in:0,dur,vol:jenis==='video'?1:.8,fi:0,fo:Math.min(2,dur/4)})}
+   tata();gambarTL();
+   set(simpanGagal?`⚠️ ${nm} — ditambahkan, tapi <b>tidak bisa disimpan permanen</b> (memori HP penuh?). Akan hilang kalau aplikasi ditutup.`:`✅ ${nm} — ${jenis==='gambar'?'foto':jenis} ${meta.w?meta.w+'×'+meta.h:''} ${meta.dur?fmt(meta.dur):''}`,simpanGagal?'pr':'ok')}
+  catch(e){set(`❌ ${nm} — ${esc(e&&e.message||'gagal dibuka')}`,'er')}}
+ if(adaBaru){if(P.klip.length===1&&tujuan==='utama'&&!P.diatur){const m=MED[P.klip[0].m];if(m&&m.w&&m.h){const r=m.w>m.h*1.2?'16:9':m.h>m.w*1.2?'9:16':'1:1';if(r!==P.rasio){P.rasio=r;setKanvas(...ukuranRasio(r,PV_PENDEK))}}}
+  tata();if(tujuan==='utama'){T=clamp(tAwal,0,DUR)}ubah();toolbar();gulirKeT()}
+ impPanel(baris,true)}
 
 /* ---------------- EDIT: POTONG, HAPUS, DUPLIKAT, PINDAH ---------------- */
 function potong(){const o=cari(SEL.j,SEL.id);if(!o)return;berhenti();
@@ -634,6 +679,13 @@ async function bukaProyek(id,baru){const p=await DB.get('proyek',id);if(!p){toas
 async function tutupProyek(){if(!P)return;berhenti();await simpanSekarang();Object.keys(ELS).forEach(lepasEl);P=null;SEL=null;$('#ed').classList.remove('on');$('#home').classList.add('on');beranda()}
 $('#eBack').onclick=()=>history.back();
 $('#eNama').onclick=()=>{const n=prompt('Nama proyek',P.nama);if(n&&n.trim()){P.nama=n.trim().slice(0,60);$('#eNama').textContent=P.nama;komit()}};
+// tombol putar layar: kunci ke miring / tegak (butuh layar penuh di browser; di aplikasi terpasang langsung)
+async function putarLayar(){const miring=innerWidth>innerHeight,tujuan=miring?'portrait':'landscape';
+ try{if(!screen.orientation||!screen.orientation.lock)throw 0;if(!matchMedia('(display-mode: standalone)').matches&&!document.fullscreenElement)await document.documentElement.requestFullscreen().catch(()=>{});
+  await screen.orientation.lock(tujuan);try{localStorage.setItem('vaOrient',tujuan)}catch(e){}}
+ catch(e){toast(miring?'Putar HP ke posisi tegak':'Putar HP ke samping (nyalakan Rotasi Otomatis) untuk mode miring',3200)}}
+$('#eRot').onclick=putarLayar;
+addEventListener('orientationchange',()=>setTimeout(()=>{if(P){pasKanvas();gambarTL();perlu=true}},250));
 $('#eUndo').onclick=urung;$('#eRedo').onclick=ulang;$('#eEks').onclick=bukaEkspor;
 $('#bMain').onclick=()=>MAIN?berhenti():main();$('#bAwal').onclick=()=>{berhenti();lompat(0)};$('#bAkhir').onclick=()=>{berhenti();lompat(DUR)};
 $('#bZi').onclick=()=>zoom(1.5);$('#bZo').onclick=()=>zoom(1/1.5);
