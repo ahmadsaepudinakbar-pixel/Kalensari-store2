@@ -1498,7 +1498,7 @@ function netMsg(m){
  else if(m.t=='wait'){oStat('Mencari lawan… tunggu sebentar');$('#oCancel').style.display=''}
  else if(m.t=='err'){joinErr(m)}
  else if(m.t=='list'){RL=m.r||[];if(ONT=='room')onlPanel()}
- else if(m.t=='online'){FR.on=m.st||{};if(ONT=='tm')onlPanel();if(MB.panel=='teman')mbPanelRender();if($('#ajk').classList.contains('on'))ajkTeman()}
+ else if(m.t=='online'){FR.on=m.st||{};if($('#rk').classList.contains('on')){tmRender();if(PSN.pop&&PSN.pop.k=='prof')psPopRender()}if(ONT=='tm')onlPanel();if(MB.panel=='teman')mbPanelRender();if($('#ajk').classList.contains('on'))ajkTeman()}
  else if(m.t=='akun'){FR.srvId=m.id}
  else if(m.t=='info'){toast(m.msg)}
  else if(m.t=='diajak'){diajak(m)}
@@ -2715,9 +2715,9 @@ let frT=0;async function muatTeman(){if(!KOL.login){FR.login=false;return}
  catch(e){FR.err=/belum dipasang|PGRST202|Could not find/i.test(e.message)?'Fitur teman belum dipasang di server (jalankan supabase-game-teman.sql di Supabase).':e.message}
  frT=Date.now();const n=FR.teman.filter(t=>t.status=='masuk').length;$('#frBadge').textContent=n||'';if(ONT=='tm'&&$('#onl').classList.contains('on'))onlPanel()}
 // detak 3 detik: daftar room, status teman, sambungan senyap (supaya teman bisa melihat Anda online & mengajak)
-function onlTick(){const on=$('#onl').classList.contains('on'),ws=NET.ws,buka=ws&&ws.readyState===1;
- if(buka){if(on&&ONT=='room')netSend({t:'list'});if(FR.login&&(on||$('#ajk').classList.contains('on')))netSend({t:'online',ids:FR.teman.filter(t=>t.status=='teman').map(t=>t.id)})}
- else if((!ws||ws.readyState===3)&&(on||(KOL.login&&window.KG_DEV))&&Date.now()-(NET.tTry||0)>(on?4000:20000)&&!NET.want)netConnect(null,1);
+function onlTick(){const on=$('#onl').classList.contains('on'),ws=NET.ws,buka=ws&&ws.readyState===1,rkL=KOL.login&&$('#rk').classList.contains('on');if(rkL)tmTick();
+ if(buka){if(on&&ONT=='room')netSend({t:'list'});if(FR.login&&(on||rkL||$('#ajk').classList.contains('on')))netSend({t:'online',ids:FR.teman.filter(t=>t.status=='teman').map(t=>t.id)})}
+ else if((!ws||ws.readyState===3)&&(on||rkL||(KOL.login&&window.KG_DEV))&&Date.now()-(NET.tTry||0)>(on?4000:20000)&&!NET.want)netConnect(null,1);
  if(on&&FR.login&&Date.now()-frT>30000)muatTeman()}
 setInterval(onlTick,3000);
 // buka dari link undangan (?room=4821) atau setelah masuk akun (#online)
@@ -2915,14 +2915,14 @@ $('#mkX').onclick=()=>{if(MB.room){sc('mbl');mbRender()}else sc('menu')};
 // Yang tampil hanya lama mencari (seperti game moba lain), tanpa hitungan mundur.
 const RK_T=[[0,'Anak Bawang','🌱','#8fd06a'],[100,'Prajurit','🛡️','#a9b6c8'],[250,'Jagoan','⚔️','#d0924a'],[450,'Pendekar','🥋','#4ab8e8'],[700,'Ksatria','🐎','#7a8cff'],[1000,'Panglima Tempur','🦅','#c46cff'],[1400,'Suhu','🐉','#ff7a3a'],[1900,'Sepuh','👑','#ffd040']];
 const rkTk=p=>{let i=0;RK_T.forEach((t,k)=>{if((p|0)>=t[0])i=k});return i};
-const RKS={cari:0,t0:0,saya:null,papan:null,papanErr:'',msg:'',muat:0,ketemu:0,tab:'top',riwayat:null,riwayatErr:''};
+const RKS={cari:0,t0:0,saya:null,papan:null,papanErr:'',msg:'',muat:0,ketemu:0,tab:'rk',riwayat:null,riwayatErr:''};
 async function rkIdAkun(){if(FR.srvId)return FR.srvId;if(FR.id)return FR.id;try{const r=await krpc('game_teman_saya',{p_sesi:ksSesi()});if(r&&r.id){FR.id=r.id;return r.id}}catch(e){}return''}
 async function rkMuat(){RKS.muat=1;RKS.papanErr='';rkRender();
  const pp=krpc('game_rank_papan',{p_n:100}).then(r=>{RKS.papan=r||[]}).catch(e=>{RKS.papanErr=/belum dipasang/.test(e.message)?'Rank belum dipasang di server (jalankan supabase-rank-game.sql)':'Papan peringkat belum bisa dimuat'});
  if(KOL.login){const id=await rkIdAkun();try{if(id)RKS.saya=await krpc('game_rank_akun',{p_akun:id})}catch(e){RKS.msg=/belum dipasang/.test(e.message)?'Rank belum dipasang di server':'⚠️ '+e.message}
   RKS.riwayatErr='';try{if(id)RKS.riwayat=await krpc('game_rank_riwayat',{p_akun:id,p_n:30})}catch(e){RKS.riwayat=null;RKS.riwayatErr=/belum dipasang/.test(e.message)?'Riwayat belum dipasang di server (jalankan supabase-rank-riwayat.sql)':'Riwayat belum bisa dimuat'}}
  await pp;RKS.muat=0;rkRender()}
-function rkBuka(){RKS.msg='';RKS.ketemu=0;sc('rk');rkMuat()}
+function rkBuka(){RKS.msg='';RKS.ketemu=0;sc('rk');rkMuat();if(KOL.login)muatTeman().then(()=>{tmRender();tmMinta()});psDaftar()}
 function rkWaktu(){const s=Math.max(0,Math.floor((Date.now()-RKS.t0)/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 const RK_IMG=['anak-bawang','prajurit','jagoan','pendekar','ksatria','panglima-tempur','suhu','sepuh'].map(n=>'gambar-game/rank/tk-'+n+'.webp');
 const rkImg=(k,c)=>`<img class="${c||''}" src="${RK_IMG[k]}" alt="${RK_T[k][1]}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${c||''} rxEmo',textContent:'${RK_T[k][2]}'}))">`;
@@ -2939,40 +2939,110 @@ function rkRiwayatHTML(S){
  const L=RKS.riwayat.riwayat||[],H=(RKS.riwayat.hero||[]).slice(0,6),m=S.menang|0,k=S.kalah|0;
  const wr=m+k?Math.round(m/(m+k)*100):0,warna=wr>=60?'#7dff8a':wr>=50?'#ffe48a':'#ff9a8a';
  let h=`<div class="rxWr"><div class="rxWrB" style="--wr:${wr}%;--wc:${warna}"><b>${m+k?wr+'%':'—'}</b><small>Winrate</small></div><div class="rxWrT"><span><b>${m+k}</b> main</span><span class="m"><b>${m}</b> menang</span><span class="k"><b>${k}</b> kalah</span><span><b>${S.mvp|0}</b> MVP</span></div></div>`;
- if(H.length)h+=`<div class="rxSub">Hero paling sering dipakai</div><div class="rxHero">${H.map(x=>{const w=x.main?Math.round(x.menang/x.main*100):0;return `<div>${rkHeroImg(x.hero)}<span>${esc(NM3D(x.hero)||x.hero)}<small>${x.main} main · <b style="color:${w>=60?'#7dff8a':w>=50?'#ffe48a':'#ff9a8a'}">WR ${w}%</b></small></span></div>`}).join('')}</div>`;
+
  h+=`<div class="rxSub">Pertandingan terakhir</div>`;
  if(!L.length)h+=`<div class="rxKosong" style="padding:1.5cqw">Belum ada riwayat.<br>Riwayat tercatat mulai pertandingan Rank berikutnya ⚔️</div>`;
  else h+=L.map(r=>{const u=r.ubah|0;return `<div class="rxRw ${r.menang?'m':'k'}">${rkHeroImg(r.hero)}<span class="nm">${r.menang?'MENANG':r.keluar?'KELUAR':'KALAH'}${r.mvp?' <i>👑 MVP</i>':''}<small>${esc(NM3D(r.hero)||'—')}${r.durasi?' · ⏱ '+rkDur(r.durasi):''}${r.afk?' · 😴 AFK '+r.afk+' mnt':''} · ${rkLalu(r.waktu)}</small></span><b class="${u>=0?'plus':'min'}">${u>=0?'+':''}${u}</b></div>`}).join('');
  return h}
-function rkRender(){const e=$('#rk');if(!e)return;rkMuatGambar();const S=RKS.saya||{poin:0,menang:0,kalah:0,mvp:0},p=S.poin|0,i=rkTk(p),T=RK_T[i],N=RK_T[i+1];
+function rkRender(){const e=$('#rk');if(!e)return;const pop=e.querySelector('#rkPop');rkMuatGambar();const S=RKS.saya||{poin:0,menang:0,kalah:0,mvp:0},p=S.poin|0,i=rkTk(p),T=RK_T[i],N=RK_T[i+1];
  const pr=N?Math.min(100,(p-T[0])/(N[0]-T[0])*100):100,saya=(S.akun||FR.srvId||FR.id||'');
  let tombol,bawah='';
  if(!KOL.login){tombol=`<button class="rxGo" data-rk="akun"><span>👤 MASUK AKUN</span></button>`;bawah='🔒 Rank khusus akun warga desa'}
  else if(RKS.ketemu){tombol=`<div class="rxGo on"><span>✅ LAWAN DITEMUKAN!</span></div>`;bawah='Bersiap memilih hero…'}
  else if(RKS.cari){tombol=`<div class="rxGo on"><span><i class="rxPutar"></i>Mencari lawan… <b id="rkWkt">${rkWaktu()}</b></span></div>`;bawah=`<button class="rxBatal" data-rk="batal">✖ Batal</button>`}
- else tombol=`<button class="rxGo" data-rk="cari"><span>⚔️ CARI LAWAN</span></button>`;
+ else tombol=`<button class="rxGo" data-rk="cari"><span>⚔️ CARI LAWAN <small>(SOLO)</small></span></button>`;
  const papan=RKS.papan==null?`<div class="rxKosong">${RKS.muat?'Memuat papan peringkat…':RKS.papanErr||'Papan peringkat belum bisa dimuat'}</div>`:!RKS.papan.length?`<div class="rxKosong">Belum ada yang main Rank.<br>Jadilah yang pertama! 🏆</div>`:
   RKS.papan.map(r=>{const k=rkTk(r.poin),t=RK_T[k];return `<div class="rxTop ${r.akun===saya?'aku':''}" style="--tk:${t[3]}"><span class="no n${r.no}">${r.no<=3?['🥇','🥈','🥉'][r.no-1]:r.no}</span>${rkImg(k,'em')}<span class="nm">${esc(r.nama||'Pemain')}<small>${t[1]}</small></span><b>${r.poin}</b></div>`}).join('');
- const daftar=RKS.tab=='rw'?rkRiwayatHTML(S):RKS.tab=='tk'?RK_T.map((t,k)=>k).reverse().map(k=>{const t=RK_T[k],Nx=RK_T[k+1];return `<div class="rxTk ${k===i?'ini':''}" style="--tk:${t[3]}">${rkImg(k,'em')}<span class="nm">${t[1]}<small>${Nx?t[0]+' – '+(Nx[0]-1)+' poin':t[0]+'+ poin'}</small></span>${k===i?'<em>KAMU</em>':k<i?'<em class="ok">✔</em>':''}</div>`}).join('')+`<div class="rxAtur">Menang <b>+25</b> · MVP <b>+5</b> · Kalah <b>−20</b> · MVP tim kalah <b>−10</b> · keluar = kalah · 😴 AFK ≥ 1 menit: <b>−1</b>/menit (maks 25)</div>`:papan;
+ const tkHTML=RK_T.map((t,k)=>k).reverse().map(k=>{const t=RK_T[k],Nx=RK_T[k+1];return `<div class="rxTk ${k===i?'ini':''}" style="--tk:${t[3]}">${rkImg(k,'em')}<span class="nm">${t[1]}<small>${Nx?t[0]+' – '+(Nx[0]-1)+' poin':t[0]+'+ poin'}</small></span>${k===i?'<em>KAMU</em>':k<i?'<em class="ok">✔</em>':''}</div>`}).join('')+`<div class="rxAtur">Menang <b>+25</b> · MVP <b>+5</b> · Kalah <b>−20</b> · MVP tim kalah <b>−10</b> · keluar = kalah · 😴 AFK ≥ 1 menit: <b>−1</b>/menit (maks 25)</div>`;
+ const TABN={top:'🌍 Top Global',tk:'🎖️ Tingkatan',hf:'⭐ Hero Favorit'},isiTab=RKS.tab=='top'?papan:RKS.tab=='tk'?tkHTML:RKS.tab=='hf'?rkHeroFavHTML():'';
  e.innerHTML=`<div class="rxLatar"></div><img class="rxLogo" src="gambar-game/rank/logo.webp" alt="KALENSARI GAME" onerror="this.remove()">
- <div class="rxNav"><button class="on">🏆 Rank Online</button><button data-rk="solo">⚔️ Main Solo</button><button data-rk="mb">👥 Main Bareng</button></div>
+ <div class="rxNav">${[['rk','🏆 Rank Online'],['top','🌍 Top Global'],['tk','🎖️ Tingkatan'],['hf','⭐ Hero Favorit']].map(([k,n])=>`<button data-rk="tab:${k}" class="${RKS.tab==k?'on':''}">${n}</button>`).join('')}</div>
  <button class="rxX" data-rk="x">${RKS.cari?'✖ Batal & Kembali':'⬅ Kembali'}</button>
  <div class="rxTengah" style="--tk:${T[3]}">
-  <div class="rxEmb">${rkImg(i,'big')}</div>
+  ${RKS.tab=='rk'?`<div class="rxEmb">${rkImg(i,'big')}</div>
   <div class="rxNama">${T[1]}</div>
   <div class="rxPanel"><div class="rxPoin">${p} poin${S.posisi?` <small>· peringkat #${S.posisi}</small>`:''}</div><div class="rxBar"><i style="width:${pr}%"></i></div>
    <div class="rxLagi">${N?`${N[0]-p} poin lagi menjadi ${rkImg(i+1,'mini')} <b style="color:${N[3]}">${N[1]}</b>`:'Tingkat tertinggi! 👑'}</div>
    <div class="rxSt"><span><i>⚔️</i><b>${S.menang|0}</b>Menang</span><span><i>💀</i><b>${S.kalah|0}</b>Kalah</span><span><i>👑</i><b>${S.mvp|0}</b>MVP</span><span><i>📈</i><b>${rkWr(S.menang,S.kalah)}</b>Winrate</span></div></div>
-  <div class="rxTangga">${RK_T.map((t,k)=>`<span class="${k<=i?'ok':''} ${k==i?'ini':''}" title="${t[1]} · ${t[0]}">${rkImg(k)}</span>`).join('')}</div>
-  ${tombol}<div class="rxBawah">${RKS.msg?`<span class="rxMsg">${RKS.msg}</span>`:''}${bawah}</div></div>
- <div class="rxKanan"><div class="rxTab"><button data-rk="tab:top" class="${RKS.tab=='top'?'on':''}">🌍 Top Global</button><button data-rk="tab:tk" class="${RKS.tab=='tk'?'on':''}">🏆 Tingkatan</button><button data-rk="tab:rw" class="${RKS.tab=='rw'?'on':''}">📜 Riwayat</button></div><div class="rxList">${daftar}</div></div>
- <div class="rxMode"><div><i>🍍</i><span><b>War Nanas</b>3 vs 3 · Kebun Nanas Subang</span></div><div><i>🎖️</i><span><b>${S.posisi?'#'+S.posisi:'—'}</b>${S.posisi?'peringkat kamu':'belum ada peringkat'}</span></div></div>`}
+  <div class="rxTangga">${RK_T.map((t,k)=>`<span class="${k<=i?'ok':''} ${k==i?'ini':''}" title="${t[1]} · ${t[0]}">${rkImg(k)}</span>`).join('')}</div>`:`<div class="rxTL"><div class="rxTLh">${TABN[RKS.tab]||''}</div><div class="rxList">${isiTab}</div></div>`}
+  ${tombol}<div class="rxBawah">${RKS.msg?`<span class="rxMsg">${RKS.msg}</span>`:''}${bawah}</div>${RKS.cari||RKS.ketemu?'':'<button class="rxMb" data-rk="mb">👥 MAIN BARENG</button>'}</div>
+ <div class="rxKanan"><div class="rxTab"><button class="on">📜 Riwayat</button></div><div class="rxList">${rkRiwayatHTML(S)}</div></div>
+ <div class="rxMode"><div><i>🍍</i><span><b>War Nanas</b>3 vs 3 · Kebun Nanas Subang</span></div><div><i>🎖️</i><span><b>${S.posisi?'#'+S.posisi:'—'}</b>${S.posisi?'peringkat kamu':'belum ada peringkat'}</span></div></div><div id="rkTm" class="rxTm"></div><div id="rkPop"></div>`;
+ if(pop)e.querySelector('#rkPop').replaceWith(pop);tmRender()}
 function rkCari(){if(!KOL.login){bukaAkun();return}RKS.msg='';RKS.cari=1;RKS.t0=Date.now();RKS.ketemu=0;rkRender();
  netConnect({t:'rkCari',poin:(RKS.saya&&RKS.saya.poin)|0},true)}
 function rkBatal(){if(RKS.cari&&NET.ws&&NET.ws.readyState===1)netSend({t:'rkBatal'});RKS.cari=0;NET.want=null;rkRender()}
 $('#rk').addEventListener('click',e=>{const b=e.target.closest('[data-rk]');if(!b)return;const k=b.dataset.rk;
- if(k.startsWith('tab:')){RKS.tab=k.slice(4);rkRender();return}if(k=='cari')rkCari();else if(k=='batal')rkBatal();else if(k=='akun')bukaAkun();else if(k=='x'){rkBatal();sc('menu')}else if(k=='solo'){rkBatal();sc('menu');$('#bMain').click()}else if(k=='mb'){rkBatal();sc('menu');$('#bMB').click()}});
+ if(k.startsWith('tab:')){RKS.tab=k.slice(4);rkRender();return}if(tmKlik(k,b))return;if(k=='cari')rkCari();else if(k=='batal')rkBatal();else if(k=='akun')bukaAkun();else if(k=='x'){rkBatal();PSN.pop=null;sc('menu')}else if(k=='solo'){rkBatal();sc('menu');$('#bMain').click()}else if(k=='mb'){rkBatal();sc('menu');$('#bMB').click()}});
 $('#bRank').onclick=()=>kgWait(rkBuka);
+// ===== Layar Rank: HERO FAVORIT (tab atas) · DAFTAR TEMAN (kiri) · PROFIL / CHAT / INBOX (jendela) =====
+const hfBaris=(x,n)=>{const w=x.main?Math.round((x.menang|0)/x.main*100):0,c=w>=60?'#7dff8a':w>=50?'#ffe48a':'#ff9a8a';return `<div class="rxHf"><span class="no">${n+1}</span>${rkHeroImg(x.hero)}<span class="nm">${esc(NM3D(x.hero)||x.hero)}<small>${x.main|0} pertandingan · ${x.menang|0} menang</small></span><span class="wr" style="--w:${w}%;--c:${c}"><b style="color:${c}">${w}%</b><small>WR</small><i></i></span></div>`};
+function rkHeroFavHTML(){if(!KOL.login)return `<div class="rxKosong">🔒 Masuk akun untuk melihat hero favoritmu</div>`;
+ if(RKS.riwayat==null)return `<div class="rxKosong">${RKS.muat?'Memuat…':RKS.riwayatErr||'Belum bisa dimuat'}</div>`;
+ const H=RKS.riwayat.hero||[];return H.length?H.map(hfBaris).join(''):`<div class="rxKosong">Belum ada hero yang dipakai di Rank.<br>Main Rank dulu yuk ⚔️</div>`}
+const PSN={obr:[],belum:-1,tD:0,err:'',pop:null};
+const escH=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const psSensor=t=>{try{return window.KSFilter?KSFilter.bersihkan(t):t}catch(e){return t}};
+const tmSt=id=>{const o=FR.on[id];if(!o)return['off','Offline'];if(!o.r)return['on','Online'];return['main',o.r.st=='main'?'Sedang main':'Di lobi']};
+const tmNama=id=>{const t=FR.teman.find(x=>x.id==id);return t?t.nama:id};
+function tmRender(){const e=$('#rkTm');if(!e)return;
+ if(!KOL.login){e.innerHTML=`<div class="tmH"><b>👥 Teman</b></div><div class="tmKos">🔒 Masuk akun warga desa untuk melihat teman & chat<br><button class="tmB" data-rk="akun">Masuk akun</button></div>`;return}
+ const iL=$('#tmIn'),nilai=iL?iL.value:'',fokus=iL&&document.activeElement===iL,gl=e.querySelector('.tmL'),sT=gl?gl.scrollTop:0;
+ const T=FR.teman.filter(t=>t.status=='teman').sort((a,b)=>(FR.on[b.id]?1:0)-(FR.on[a.id]?1:0)||String(a.nama).localeCompare(String(b.nama))),masuk=FR.teman.filter(t=>t.status=='masuk'),nOn=T.filter(t=>FR.on[t.id]).length,bl=id=>(PSN.obr.find(o=>o.id==id)||{}).belum|0,nb=Math.max(0,PSN.belum);
+ const isi=!FR.login&&!FR.err?`<div class="tmKos">Memuat teman…</div>`:(FR.err?`<div class="tmKos">⚠️ ${esc(FR.err)}</div>`:'')+
+  masuk.map(t=>`<div class="tmR"><span class="tmD minta">🙋</span><span class="tmN">${esc(t.nama)}<small>ingin berteman</small></span><button class="tmA" data-rk="tm:ok:${t.id}" title="Terima">✔</button><button class="tmA x" data-rk="tm:del:${t.id}" title="Tolak">✖</button></div>`).join('')+
+  (T.length?T.map(t=>{const [k,n]=tmSt(t.id),b=bl(t.id);return `<div class="tmR"><i class="tmD ${k}"></i><span class="tmN">${esc(t.nama)}<small class="${k}">${n}</small></span><button class="tmA" data-rk="ps:prof:${t.id}" title="Lihat profil">👤</button><button class="tmA" data-rk="ps:chat:${t.id}" title="Chat">💬${b?`<i>${b>9?'9+':b}</i>`:''}</button></div>`}).join(''):FR.err||!FR.login?'':`<div class="tmKos">Belum ada teman.<br>Tambahkan dengan ID akun teman di bawah 👇</div>`);
+ e.innerHTML=`<div class="tmH"><b>👥 Teman</b><small>${nOn}/${T.length} online</small><button class="tmIn" data-rk="ps:inbox" title="Inbox / pesan masuk">📨${nb?`<i>${nb>99?'99+':nb}</i>`:''}</button></div><div class="tmL">${isi}</div>
+ <div class="tmF"><input id="tmIn" maxlength="10" placeholder="ID teman, mis. PB0002" autocomplete="off" autocapitalize="characters"><button class="tmB" data-rk="tm:add" title="Tambah teman">➕</button></div>${FR.id?`<div class="tmId" data-rk="tm:salin" title="Salin ID">ID kamu: <b>${esc(FR.id)}</b> 📋</div>`:''}`;
+ const iB=$('#tmIn');if(iB){iB.value=nilai;if(fokus)iB.focus()}const gB=e.querySelector('.tmL');if(gB)gB.scrollTop=sT}
+function tmMinta(){if(!KOL.login)return;const ws=NET.ws;if(ws&&ws.readyState===1){if(FR.login)netSend({t:'online',ids:FR.teman.filter(t=>t.status=='teman').map(t=>t.id)})}else if((!ws||ws.readyState===3)&&!NET.want)netConnect(null,1)}
+function tmTick(){if(PSN.pop&&PSN.pop.k=='chat')psMuatChat();if(Date.now()-PSN.tD>12000)psDaftar();if(Date.now()-frT>30000)muatTeman().then(tmRender)}
+function tmKlik(k,b){
+ if(k.startsWith('ps:')){const [,j,id]=k.split(':');if(j=='tutup'){PSN.pop=null;psPopRender()}else if(j=='kirim')psKirim();else psBuka(j,id);return 1}
+ if(!k.startsWith('tm:'))return 0;const [,j,id]=k.split(':');
+ if(j=='salin'){salin(FR.id);return 1}
+ if(j=='del'&&!b.dataset.yakin){b.dataset.yakin=1;b.textContent='?';setTimeout(()=>{if(b.isConnected){delete b.dataset.yakin;b.textContent='✖'}},2500);return 1}
+ (async()=>{try{b.disabled=true;let r;
+  if(j=='add'){const v=($('#tmIn').value||'').trim();if(!v){toast('Ketik ID akun teman, mis. PB0002');b.disabled=false;return}r=await krpc('game_teman_tambah',{p_sesi:ksSesi(),p_id:v});$('#tmIn').value=''}
+  else if(j=='ok')r=await krpc('game_teman_terima',{p_sesi:ksSesi(),p_id:id});else if(j=='del')r=await krpc('game_teman_hapus',{p_sesi:ksSesi(),p_id:id});
+  if(r&&r.pesan)toast(r.pesan);await muatTeman();tmRender();tmMinta()}catch(x){toast('⚠️ '+x.message);b.disabled=false}})();return 1}
+async function psDaftar(){if(!KOL.login)return;PSN.tD=Date.now();
+ try{const r=await krpc('game_pesan_daftar',{p_sesi:ksSesi()});if(r&&r.login){const lama=PSN.belum;PSN.obr=r.obrolan||[];PSN.belum=r.belum|0;PSN.err='';if(lama>=0&&PSN.belum>lama&&!(PSN.pop&&PSN.pop.k=='chat'))msfx('notif')}}
+ catch(e){PSN.err=/belum dipasang|PGRST202|Could not find|game_pesan/i.test(e.message)?'Chat belum dipasang di server (jalankan supabase-game-pesan.sql)':e.message}
+ if($('#rk').classList.contains('on'))tmRender();if(PSN.pop&&PSN.pop.k=='inbox')psPopRender()}
+function psFilter(){if(window.KSFilter||document.querySelector('script[src^="filter-kata"]'))return;const s=document.createElement('script');s.src='filter-kata.js';document.head.appendChild(s)}
+function psBuka(j,id){if(!KOL.login){bukaAkun();return}const P=PSN.pop={k:j,id:id||'',muat:1,pesan:[]};psPopRender();
+ if(j=='prof')Promise.all([krpc('game_rank_akun',{p_akun:id}).catch(()=>null),krpc('game_rank_riwayat',{p_akun:id,p_n:10}).catch(()=>null)]).then(([d,rw])=>{if(PSN.pop!==P)return;P.d=d;P.rw=rw;P.muat=0;psPopRender()});
+ else if(j=='chat'){psFilter();psMuatChat();setTimeout(()=>{const i=$('#psIn');if(i&&!('ontouchstart' in window))i.focus()},50)}
+ else if(j=='inbox'){P.muat=0;psDaftar()}}
+async function psMuatChat(){const P=PSN.pop;if(!P||P.k!='chat'||P.sibuk)return;P.sibuk=1;
+ try{const r=await krpc('game_pesan_buka',{p_sesi:ksSesi(),p_dengan:P.id}),n=(r&&r.pesan)||[],a=n[n.length-1],b=P.pesan[P.pesan.length-1],beda=n.length!==P.pesan.length||(a&&b&&a.id!==b.id);
+  P.pesan=n;P.err='';if(beda||P.muat){P.muat=0;psIsiChat()}
+  const o=PSN.obr.find(o=>o.id==P.id);if(o&&o.belum){PSN.belum=Math.max(0,PSN.belum-o.belum);o.belum=0;tmRender()}}
+ catch(e){P.err=/belum dipasang|PGRST202|Could not find|game_pesan/i.test(e.message)?'Chat belum dipasang di server (jalankan supabase-game-pesan.sql)':e.message;P.muat=0;psIsiChat()}
+ P.sibuk=0}
+function psJam(w){const t=new Date(w),j=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');return t.toDateString()==new Date().toDateString()?j:t.getDate()+'/'+(t.getMonth()+1)+' '+j}
+function psIsiChat(turun){const e=$('#psIsi'),P=PSN.pop;if(!e||!P||P.k!='chat')return;const dekat=e.scrollHeight-e.scrollTop-e.clientHeight<60;
+ e.innerHTML=P.err?`<div class="psKos">⚠️ ${esc(P.err)}</div>`:P.muat?`<div class="psKos">Memuat pesan…</div>`:P.pesan.length?P.pesan.map(m=>`<div class="psM ${m.saya?'aku':''}"><span>${escH(psSensor(m.isi))}</span><small>${m.id<0?'mengirim…':psJam(m.waktu)}</small></div>`).join(''):`<div class="psKos">Belum ada pesan.<br>Sapa ${esc(tmNama(P.id))} duluan! 👋</div>`;
+ if(turun||dekat||!P.awal){e.scrollTop=e.scrollHeight;if(P.pesan.length)P.awal=1}}
+async function psKirim(){const P=PSN.pop,i=$('#psIn');if(!P||P.k!='chat'||!i)return;const v=psSensor((i.value||'').trim());if(!v||P.kirim)return;
+ P.kirim=1;i.value='';P.pesan.push({id:-1,isi:v,saya:true,waktu:new Date().toISOString()});psIsiChat(1);
+ try{await krpc('game_pesan_kirim',{p_sesi:ksSesi(),p_ke:P.id,p_isi:v});P.kirim=0;P.sibuk=0;await psMuatChat();psIsiChat(1);psDaftar()}
+ catch(e){P.kirim=0;P.pesan=P.pesan.filter(m=>m.id!==-1);psIsiChat();toast('⚠️ '+String(e.message).replace(/^SESI:\s*/,''));if(!i.value)i.value=v}}
+function psPopRender(){const e=$('#rkPop');if(!e)return;const P=PSN.pop;if(!P){e.innerHTML='';e.className='';return}e.className='on';
+ if(P.k=='prof'){const nm=tmNama(P.id),[sk,sn]=tmSt(P.id),d=P.d||{},poin=d.poin|0,k=rkTk(poin),T=RK_T[k],H=((P.rw&&P.rw.hero)||[]).slice(0,3);
+  e.innerHTML=`<div class="psBox prof"><button class="psX" data-rk="ps:tutup">✖</button>
+  <div class="psProf"><div class="psAv">${esc(String(nm||'?').trim().charAt(0).toUpperCase()||'?')}</div><div><b>${esc(nm)}</b><small>ID ${esc(P.id)} · <span class="${sk}">● ${sn}</span></small></div></div>
+  ${P.muat?`<div class="psKos">Memuat profil…</div>`:`<div class="psRank" style="--tk:${T[3]}">${rkImg(k,'em')}<div><b>${T[1]}</b><small>${poin} poin rank${d.posisi?' · peringkat #'+d.posisi:''}</small></div></div>
+  <div class="rxSt"><span><i>⚔️</i><b>${d.menang|0}</b>Menang</span><span><i>💀</i><b>${d.kalah|0}</b>Kalah</span><span><i>👑</i><b>${d.mvp|0}</b>MVP</span><span><i>📈</i><b>${rkWr(d.menang,d.kalah)}</b>Winrate</span></div>
+  <div class="rxSub">⭐ Hero favorit</div><div class="psHf">${H.length?H.map(hfBaris).join(''):`<div class="psKos">Belum pernah main Rank</div>`}</div>`}
+  <div class="psAksi"><button class="tmB" data-rk="ps:chat:${P.id}">💬 Kirim Pesan</button></div></div>`;return}
+ if(P.k=='chat'){const [sk,sn]=tmSt(P.id);
+  e.innerHTML=`<div class="psBox chat"><div class="psCh"><i class="tmD ${sk}"></i><b>${esc(tmNama(P.id))}</b><small>${sn}</small><button class="tmA psK" data-rk="ps:prof:${P.id}" title="Lihat profil">👤</button><button class="psX" data-rk="ps:tutup">✖</button></div>
+  <div class="psIsi" id="psIsi"></div><div class="psTulis"><input id="psIn" maxlength="300" placeholder="Tulis pesan…" autocomplete="off" enterkeyhint="send"><button class="tmB" data-rk="ps:kirim">Kirim ➤</button></div></div>`;psIsiChat(1);return}
+ e.innerHTML=`<div class="psBox chat"><div class="psCh"><b>📨 Inbox</b><small>${Math.max(0,PSN.belum)} belum dibaca</small><button class="psX" data-rk="ps:tutup">✖</button></div><div class="psIsi">${PSN.err?`<div class="psKos">⚠️ ${esc(PSN.err)}</div>`:PSN.obr.length?PSN.obr.map(o=>`<div class="psO ${o.belum?'baru':''}" data-rk="ps:chat:${o.id}"><i class="tmD ${tmSt(o.id)[0]}"></i><span class="tmN">${esc(tmNama(o.id))}<small>${o.saya?'Kamu: ':''}${escH(psSensor(o.isi))}</small></span><em>${rkLalu(o.waktu)}</em>${o.belum?`<i class="psBl">${o.belum}</i>`:''}</div>`).join(''):`<div class="psKos">Belum ada pesan.<br>Ketuk 💬 di daftar teman untuk mulai chat.</div>`}</div></div>`}
+$('#rk').addEventListener('click',e=>{if(e.target.id=='rkPop'){PSN.pop=null;psPopRender()}});
+$('#rk').addEventListener('keydown',e=>{if(e.key!='Enter')return;if(e.target.id=='psIn'){e.preventDefault();psKirim()}else if(e.target.id=='tmIn'){e.preventDefault();const b=document.querySelector('#rk [data-rk="tm:add"]');if(b)b.click()}});
 // ===== MENU UTAMA (gaya launcher): sidebar, ikon atas, badge rank, pengaturan =====
 function mnToast(t){const e=$('#mnToast');if(!e)return;if(/^\s*(⚠️|❌|🔒|⛔)/.test(t))msfx('tolak');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(mnToast.t);mnToast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 function mnTitik(){const k=false;   // kartu yang tidak diterima bisa jadi memang untuk teman: tidak perlu titik merah
@@ -3815,6 +3885,51 @@ html.kgapp .mgrid #bTut{grid-column:1/-1;width:calc(50% - .7cqw);justify-self:ce
 #rk .rxPutar{width:1.9cqw;height:1.9cqw;border-radius:50%;border:.3cqw solid #ffe08a44;border-top-color:#ffe08a;animation:rkPutar 1s linear infinite}
 #rk .rxBawah{min-height:2cqw;display:flex;align-items:center;gap:1cqw;font:400 1.2cqw 'Lilita One',Arial;color:#ffe9b0;text-shadow:0 .15cqw .3cqw #000}
 #rk .rxMsg{color:#ff9a8a}
+#rk .rxTL{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;border-radius:1.2cqw;background:linear-gradient(#141018ee,#08070aee);border:.25cqw solid #c9963a;box-shadow:0 0 0 .15cqw #0009,0 .8cqw 2cqw #000c;overflow:hidden}
+#rk .rxTLh{padding:.6cqw;font:400 1.6cqw 'Lilita One',Arial;color:#3a1c00;background:linear-gradient(#ffe48a,#e8a21a);letter-spacing:.05cqw}
+#rk .rxHf{display:flex;align-items:center;gap:.7cqw;margin-bottom:.4cqw;padding:.35cqw .8cqw .35cqw .5cqw;border-radius:.7cqw;background:linear-gradient(90deg,#1c1a14,#0b0a08);border:.12cqw solid #8a6a2a88;text-align:left}
+#rk .rxHf .no{width:1.8cqw;text-align:center;font:400 1.3cqw 'Lilita One',Arial;color:#cfc4a8}#rk .rxHf .hh{width:3.4cqw;height:3.4cqw}
+#rk .rxHf .nm{flex:1;min-width:0;font:400 1.45cqw 'Lilita One',Arial;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}#rk .rxHf .nm small{display:block;font:700 .9cqw Arial;color:#cdb98a}
+#rk .rxHf .wr{flex:none;width:5.5cqw;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;gap:0 .3cqw}#rk .rxHf .wr b{font:400 1.6cqw 'Lilita One',Arial}#rk .rxHf .wr small{font:700 .8cqw Arial;color:#cdb98a}
+#rk .rxHf .wr i{display:block;width:100%;height:.45cqw;margin-top:.2cqw;border-radius:1cqw;background:linear-gradient(90deg,var(--c) var(--w),#3a3428 0)}
+#rk .rxTm{position:absolute;left:1.4cqw;top:11.8cqw;bottom:14.8cqw;width:16cqw;display:flex;flex-direction:column;border-radius:1cqw;background:linear-gradient(#141018ee,#08070aee);border:.22cqw solid #c9963a;box-shadow:0 .6cqw 1.4cqw #000a;overflow:hidden}
+#rk .tmH{display:flex;align-items:center;gap:.5cqw;padding:.45cqw .6cqw;background:linear-gradient(#2a2010,#120d06);border-bottom:.15cqw solid #c9963a}
+#rk .tmH b{font:400 1.45cqw 'Lilita One',Arial;color:#ffe9b0}#rk .tmH small{flex:1;font:700 .85cqw Arial;color:#9fe09a}
+#rk .tmIn{position:relative;font-size:1.45cqw;line-height:1;padding:.2cqw .4cqw;background:#1c2233;border:.15cqw solid #c9963a;border-radius:.5cqw;cursor:pointer}
+#rk .tmIn i,#rk .tmA i,#rk .psBl{position:absolute;top:-.5cqw;right:-.5cqw;min-width:1.3cqw;height:1.3cqw;padding:0 .25cqw;border-radius:1cqw;background:#e0302a;color:#fff;font:700 .8cqw/1.3cqw Arial;font-style:normal;text-align:center;box-shadow:0 0 .4cqw #000;box-sizing:border-box}
+#rk .tmL{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:.45cqw}
+#rk .tmR,#rk .psO{display:flex;align-items:center;gap:.45cqw;margin-bottom:.3cqw;padding:.3cqw .35cqw;border-radius:.6cqw;background:#ffffff0a;text-align:left}
+#rk .tmD{flex:none;width:.85cqw;height:.85cqw;border-radius:50%;background:#5a5a5a;font-style:normal}#rk .tmD.on{background:#3fd16b;box-shadow:0 0 .5cqw #3fd16b}#rk .tmD.main{background:#ffb703;box-shadow:0 0 .5cqw #ffb703}#rk .tmD.minta{width:auto;height:auto;background:none;font-size:1.2cqw}
+#rk .tmN{flex:1;min-width:0;font:400 1.2cqw 'Lilita One',Arial;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+#rk .tmN small{display:block;font:700 .8cqw Arial;color:#8a8a8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rk .tmN small.on{color:#7dff8a}#rk .tmN small.main{color:#ffd27a}
+#rk .tmA{flex:none;position:relative;width:2.3cqw;height:2.3cqw;padding:0;border-radius:.5cqw;border:.12cqw solid #8a6a2a;background:linear-gradient(#24304a,#111827);font-size:1.1cqw;color:#fff;cursor:pointer}#rk .tmA.x{background:linear-gradient(#4a1a1a,#2a0a0a);border-color:#a04040}
+#rk .tmF{display:flex;gap:.3cqw;padding:.4cqw;border-top:.12cqw solid #c9963a66}
+#rk .tmF input,#rk .psTulis input{flex:1;min-width:0;font:700 1cqw Arial;padding:.4cqw .5cqw;background:#0b0f1a;color:#fff;border:.12cqw solid #8a6a2a;border-radius:.5cqw;outline:none}
+#rk .tmB{font:400 1.15cqw 'Lilita One',Arial;color:#3a1c00;background:linear-gradient(#ffe48a,#e8a21a);border:0;border-radius:.5cqw;padding:.35cqw .8cqw;cursor:pointer;white-space:nowrap}
+#rk .tmId{padding:0 .4cqw .4cqw;text-align:center;font:700 .85cqw Arial;color:#cdb98a;cursor:pointer}#rk .tmId b{color:#fff}
+#rk .tmKos,#rk .psKos{padding:1.4cqw .6cqw;text-align:center;font:700 1cqw Arial;color:#cdb98a;line-height:1.45}#rk .tmKos .tmB{margin-top:.6cqw}#rk .psKos{font-size:1.15cqw}
+#rkPop{display:none}#rkPop.on{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#000b}
+#rk .psBox{position:relative;width:34cqw;max-height:46cqw;display:flex;flex-direction:column;border-radius:1.2cqw;background:linear-gradient(#17121c,#08070a);border:.25cqw solid #c9963a;box-shadow:0 0 0 .15cqw #0009,0 1cqw 3cqw #000;overflow:hidden;text-align:left}
+#rk .psBox.chat{height:42cqw}#rk .psBox.prof{overflow-y:auto}
+#rk .psX{position:absolute;right:.7cqw;top:.7cqw;z-index:2;font:400 1.15cqw 'Lilita One',Arial;color:#ffd0d0;background:#3a0a0acc;border:.15cqw solid #ff6a5a;border-radius:.5cqw;padding:.2cqw .6cqw;cursor:pointer}
+#rk .psCh{display:flex;align-items:center;gap:.6cqw;padding:.7cqw 1cqw;background:linear-gradient(#2a2010,#120d06);border-bottom:.15cqw solid #c9963a}
+#rk .psCh b{font:400 1.6cqw 'Lilita One',Arial;color:#ffe9b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rk .psCh small{flex:1;font:700 .95cqw Arial;color:#aaa}#rk .psCh .psX{position:static}
+#rk .psIsi{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:.8cqw;display:flex;flex-direction:column;gap:.45cqw}
+#rk .psM{max-width:75%;align-self:flex-start;padding:.45cqw .8cqw;border-radius:.9cqw .9cqw .9cqw .2cqw;background:#1f2a44;color:#fff;font:700 1.1cqw Arial;line-height:1.35;word-break:break-word}
+#rk .psM.aku{align-self:flex-end;border-radius:.9cqw .9cqw .2cqw .9cqw;background:linear-gradient(#8a5410,#5a3008)}#rk .psM small{display:block;margin-top:.1cqw;font:700 .72cqw Arial;color:#ffffff88;text-align:right}
+#rk .psTulis{display:flex;gap:.5cqw;padding:.6cqw .8cqw;border-top:.15cqw solid #c9963a66}#rk .psTulis input{font-size:1.15cqw;padding:.55cqw .8cqw}
+#rk .psO{position:relative;padding:.5cqw .7cqw;margin-bottom:0;cursor:pointer}#rk .psO.baru{background:#3a2a0a99;outline:.12cqw solid #c9963a88}#rk .psO .tmN{font-size:1.35cqw}#rk .psO .tmN small{font-size:.9cqw;color:#cfc4a8}
+#rk .psO em{flex:none;font:700 .8cqw Arial;font-style:normal;color:#999}#rk .psO .psBl{position:static}
+#rk .psProf{display:flex;align-items:center;gap:1cqw;padding:1.2cqw 1.2cqw .6cqw}
+#rk .psAv{flex:none;width:5cqw;height:5cqw;border-radius:50%;display:grid;place-items:center;font:400 2.6cqw 'Lilita One',Arial;color:#3a1c00;background:linear-gradient(#ffe48a,#e8a21a);border:.2cqw solid #fff1b0;box-shadow:0 0 1cqw #ffb70366}
+#rk .psProf b{display:block;font:400 2cqw 'Lilita One',Arial;color:#fff;line-height:1.1}#rk .psProf small{font:700 1cqw Arial;color:#cdb98a}#rk .psProf .on{color:#7dff8a}#rk .psProf .main{color:#ffd27a}#rk .psProf .off{color:#999}
+#rk .psRank{display:flex;align-items:center;gap:.8cqw;margin:.2cqw 1.2cqw .5cqw;padding:.4cqw .8cqw;border-radius:.8cqw;border:.15cqw solid color-mix(in srgb,var(--tk) 60%,#000);background:linear-gradient(90deg,color-mix(in srgb,var(--tk) 35%,#000),#0a0a0c)}
+#rk .psRank .em{height:4.4cqw;width:4.4cqw;object-fit:contain}#rk .psRank .rxEmo{font-size:2.6cqw}#rk .psRank b{display:block;font:400 1.8cqw 'Lilita One',Arial;color:color-mix(in srgb,var(--tk) 70%,#fff)}#rk .psRank small{font:700 1cqw Arial;color:#e8e0cc}
+#rk .psBox .rxSt{width:auto;margin:0 1.2cqw}#rk .psBox .rxSub{margin:.7cqw 1.2cqw .35cqw}#rk .psHf{padding:0 1.2cqw}#rk .psAksi{padding:.6cqw 1.2cqw 1.1cqw;text-align:center}#rk .psAksi .tmB{font-size:1.4cqw;padding:.5cqw 1.8cqw}
+
+#rk .rxGo span:has(small){font-size:2.15cqw;gap:.6cqw;letter-spacing:.06cqw}#rk .rxGo span small{font-size:1.3cqw;color:#ffe9b0;letter-spacing:0}
+#rk .rxMb{display:flex;align-items:center;gap:.7cqw;font:400 1.75cqw 'Lilita One',Arial;color:#e8f0ff;letter-spacing:.06cqw;background:linear-gradient(#24407a,#0e1a3a);border:.22cqw solid #d9a640;border-radius:.9cqw;padding:.55cqw 2.2cqw;cursor:pointer;box-shadow:0 .4cqw 1cqw #000b;text-shadow:0 .15cqw 0 #000}
+#rk .rxMb small{font-size:1.05cqw;color:#a9c4ff}#rk .rxMb:active{transform:translateY(.2cqw)}
 #rk .rxBatal{font:400 1.35cqw 'Lilita One',Arial;color:#ffd0d0;background:#3a0a0acc;border:.18cqw solid #ff6a5a;border-radius:.7cqw;padding:.3cqw 1.6cqw;cursor:pointer}
 #rk .rxKanan{position:absolute;right:1.4cqw;top:4.8cqw;bottom:1.4cqw;width:29cqw;display:flex;flex-direction:column;border-radius:1.2cqw;background:linear-gradient(#141018ee,#08070aee);border:.25cqw solid #c9963a;box-shadow:0 0 0 .15cqw #0009,0 .8cqw 2cqw #000c;overflow:hidden}
 #rk .rxTab{display:flex}#rk .rxTab button{flex:1;font:400 1.3cqw 'Lilita One',Arial;color:#cfc4a8;background:linear-gradient(#1c2233,#0b0f1a);border:0;border-bottom:.2cqw solid #c9963a;padding:.7cqw .3cqw;cursor:pointer}
