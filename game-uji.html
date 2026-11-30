@@ -563,11 +563,11 @@ window.pkUiGagal=function(img,teks,kelas){var e=document.createElement('span');e
 <div style="display:flex;gap:1.5cqw"><button class="btn" id="akBack">Kembali</button><button class="btn g" id="akSimpan">💾 Simpan</button></div>
 <div id="akPop"><div class="akPopIsi"><div class="akPopT">🔄 Yakin ingin ganti akun?</div><div class="akPopB"><button class="btn g" id="akYa">Iya</button><button class="btn" id="akTidak">Tidak</button></div></div></div></div>
 <div id="kar" class="scr"><div class="kl"><h2>Scan Kartu</h2>
-<div class="kcam"><video id="kVid" muted playsinline></video><div class="kfr"><i></i><i></i><i></i><i></i><b></b></div><div class="kph" id="kPh">📷<br>Tekan <b>Buka Kamera</b> lalu arahkan ke QR di kartu</div></div>
+<div class="kcam"><video id="kVid" muted playsinline></video><div class="kfr"><i></i><i></i><i></i><i></i><b></b></div><div class="kph" id="kPh"><div class="kpIdle"><div class="kpBox"><i></i><i></i><i></i><i></i><u></u><span class="kpKartu"><em>QR</em></span></div><b>Arahkan ke QR di kartu</b><small>Tekan <b>Buka Kamera</b>, atau ketik kode di bawah</small></div><div class="kpTolak"><div class="kpIk">🔒</div><b>Izin kamera ditolak</b><small>Ketuk ikon <b>gembok / ⓘ</b> di samping alamat situs → <b>Kamera</b> → <b>Izinkan</b>, lalu tekan Coba lagi.<br>Di aplikasi: Pengaturan HP → Aplikasi → Kalensari Game → Izin → Kamera.</small><button class="btn g" id="kCoba">🔄 Coba lagi</button></div></div></div>
 <div class="krow"><button class="btn g" id="kCam">📷 Buka Kamera</button></div>
 <div class="krow"><input id="kKode" placeholder="KLS-XXX-XXXXXX" autocomplete="off" autocapitalize="characters"><button class="btn g" id="kKlaim">Klaim</button></div>
 <div id="kSt" class="kst"></div><div id="kAkun" class="kak"></div></div>
-<div class="krw"><h2>Riwayat Scan</h2><div id="kRw" class="krwList"></div><button class="btn" id="kBack2">Kembali</button></div>
+<div class="krw"><h2>Riwayat Scan</h2><div id="kRwSum" class="krwSum"></div><div id="kRw" class="krwList"></div><button class="btn" id="kBack2">Kembali</button></div>
 <div class="kr"><div class="krHead"><button class="btn kBackK" id="kBack">← Kembali</button><h2>Koleksi Kartu</h2></div><div id="kSum" class="ksum"></div><div id="kGrid" class="kgrid"></div><div id="kDet" class="kDet"></div></div>
 <div id="kPop" class="kpop"></div></div>
 <div id="pk" class="scr"><div id="pkJoy"><div id="pkKnob"></div></div>
@@ -1749,9 +1749,10 @@ async function kTerima(kode){   // klaim sungguhan: kartu terikat ke akun
   KOL.hero=r.hero||KOL.hero;KOL.skin=r.skin||KOL.skin;KOL.kartu=r.kartu||KOL.kartu;$('#kKode').value='';
   if(r.jenis=='skin'&&SKINS[r.item]&&!r.sudah){skinPick[SKINS[r.item].h]=r.item;try{localStorage.setItem('kgSkin',JSON.stringify(skinPick))}catch(e){}}
   kSt(r.sudah?'Kartu ini sudah milik Anda':'✔ Kartu berhasil diklaim','ok');karRender();kRwCatat(r,'diklaim');
-  const pp=$('#kPop');pp.style.borderColor=r.kelas=='legenda'?'#ffb703':r.kelas=='langka'?'#b06cff':'#3fd14b';
-  pp.innerHTML=`<small>${r.sudah?'KARTU SUDAH MILIK ANDA':'✔ KARTU BERHASIL DIKLAIM'}</small>${itemImg(r.jenis,r.item)}<b>${itemNama(r.jenis,r.item).toUpperCase()} ${r.sudah?'':'terbuka!'}</b><p>${r.jenis=='skin'?'Skin baru untuk hero '+itemNama('hero',SKINS[r.item]?SKINS[r.item].h:''):'Hero baru siap dipakai bertanding'}<br>Kode ${r.kode} terikat ke akun Anda</p><button class="btn g" id="kOk">Oke</button>`;
-  pp.classList.add('on');$('#kOk').onclick=()=>pp.classList.remove('on')}
+  const pp=$('#kPop'),rar=kelangkaan(r.item,r.jenis);pp.style.borderColor=KRW_W[rar];
+  pp.innerHTML=`<small>${r.sudah?'KARTU SUDAH MILIK ANDA':'✔ KARTU BERHASIL DIKLAIM'}</small><div class="kBuka r-${rar}"><div class="kBukaI"><div class="kbB">KS</div><div class="kbD">${itemImg(r.jenis,r.item)}</div></div><i class="kbSinar"></i></div><em class="kRar" style="--c:${KRW_W[rar]}">${KLK_NAMA[rar]}</em><b>${itemNama(r.jenis,r.item).toUpperCase()} ${r.sudah?'':'terbuka!'}</b><p>${r.jenis=='skin'?'Skin baru untuk hero '+itemNama('hero',SKINS[r.item]?SKINS[r.item].h:''):'Hero baru siap dipakai bertanding'}<br>Kode ${kSamar(r.kode)} terikat ke akun Anda</p><div class="kBtns"><button class="btn" id="kKol">🃏 Lihat di Koleksi</button><button class="btn g" id="kOk">Oke</button></div>`;
+  pp.classList.add('on');$('#kOk').onclick=()=>pp.classList.remove('on');$('#kKol').onclick=()=>{pp.classList.remove('on');kCamOff();bukaKartu('koleksi')};
+  if(!r.sudah&&(rar=='epik'||rar=='legendaris'))setTimeout(()=>msfx('langka'),900)}
  catch(e){if(e.sesi){KOL.login=false;karRender();kSt('Sesi akun habis, silakan masuk lagi','err');kMasuk(kode)}else kSt('⚠️ '+e.message,'err')}
  finally{$('#kKlaim').disabled=false}}
 // kamera: BarcodeDetector (Chrome Android) atau jsQR sebagai cadangan
@@ -1759,7 +1760,8 @@ let KCAM=null,kcT=0;
 function kLoadJsQR(){return new Promise(r=>{if(window.jsQR)return r();const sc2=document.createElement('script');sc2.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';sc2.onload=r;sc2.onerror=r;document.head.appendChild(sc2)})}
 async function kCamOn(){if(KCAM){kCamOff();return}
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){kSt('Kamera tidak tersedia di perangkat ini. Ketik kodenya di bawah.','err');return}
- try{KCAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})}catch(e){kSt('Izin kamera ditolak. Ketik kode kartu di bawah.','err');return}
+ try{KCAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})}catch(e){$('.kcam').classList.add('tolak');kSt('Kamera tidak diizinkan — ketik kode kartu di kolom kode.','err');return}
+ $('.kcam').classList.remove('tolak');
  const v=$('#kVid');v.srcObject=KCAM;try{await v.play()}catch(e){}$('.kcam').classList.add('on');$('#kCam').textContent='✖ Tutup Kamera';kSt('Arahkan kamera ke QR di kartu…');
  let det=null;if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['qr_code']})}catch(e){}}if(!det)await kLoadJsQR();
  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
@@ -1777,16 +1779,29 @@ const KRW_KUNCI='kgScanRiw';
 function kRwAmbil(){try{return JSON.parse(localStorage.getItem(KRW_KUNCI)||'[]')||[]}catch(e){return []}}
 function kRwCatat(r,status){if(!r||!r.kode)return;const L=kRwAmbil().filter(x=>x.kode!==r.kode);L.unshift({kode:r.kode,jenis:r.jenis,item:r.item,kelas:r.kelas||'biasa',st:status,t:Date.now()});
  try{localStorage.setItem(KRW_KUNCI,JSON.stringify(L.slice(0,50)))}catch(e){}kRwRender();mnTitik()}
+const KRW_W={biasa:'#c9d1e0',langka:'#3a8dff',epik:'#b06cff',legendaris:'#ffc83d'};let KRW_TAB='semua';
+const kSamar=k=>{const m=String(k||'').match(/^(KLS-[A-Z0-9]{3}-)([A-Z0-9]+)$/);return m?m[1]+'••••'+m[2].slice(-2):k};
+const kMuka=(j,it)=>{const h=j=='skin'?(SKINS[it]&&SKINS[it].h):it;return adaHero(h)?`<img draggable="false" src="${heroHead(h,j=='skin'?it:'')}" onerror="this.onerror=null;this.src='${heroImg(h,'')}'">`:''};
 function kRwRender(){const el=$('#kRw');if(!el)return;const srv=(KOL.kartu||[]).map(x=>({kode:x.kode,jenis:x.jenis,item:x.item,kelas:x.kelas,st:'diklaim',t:new Date(x.diklaim).getTime()||0})),ada=new Set(srv.map(x=>x.kode));
  const L=srv.concat(kRwAmbil().filter(x=>!ada.has(x.kode)&&x.st!=='diklaim')).sort((a,b)=>b.t-a.t);
+ const sum=$('#kRwSum');if(sum){const nH=L.filter(x=>x.jenis!=='skin').length,nS=L.length-nH,tb=(k,t)=>`<button class="${KRW_TAB==k?'on':''}" data-kt="${k}">${t}</button>`;
+  sum.innerHTML=L.length?`<div class="krwRk"><b>${L.length}</b> kartu · <b>${nH}</b> hero · <b>${nS}</b> skin</div><div class="krwTab">${tb('semua','Semua')}${tb('hero','Hero')}${tb('skin','Skin')}</div>`:''}
+ const L2=L.filter(x=>KRW_TAB=='semua'||(KRW_TAB=='skin')==(x.jenis==='skin'));
  if(!L.length){el.innerHTML=`<div class="krwKosong">📷 Belum ada kartu yang di-scan.<br>Arahkan kamera ke QR di kartu hero / skin.</div>`;return}
- el.innerHTML=L.map(x=>{const w=x.kelas=='legenda'?'#ffb703':x.kelas=='langka'?'#b06cff':'#3fd14b',st=x.st=='diklaim'?'<em class="ok">✔ Diterima</em>':x.st=='punya'?'<em class="pu">🎁 Sudah punya · bagikan ke teman</em>':'<em class="na">❎ Tidak diterima · kode masih aktif</em>',
+ if(!L2.length){el.innerHTML=`<div class="krwKosong">Belum ada kartu ${KRW_TAB} yang di-scan.</div>`;return}
+ el.innerHTML=L2.map(x=>{const rar=kelangkaan(x.item,x.jenis),w=KRW_W[rar]||'#c9d1e0',st=x.st=='diklaim'?'<em class="ok">✔ Diterima</em>':x.st=='punya'?'<em class="pu">🎁 Sudah punya · bagikan ke teman</em>':'<em class="na">❎ Tidak diterima · kode masih aktif</em>',
   bt=x.st=='nanti'||x.st=='tidak'?`<div class="krwB"><button class="btn" data-krw="salin" data-k="${esc(x.kode)}">📋 Salin</button><button class="btn g" data-krw="terima" data-k="${esc(x.kode)}">Terima</button></div>`:x.st=='punya'?`<button class="btn" data-krw="salin" data-k="${esc(x.kode)}">📋 Salin</button>`:'';
-  return `<div class="krwI" style="--kw:${w}"><div class="krwF">${itemImg(x.jenis,x.item)}</div><div class="krwT"><b>${esc(itemNama(x.jenis,x.item))}</b><small>${x.jenis=='skin'?'Skin':'Hero'} · ${(x.kelas||'biasa').toUpperCase()} · ${esc(x.kode)}${x.t?' · '+rkLalu(x.t):''}</small>${st}</div>${bt}</div>`}).join('')}
-$('#kRw').addEventListener('click',async e=>{const b=e.target.closest('[data-krw]');if(!b)return;const k=b.dataset.k;
+  return `<div class="krwI r${rar}" style="--kw:${w}"><div class="krwF">${kMuka(x.jenis,x.item)}</div><div class="krwT"><b>${esc(itemNama(x.jenis,x.item))}<em class="kRar" style="--c:${w}">${KLK_NAMA[rar]||'Biasa'}</em></b><small>${x.jenis=='skin'?'Skin':'Hero'} · <span class="kKs" data-full="${esc(x.kode)}" title="Ketuk untuk melihat kode">${esc(kSamar(x.kode))}</span>${x.t?' · '+rkLalu(x.t):''}</small>${st}</div>${bt}</div>`}).join('')}
+$('#kRw').addEventListener('click',async e=>{const ks=e.target.closest('.kKs');if(ks){ks.textContent=ks.textContent==ks.dataset.full?kSamar(ks.dataset.full):ks.dataset.full;return}const b=e.target.closest('[data-krw]');if(!b)return;const k=b.dataset.k;
  if(b.dataset.krw=='terima')kKlaim(k);else{try{await navigator.clipboard.writeText(k);b.textContent='✔ Tersalin'}catch(x){b.textContent=k}}});
+$('#kRwSum').addEventListener('click',e=>{const b=e.target.closest('[data-kt]');if(b){KRW_TAB=b.dataset.kt;kRwRender()}});
 $('#kBack2').onclick=()=>{kCamOff();$('#kPop').classList.remove('on');sc('menu')};
-$('#bKar').onclick=()=>bukaKartu('scan');$('#kCam').onclick=kCamOn;$('#kKlaim').onclick=()=>kKlaim($('#kKode').value);
+$('#bKar').onclick=()=>bukaKartu('scan');$('#kCam').onclick=kCamOn;$('#kCoba').onclick=e=>{e.stopPropagation();$('.kcam').classList.remove('tolak');kCamOn()};$('#kKlaim').onclick=()=>kKlaim($('#kKode').value);
+const kKodeOk=v=>/^KLS-[A-Z0-9]{3}-[A-Z0-9]{6}$/.test(v)||/[?&]kartu=/.test(v);
+function kKodeFormat(){const i=$('#kKode');let v=i.value;if(!/[/?&=]/.test(v)){let a=v.toUpperCase().replace(/[^A-Z0-9]/g,'');if(a&&!'KLS'.startsWith(a.slice(0,3))&&!a.startsWith('KLS'))a='KLS'+a;a=a.slice(0,12);
+ v=a.slice(0,3)+(a.length>3?'-'+a.slice(3,6):'')+(a.length>6?'-'+a.slice(6):'');if(i.value!==v){i.value=v;try{i.setSelectionRange(v.length,v.length)}catch(e){}}}
+ const ok=kKodeOk(i.value.trim());$('#kKlaim').classList.toggle('mati',!ok);i.classList.toggle('lengkap',ok)}
+$('#kKode').addEventListener('input',kKodeFormat);setTimeout(kKodeFormat,0);
 $('#kKode').onkeydown=e=>{if(e.key=='Enter')kKlaim($('#kKode').value);e.stopPropagation()};$('#kKode').onkeyup=e=>e.stopPropagation();
 $('#kSum').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(!t)return;kTab=t.dataset.tab;kolRender()});
 $('#kGrid').addEventListener('click',e=>{const c=e.target.closest('.kc');if(c)kDetail(c.dataset.j,c.dataset.id)});
@@ -4274,6 +4289,36 @@ html.kgapp #menu #bApk{display:none}
 #kar.kmScan .krw{flex:none;width:30cqw;gap:.6cqw}
 #kar.kmScan .krw h2{font-size:1.9cqw}
 #kar.kmScan .krwList{gap:.45cqw}
+
+/* ===== SCAN KARTU: tampilan baru ===== */
+.kph{background:radial-gradient(ellipse at 50% 45%,#1d2a52 0,#0b0a10 70%)}
+.kph .kpIdle,.kph .kpTolak{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7cqw;text-align:center}.kph .kpTolak{display:none;padding:0 3cqw}
+.kcam.tolak .kpIdle{display:none}.kcam.tolak .kpTolak{display:flex}
+.kpBox{position:relative;width:13cqw;height:13cqw;display:grid;place-items:center}
+.kpBox i{position:absolute;width:3cqw;height:3cqw;border:.4cqw solid #ffc83d;filter:drop-shadow(0 0 .5cqw #ffb703)}.kpBox i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:.8cqw 0 0 0}.kpBox i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 .8cqw 0 0}.kpBox i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 .8cqw}.kpBox i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 .8cqw 0}
+.kpBox u{position:absolute;left:.8cqw;right:.8cqw;height:.22cqw;background:linear-gradient(90deg,#ffc83d00,#ffe48a,#ffc83d00);box-shadow:0 0 1cqw #ffc83d;animation:kscan 1.8s ease-in-out infinite alternate;z-index:2}
+.kpKartu{width:6.4cqw;height:8.6cqw;border-radius:.7cqw;background:linear-gradient(135deg,#5a1a12,#1b0b08);border:.2cqw solid #ffc83d;box-shadow:0 .5cqw 1.5cqw #000c;display:grid;place-items:center;animation:kpPutar 4s ease-in-out infinite;transform-style:preserve-3d}
+.kpKartu em{font:900 1.5cqw 'Courier New',monospace;font-style:normal;color:#1b0b08;background:repeating-linear-gradient(90deg,#fff 0 .25cqw,#e8e8e8 .25cqw .5cqw);padding:.6cqw .5cqw;border-radius:.2cqw}
+@keyframes kpPutar{0%,100%{transform:perspective(40cqw) rotateY(-22deg) rotateX(8deg)}50%{transform:perspective(40cqw) rotateY(22deg) rotateX(-6deg)}}
+.kph b{font:400 2cqw 'Lilita One',Arial;color:#fff;letter-spacing:.05cqw}.kph small{font:700 1.15cqw Arial;color:#9aa3b8;line-height:1.5}.kph small b{font:inherit;color:#ffd166}
+.kpTolak .kpIk{font-size:3.4cqw}.kpTolak>b{color:#ff9a8a}.kpTolak .btn{font-size:1.4cqw;padding:.5cqw 2.4cqw;margin-top:.4cqw}
+#kKode.lengkap{border-color:#3fd14b;box-shadow:0 0 1cqw #3fd14b55}#kKlaim.mati{filter:grayscale(1) brightness(.6);pointer-events:none}
+.kBuka{position:relative;width:13cqw;height:17cqw;margin:.8cqw auto .4cqw;perspective:60cqw}
+.kBukaI{position:absolute;inset:0;transform-style:preserve-3d;animation:kbBalik 1.1s cubic-bezier(.3,1.4,.5,1) .15s both}
+.kbB,.kbD{position:absolute;inset:0;border-radius:1cqw;border:.3cqw solid var(--c);overflow:hidden}.kbB{animation:kbHilang .01s linear .7s both}.kbD{opacity:0;animation:kbMuncul .01s linear .7s both}@keyframes kbHilang{to{opacity:0}}@keyframes kbMuncul{to{opacity:1}}
+.kbB{display:grid;place-items:center;font:400 4cqw 'Lilita One',Arial;color:#ffc83d;background:repeating-linear-gradient(45deg,#3a0f0a 0 1cqw,#4a1510 1cqw 2cqw);text-shadow:0 .3cqw 0 #000}
+.kbD{transform:rotateY(180deg);display:grid;place-items:end center;box-shadow:inset 0 0 2cqw #0008}.kbD img{height:100%!important;margin:0!important;object-fit:cover}
+.kbSinar{position:absolute;inset:-18% -30%;z-index:-1;border-radius:50%;background:radial-gradient(circle,var(--c) 0,#0000 65%);opacity:0;filter:blur(.6cqw);animation:kbSinar 1.6s ease-out .8s both}
+.kBuka.r-legendaris .kbSinar{background:radial-gradient(circle,#ffe48a 0,#ffc83d88 35%,#0000 65%);animation:kbSinar 1.6s ease-out .8s both,kbPutar 6s linear .8s infinite}
+@keyframes kbBalik{0%{transform:translateY(60%) rotateY(0) scale(.6);opacity:0}45%{transform:translateY(0) rotateY(0) scale(1);opacity:1}100%{transform:rotateY(180deg)}}
+@keyframes kbSinar{to{opacity:.6}}.kBuka{background:none!important;box-shadow:none!important}.kBuka:after{display:none!important}@keyframes kbPutar{to{rotate:360deg}}
+.kRar{display:inline-block;margin:.2cqw auto .3cqw;padding:.05cqw .9cqw;border-radius:1cqw;font:400 1.1cqw 'Lilita One',Arial;font-style:normal;letter-spacing:.08cqw;color:#0b0a10;background:var(--c);box-shadow:0 0 .8cqw color-mix(in srgb,var(--c) 60%,#0000)}
+#kar .krwT b .kRar{margin:0 0 0 .6cqw;font-size:.85cqw;vertical-align:middle;padding:0 .6cqw}
+#kar .krwI{border-color:var(--kw);background:linear-gradient(90deg,color-mix(in srgb,var(--kw) 24%,#0b1020),#0b1020 70%)}
+#kar .krwI.rlegendaris{box-shadow:0 0 1cqw #ffc83d55}#kar .krwF{border:.15cqw solid var(--kw);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--kw) 35%,#000),#05060a)}#kar .krwF img{width:100%!important;height:100%!important;object-fit:cover}
+#kar .kKs{cursor:pointer;text-decoration:underline dotted #9fb3dd88}
+#kar .krwSum{display:flex;align-items:center;gap:.8cqw;flex-wrap:wrap}#kar .krwRk{flex:1;font:700 1.05cqw Arial;color:#9fb3dd;white-space:nowrap}#kar .krwRk b{color:#ffd166}
+#kar .krwTab{display:flex;gap:.3cqw}#kar .krwTab button{font:700 1cqw Arial;color:#cfd6e6;background:#141a2e;border:.12cqw solid #2c3f73;border-radius:1cqw;padding:.2cqw .9cqw;cursor:pointer}#kar .krwTab button.on{background:#ffc83d;color:#2a1600;border-color:#ffc83d}
 #kar.kmScan .krwI{gap:.7cqw;padding:.35cqw .6cqw .35cqw .35cqw;border-radius:.8cqw;border-width:.14cqw}
 #kar.kmScan .krwF{width:3.6cqw;height:3.6cqw;border-radius:.6cqw}
 #kar.kmScan .krwT b{font-size:1.2cqw}#kar.kmScan .krwT small{font-size:.85cqw}#kar.kmScan .krwT em{font-size:.95cqw}
