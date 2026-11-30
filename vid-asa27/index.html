@@ -142,7 +142,7 @@ textarea.tx{width:100%;min-height:84px;resize:vertical;border-radius:12px;border
 #hasilV{width:100%;max-height:42vh;border-radius:10px;background:#000;margin-top:4px}
 #toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;background:#000e;border:1px solid #fff2;color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
-#gudang{position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none}
+#gudang{position:fixed;left:0;bottom:0;width:96px;height:54px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1}#gudang video,#gudang audio{width:96px;height:54px}
 @media (min-width:900px){
  #ed{display:none}
  #ed.on{display:grid;grid-template-columns:1fr 420px;grid-template-rows:auto 1fr auto auto auto}
@@ -282,9 +282,11 @@ async function buatPeaks(m){try{const ab=await m.blob.arrayBuffer(),oc=new Offli
 async function muatMedia(id){if(MED[id])return MED[id];const rec=await DB.get('media',id);if(!rec)return null;const info=await DB.get('info',id).catch(()=>null);return daftarkan(rec,info)}
 
 /* ---------------- ELEMEN PEMUTAR ---------------- */
-function elOf(id,mid,audio){let el=ELS[id];if(el)return el;const m=MED[mid];if(!m)return null;
+function elOf(id,mid,audio){const _baru=!ELS[id];let el=ELS[id];if(el)return el;const m=MED[mid];if(!m)return null;
  el=document.createElement(m.jenis==='video'&&!audio?'video':'audio');el.preload='auto';el.playsInline=true;el.setAttribute('playsinline','');el.src=m.url;
- el.addEventListener('seeked',()=>perlu=true);el.addEventListener('loadeddata',()=>perlu=true);$('#gudang').appendChild(el);ELS[id]=el;if(AC)sambung(el);return el}
+ ['seeked','loadeddata','canplay','playing'].forEach(ev=>el.addEventListener(ev,()=>perlu=true));$('#gudang').appendChild(el);ELS[id]=el;try{el.load()}catch(e){}
+ if(m.jenis==='video'&&!audio){el.addEventListener('error',()=>toast('⚠️ Video "'+m.nama+'" tidak bisa diputar di HP ini (format/kodek tidak didukung)',5000),{once:true});setTimeout(()=>{if(ELS[id]===el&&el.readyState<2&&!m._peringat){m._peringat=1;toast('⏳ Video masih dimuat… kalau tetap hitam, coba ekspor ulang video itu ke MP4 biasa (bukan HDR/HEVC)',6000)}},9000)}
+ if(el.requestVideoFrameCallback){const f=()=>{perlu=true;if(ELS[id]===el)el.requestVideoFrameCallback(f)};el.requestVideoFrameCallback(f)}if(AC)sambung(el);return el}
 function lepasEl(id){const el=ELS[id];if(!el)return;try{el.pause();if(el._g)el._g.disconnect();el.removeAttribute('src');el.load();el.remove()}catch(e){}delete ELS[id]}
 function semuaJeda(){Object.values(ELS).forEach(e=>{try{e.pause()}catch(x){}})}
 
@@ -299,8 +301,9 @@ function tata(){let t=0;const K=P.klip;K.forEach((c,i)=>{const d=durK(c);let td=
 let KECIL=null;function blurLatar(s,sw,sh){const W=cv.width,H=cv.height;if(!KECIL){KECIL=document.createElement('canvas');KECIL.width=18;KECIL.height=32}
  KECIL.width=W>H?32:18;KECIL.height=W>H?18:32;const k=KECIL.getContext('2d'),sc=Math.max(KECIL.width/sw,KECIL.height/sh);k.drawImage(s,(KECIL.width-sw*sc)/2,(KECIL.height-sh*sc)/2,sw*sc,sh*sc);
  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(KECIL,0,0,W,H);x.fillStyle='rgba(0,0,0,.28)';x.fillRect(0,0,W,H)}
-function sumber(c){const m=MED[c.m];if(!m)return null;if(m.jenis==='gambar')return m.img&&m.img.complete&&m.img.naturalWidth?m.img:null;const el=ELS[c.id];return el&&el.readyState>=2?el:null}
-function gambarKlip(c,t,alpha,o){const s=sumber(c),m=MED[c.m];if(!s)return;const W=cv.width,H=cv.height,sw=m.w||s.videoWidth||s.naturalWidth||W,sh=m.h||s.videoHeight||s.naturalHeight||H;
+function sumber(c,t){const m=MED[c.m];if(!m)return null;if(m.jenis==='gambar')return m.img&&m.img.complete&&m.img.naturalWidth?m.img:null;const el=ELS[c.id];if(el&&el.readyState>=2&&el.videoWidth)return el;
+ if(!EKS&&m.thumbs&&m.thumbs.length){const lt=c.in+((t==null?T:t)-c._s)*c.spd;let b=m.thumbs[0];for(const q of m.thumbs)if(Math.abs(q.t-lt)<Math.abs(b.t-lt))b=q;if(!b._im){b._im=new Image();b._im.onload=()=>perlu=true;b._im.src=b.u}if(b._im.complete&&b._im.naturalWidth)return b._im}return null}
+function gambarKlip(c,t,alpha,o){const s=sumber(c,t),m=MED[c.m];if(!s)return;const W=cv.width,H=cv.height,sw=m.w||s.videoWidth||s.naturalWidth||W,sh=m.h||s.videoHeight||s.naturalHeight||H;
  x.save();x.globalAlpha=alpha;if(o){x.translate(W/2+(o.dx||0),H/2+(o.dy||0));x.scale(o.sc||1,o.sc||1);x.translate(-W/2,-H/2)}
  if(c.filter&&FILTER[c.filter])x.filter=FILTER[c.filter][1];
  let kb=1;if(m.jenis==='gambar'&&c.gerak){const p=clamp((t-c._s)/(c._e-c._s),0,1);kb=c.gerak==='masuk'?1+.18*p:1.18-.18*p}
@@ -333,7 +336,7 @@ function gambarLapis(l,t){const W=cv.width,H=cv.height,lt=t-l.t0,ad=.38;let a=1,
  if(l.j==='teks'){[bw,bh]=gambarTeks(l,n)}else{const m=MED[l.m];if(m&&m.img&&m.img.complete&&m.img.naturalWidth){bw=(l.s||.4)*W;bh=bw*m.img.naturalHeight/m.img.naturalWidth;x.drawImage(m.img,-bw/2,-bh/2,bw,bh)}}
  x.restore();l._bb={cx:l.x*W,cy:l.y*H,w:bw,h:bh}}
 function gambar(t){const W=cv.width,H=cv.height;const akt=P.klip.filter(c=>t>=c._s&&t<c._e).slice(-2);
- for(const c of akt)if(!sumber(c))return false;     // tunggu bingkai siap → pertahankan gambar sebelumnya (tanpa kedip hitam)
+ for(const c of akt)if(!sumber(c,t))return false;     // tunggu bingkai siap → pertahankan gambar sebelumnya (tanpa kedip hitam)
  x.save();x.globalAlpha=1;x.filter='none';x.fillStyle='#000';x.fillRect(0,0,W,H);
  if(akt.length===2){const [a,b]=akt;transisi(a,b,clamp((t-b._s)/(b._td||1e-4),0,1),t)}else if(akt.length===1)gambarKlip(akt[0],t,1);
  x.restore();KOSONG=false;
@@ -347,23 +350,24 @@ function gainKlip(c,t){let g=(c.bisu?0:(c.vol==null?1:c.vol));const i=P.klip.ind
  if(c._td&&t<c._s+c._td)g*=fade(c,clamp((t-c._s)/c._td,0,1),false);
  if(nx&&nx._td&&t>=nx._s)g*=fade(nx,clamp((t-nx._s)/nx._td,0,1),true);return g}
 function gainAudio(a,t){let g=a.vol==null?1:a.vol;const lt=t-a.t0;if(a.fi>0&&lt<a.fi)g*=lt/a.fi;if(a.fo>0&&a.dur-lt<a.fo)g*=(a.dur-lt)/a.fo;return Math.max(0,g)}
-function sinkron(){const t=T;
+const tTampil=()=>DUR>0&&T>=DUR-1e-3&&!MAIN?Math.max(0,DUR-.04):T;
+function sinkron(){const t=tTampil();
  for(const c of P.klip){const m=MED[c.m];if(!m||m.jenis!=='video')continue;const dekat=t>=c._s-2&&t<c._e+.5;if(!dekat){if(ELS[c.id]&&!ELS[c.id].paused)ELS[c.id].pause();continue}
   const el=elOf(c.id,c.m);if(!el)continue;const on=t>=c._s&&t<c._e,lt=c.in+(t-c._s)*c.spd;
   if(on){setGain(el,gainKlip(c,t));if(el.playbackRate!==c.spd)el.playbackRate=c.spd;
    if(MAIN){if(el.paused){if(Math.abs(el.currentTime-lt)>.08)el.currentTime=lt;el.play().catch(()=>{})}else if(Math.abs(el.currentTime-lt)>.3)el.currentTime=lt}
-   else{if(!el.paused)el.pause();if(Math.abs(el.currentTime-lt)>.03&&!el.seeking)el.currentTime=lt}}
+   else{if(!el.paused)el.pause();if(!el.seeking&&(Math.abs(el.currentTime-lt)>.03||(el.readyState<2&&performance.now()-(el._dorong||0)>1500))){el._dorong=performance.now();el.currentTime=Math.max(0,lt+(el.readyState<2?.001:0))}}}
   else{if(!el.paused)el.pause();if(t<c._s&&Math.abs(el.currentTime-c.in)>.05&&!el.seeking)el.currentTime=c.in}}
  for(const a of P.audio){const m=MED[a.m];if(!m)continue;const on=t>=a.t0&&t<a.t0+a.dur;const el=ELS[a.id]||(on||(t>a.t0-2&&t<a.t0)?elOf(a.id,a.m,true):null);if(!el)continue;
   const lt=a.in+(t-a.t0);if(on&&MAIN){setGain(el,gainAudio(a,t));if(el.paused){el.currentTime=lt;el.play().catch(()=>{})}else if(Math.abs(el.currentTime-lt)>.3)el.currentTime=lt}
   else{if(!el.paused)el.pause();if(!MAIN&&on&&Math.abs(el.currentTime-lt)>.2&&!el.seeking)el.currentTime=lt}}}
 let gcT=0;function bersihEl(){const ids=new Set();P.klip.forEach(c=>{if(T>=c._s-4&&T<c._e+3)ids.add(c.id)});P.audio.forEach(a=>{if(T>=a.t0-4&&T<a.t0+a.dur+3)ids.add(a.id)});Object.keys(ELS).forEach(k=>{if(!ids.has(k))lepasEl(k)})}
-function main(){if(!P||DUR<=0)return;ac();if(T>=DUR-.04)T=0;MAIN=true;mT0=T;mP0=performance.now();$('#bMain').textContent='⏸'}
+function main(){if(!P||DUR<=0)return;ac();if(T>=DUR-.04)T=0;MAIN=true;mT0=T;mP0=performance.now();$('#bMain').textContent='⏸';try{sinkron()}catch(e){}}
 function berhenti(){MAIN=false;semuaJeda();$('#bMain').textContent='▶';perlu=true;simpanNanti()}
 function lompat(t){T=clamp(t,0,DUR);if(MAIN){mT0=T;mP0=performance.now()}perlu=true;gulirKeT()}
 function loop(now){requestAnimationFrame(loop);if(!P||!$('#ed').classList.contains('on'))return;
  if(MAIN){T=mT0+(now-mP0)/1000;if(T>=DUR){T=DUR;if(EKS)eksAkhir();berhenti()}}
- sinkron();if(MAIN||perlu){if(gambar(T)){perlu=false;if(!EKS&&now-thT>3000&&P.klip.some(c=>T>=c._s&&T<c._e)){thT=now;ambilThumb()}}else if(!MAIN)perlu=true;tampilWaktu();if(MAIN&&!GESER)gulirKeT()}
+ sinkron();if(MAIN||perlu){if(gambar(tTampil())){perlu=false;if(!EKS&&now-thT>3000&&P.klip.some(c=>T>=c._s&&T<c._e)){thT=now;ambilThumb()}}else if(!MAIN)perlu=true;tampilWaktu();if(MAIN&&!GESER)gulirKeT()}
  if(now-gcT>2500){gcT=now;bersihEl()}
  if(EKS)eksProgres()}
 requestAnimationFrame(loop);
