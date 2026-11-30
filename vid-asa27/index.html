@@ -204,7 +204,7 @@ textarea.tx{width:100%;min-height:84px;resize:vertical;border-radius:12px;border
   <span id="eSimpan"></span>
   <button class="ib" id="eUndo" title="Urungkan (Ctrl+Z)">↶</button>
   <button class="ib" id="eRedo" title="Ulangi (Ctrl+Y)">↷</button>
-  <button class="ib" id="eRot" title="Putar layar (miring / tegak)">⟳</button>
+  <button class="ib" id="btnOrient" title="Kunci orientasi layar"></button>
   <button class="bEks" id="eEks">Ekspor</button>
  </div>
  <div id="pv"><canvas id="cv" width="540" height="960"></canvas><div id="pvKos"><div><i>🎞️</i>Ketuk <b>🎬 Media</b> di bawah<br>untuk menambah video atau foto</div></div></div>
@@ -683,12 +683,40 @@ async function bukaProyek(id,baru){const p=await DB.get('proyek',id);if(!p){toas
 async function tutupProyek(){if(!P)return;berhenti();await simpanSekarang();Object.keys(ELS).forEach(lepasEl);P=null;SEL=null;$('#ed').classList.remove('on');$('#home').classList.add('on');beranda()}
 $('#eBack').onclick=()=>history.back();
 $('#eNama').onclick=()=>{const n=prompt('Nama proyek',P.nama);if(n&&n.trim()){P.nama=n.trim().slice(0,60);$('#eNama').textContent=P.nama;komit()}};
-// tombol putar layar: kunci ke miring / tegak (butuh layar penuh di browser; di aplikasi terpasang langsung)
-async function putarLayar(){const miring=innerWidth>innerHeight,tujuan=miring?'portrait':'landscape';
- try{if(!screen.orientation||!screen.orientation.lock)throw 0;if(!matchMedia('(display-mode: standalone)').matches&&!document.fullscreenElement)await document.documentElement.requestFullscreen().catch(()=>{});
-  await screen.orientation.lock(tujuan);try{localStorage.setItem('vaOrient',tujuan)}catch(e){}}
- catch(e){toast(miring?'Putar HP ke posisi tegak':'Putar HP ke samping (nyalakan Rotasi Otomatis) untuk mode miring',3200)}}
-$('#eRot').onclick=putarLayar;
+// tombol orientasi: Rotasi otomatis → Terkunci landscape → Terkunci potret (disimpan per perangkat)
+(function(){
+  const btn = document.getElementById('btnOrient');
+  const MODES = ['auto','landscape','portrait'];
+  const LOCK = '<path d="M17 15v-1.5a2 2 0 0 1 4 0V15" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="16" y="15" width="6" height="5" rx="1" fill="currentColor"/>';
+  const ICON = {
+    auto: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg>',
+    landscape: '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="2" y="6" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>'+LOCK+'</svg>',
+    portrait: '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="2" width="9" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>'+LOCK+'</svg>'
+  };
+  const LABEL = {auto:'Rotasi otomatis', landscape:'Terkunci landscape', portrait:'Terkunci potret'};
+  let idx = 0;
+  try { idx = Math.max(0, MODES.indexOf(localStorage.getItem('vidOrient') || 'auto')); } catch(e){}
+  function draw(){ btn.innerHTML = ICON[MODES[idx]]; btn.title = LABEL[MODES[idx]]; }
+  async function apply(){
+    const mode = MODES[idx], so = screen.orientation;
+    if (!so || !so.lock) return false;
+    try {
+      if (mode === 'auto') { so.unlock(); return true; }
+      const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+      if (!standalone && !document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+      await so.lock(mode); return true;
+    } catch(e) { return false; }
+  }
+  btn.addEventListener('click', async () => {
+    idx = (idx + 1) % MODES.length;
+    try { localStorage.setItem('vidOrient', MODES[idx]); } catch(e){}
+    draw(); toast(LABEL[MODES[idx]]);
+    const ok = await apply();
+    if (!ok && MODES[idx] !== 'auto') toast('HP/browser ini tidak mengizinkan kunci layar. Coba dari aplikasi (APK) yang sudah terpasang.', 3500);
+  });
+  draw();
+  if (MODES[idx] !== 'auto') document.addEventListener('pointerdown', apply, {once:true});
+})();
 addEventListener('orientationchange',()=>setTimeout(()=>{if(P){pasKanvas();gambarTL();perlu=true}},250));
 $('#eUndo').onclick=urung;$('#eRedo').onclick=ulang;$('#eEks').onclick=bukaEkspor;
 $('#bMain').onclick=()=>MAIN?berhenti():main();$('#bAwal').onclick=()=>{berhenti();lompat(0)};$('#bAkhir').onclick=()=>{berhenti();lompat(DUR)};
