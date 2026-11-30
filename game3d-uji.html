@@ -337,7 +337,7 @@ body.setBuka #kual{display:flex}body.setBuka #top{z-index:40}
 body.setBuka #bSet{background:#ffb703;border-color:#fff3b0}
 #wnSkorB,#chatB,#micB,#spkB{top:8px}
 #wnSkorB{right:50px}#chatB{right:90px}#micB{right:130px}#spkB{right:170px}
-#bKam,#bKamKunci{position:fixed;top:8px;z-index:8;height:34px;border-radius:9px;border:1px solid #ffffff33;background:#0b1020cc !important;color:#fff !important;font:700 12px Arial !important;padding:0 9px !important;cursor:pointer}#bKam{right:210px}#bKamKunci{right:auto;left:auto;width:34px;padding:0 !important;font-size:16px !important}
+#bKam,#bKamKunci{position:fixed;top:8px;z-index:8;height:34px;border-radius:9px;border:1px solid #ffffff33;background:#0b1020cc !important;color:#fff !important;font:700 12px Arial !important;padding:0 9px !important;cursor:pointer}#bKam{right:210px}#bKamKunci{right:auto;left:auto;width:34px;padding:0 !important;font-size:16px !important}#bKamKunci.on{background:linear-gradient(#ffe066,#e0a21a) !important;border-color:#fff1a8;box-shadow:0 0 10px #ffc83d99,inset 0 1px 0 #fff8}   /* kamera terkunci = tombol emas */
 body:not(.adaWN) #bKam{right:50px}
 #wnMini{top:48px}
 #tbans{gap:3px}#tbans .tban:nth-last-child(n+4){display:none}
@@ -11892,7 +11892,9 @@ const KILL = { mulai: -1, pertama: false, beruntun: new Map(), multi: new Map(),
   if (document.readyState === 'complete') setTimeout(go, 800); else addEventListener('load', () => setTimeout(go, 800), { once: true });
 })();
 // suara penyiar dari file (suara/kill/*.mp3) — dimuat & di-decode sekali setelah sentuhan pertama; judul tanpa file → text-to-speech seperti dulu
-const KILL_FILE = { 'FIRST BLOOD': 'first-blood', 'DOUBLE KILL': 'double-kill', 'TRIPLE KILL': 'triple-kill', MANIAC: 'maniac', SAVAGE: 'savage', 'KILLING SPREE': 'killing-spree', DOMINATING: 'dominating', 'MEGA KILL': 'mega-kill', UNSTOPPABLE: 'unstoppable', 'MONSTER KILL': 'monster-kill', GODLIKE: 'godlike', LEGENDARY: 'legendary', SHUTDOWN: 'shutdown' };
+const KILL_FILE = { 'FIRST BLOOD': 'first-blood', 'DOUBLE KILL': 'double-kill', 'TRIPLE KILL': 'triple-kill', MANIAC: 'maniac', SAVAGE: 'savage', 'KILLING SPREE': 'killing-spree', DOMINATING: 'dominating', 'MEGA KILL': 'mega-kill', UNSTOPPABLE: 'unstoppable', 'MONSTER KILL': 'monster-kill', GODLIKE: 'godlike', LEGENDARY: 'legendary', SHUTDOWN: 'shutdown',
+  // kill biasa (tanpa judul): file dari Studio Suara; selama file belum diisi → dibacakan text-to-speech
+  'You have slain an enemy': 'kamu-membunuh', 'An enemy has been slain': 'musuh-tumbang', 'An ally has been slain': 'kawan-tumbang', 'You have been slain': 'kamu-tumbang' };
 const KILL_BUF = new Map();
 function volK(j) { let v = 2; try { const x = localStorage.getItem('kgVol' + j); if (x !== null) v = +x; } catch (e) { } return [0, .45, .8, 1][v] ?? .8; }   // volume dari Pengaturan menu (Efek / Penyiar / Obrolan) — sama dengan game.html
 const SUARA_V = {}; fetch('suara/versi.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j) Object.assign(SUARA_V, j); }).catch(() => { });
@@ -11955,7 +11957,7 @@ function killBerikut() {
     `<div class="kaB">${k.oleh != null ? `<span class="kaF"><img src="${killFoto(k.oleh)}" alt=""><b>${nmO}</b></span><span class="kaX">⚔️</span>` : ''}<span class="kaF kaM"><img src="${killFoto(k.id)}" alt=""><b>${nmK}</b></span></div>` +
     (k.judul ? '' : `<div class="kaS">${k.oleh != null ? 'mengalahkan' : 'gugur'}</div>`);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));   // tanpa 'void offsetWidth' (memaksa hitung tata letak seluruh halaman)
-  killSuara(k.kuat); if (k.judul) setTimeout(() => killPenyiar(k.judul), 120);
+  killSuara(k.kuat); setTimeout(() => killPenyiar(k.judul || (k.oleh === TIM.me ? 'You have slain an enemy' : k.id === TIM.me ? 'You have been slain' : k.kawan ? 'An enemy has been slain' : 'An ally has been slain')), 120);   // kill biasa juga ada suara penyiar
   if (k.kuat && k.saya) goyang = Math.max(goyang, .12);
   clearTimeout(KILL.tm); KILL.tm = setTimeout(() => { el.classList.remove('on'); setTimeout(killBerikut, 260); }, k.kuat ? 2300 : 1600);
 }
