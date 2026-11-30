@@ -142,7 +142,7 @@ textarea.tx{width:100%;min-height:84px;resize:vertical;border-radius:12px;border
 #hasilV{width:100%;max-height:42vh;border-radius:10px;background:#000;margin-top:4px}
 #toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;background:#000e;border:1px solid #fff2;color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
-#imp{position:fixed;left:12px;right:12px;top:calc(56px + env(safe-area-inset-top));z-index:70;max-width:520px;margin:0 auto;background:#111520f5;border:1px solid var(--gr);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px #000c;font-size:13px;line-height:1.45;display:none}#imp.on{display:block}#imp b{display:block;margin-bottom:4px}#imp div{padding:3px 0;word-break:break-word}#imp .ok{color:#8dffb0}#imp .er{color:#ff9aa6}#imp .pr{color:#ffd27a}#imp .bBesar{margin-top:10px;padding:9px}
+#imp{position:fixed;left:12px;right:12px;top:calc(56px + env(safe-area-inset-top));z-index:70;max-width:520px;margin:0 auto;background:#111520f5;border:1px solid var(--gr);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px #000c;font-size:13px;line-height:1.45;display:none}#imp.on{display:block}#imp>b{display:block;margin-bottom:4px}#imp div{padding:3px 0;word-break:break-word}#imp .ok{color:#8dffb0}#imp .er{color:#ff9aa6}#imp .pr{color:#ffd27a}#imp .bBesar{margin-top:10px;padding:9px}
 #gudang{position:fixed;left:0;bottom:0;width:96px;height:54px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1}#gudang video,#gudang audio{width:96px;height:54px}
 @media (min-width:900px) and (min-height:601px){
  #ed{display:none}
@@ -294,11 +294,14 @@ async function bacaMeta(blob,jenis){const url=urlBlob(blob);let el=null;
    el.src=url;try{el.load()}catch(e){}});
   const dur=await durasiBenar(el);return {dur,w:el.videoWidth||0,h:el.videoHeight||0}}
  finally{if(el){el.removeAttribute('src');try{el.load()}catch(e){}el.remove()}URL.revokeObjectURL(url)}}
+async function kodekVideo(b){try{const ambil=async(a,z)=>new Uint8Array(await b.slice(a,z).arrayBuffer());const bag=[await ambil(0,Math.min(b.size,3e6))];if(b.size>3e6)bag.push(await ambil(Math.max(0,b.size-4e6),b.size));
+ const K=[['dvh1','Dolby Vision (HDR)'],['dvhe','Dolby Vision (HDR)'],['hvc1','HEVC / H.265'],['hev1','HEVC / H.265'],['av01','AV1'],['vp09','VP9'],['avc1','H.264'],['avc3','H.264']];
+ for(const u of bag){let t='';for(let i=0;i<u.length;i++)t+=String.fromCharCode(u[i]);for(const [k,n] of K)if(t.includes('stsd')&&t.indexOf(k)>0){return n+(n.includes('HEVC')&&/smdm|mdcv|clli/.test(t)?' HDR':'')}}}catch(e){}return ''}
 function jenisFile(f){const t=f.type||'',n=(f.name||'').toLowerCase();
  if(t.startsWith('video')||/\.(mp4|mov|webm|mkv|3gp|m4v|avi)$/.test(n))return'video';if(t.startsWith('image')||/\.(jpe?g|png|webp|gif|bmp|heic)$/.test(n))return'gambar';
  if(t.startsWith('audio')||/\.(mp3|m4a|aac|wav|ogg|opus|flac|amr)$/.test(n))return'audio';return''}
 function daftarkan(rec,info){if(MED[rec.id])return MED[rec.id];
- const m={id:rec.id,jenis:rec.jenis,nama:rec.nama,dur:rec.dur,w:rec.w,h:rec.h,url:urlBlob(rec.blob),thumbs:(info&&info.thumbs)||[],peaks:(info&&info.peaks)||null,blob:rec.blob};
+ const m={id:rec.id,jenis:rec.jenis,nama:rec.nama,kodek:rec.kodek||'',dur:rec.dur,w:rec.w,h:rec.h,url:urlBlob(rec.blob),thumbs:(info&&info.thumbs)||[],peaks:(info&&info.peaks)||null,blob:rec.blob};
  if(m.jenis==='gambar'){m.img=new Image();m.img.onload=()=>{perlu=true;if(!m.w){m.w=m.img.naturalWidth;m.h=m.img.naturalHeight}};m.img.src=m.url}
  MED[m.id]=m;if(m.jenis==='video'&&!m.thumbs.length)antre(()=>buatThumb(m));if(!m.peaks&&(m.jenis==='audio'||m.jenis==='video')&&rec.blob.size<45e6)antre(()=>buatPeaks(m));return m}
 let ANT=Promise.resolve();function antre(f){ANT=ANT.then(f).catch(()=>{})}
@@ -317,7 +320,7 @@ async function muatMedia(id){if(MED[id])return MED[id];const rec=await DB.get('m
 function elOf(id,mid,audio){const _baru=!ELS[id];let el=ELS[id];if(el)return el;const m=MED[mid];if(!m)return null;
  el=document.createElement(m.jenis==='video'&&!audio?'video':'audio');el.preload='auto';el.playsInline=true;el.setAttribute('playsinline','');el.src=m.url;
  ['seeked','loadeddata','canplay','playing'].forEach(ev=>el.addEventListener(ev,()=>perlu=true));$('#gudang').appendChild(el);ELS[id]=el;try{el.load()}catch(e){}
- if(m.jenis==='video'&&!audio){el.addEventListener('error',()=>toast('⚠️ Video "'+m.nama+'" tidak bisa diputar di HP ini (format/kodek tidak didukung)',5000),{once:true});setTimeout(()=>{if(ELS[id]===el&&el.readyState<2&&!m._peringat){m._peringat=1;toast('⏳ Video masih dimuat… kalau tetap hitam, coba ekspor ulang video itu ke MP4 biasa (bukan HDR/HEVC)',6000)}},9000)}
+ if(m.jenis==='video'&&!audio){el.addEventListener('error',()=>toast('⚠️ Video "'+m.nama+'" tidak bisa diputar di HP ini (format/kodek tidak didukung)',5000),{once:true});setTimeout(()=>{if(ELS[id]===el&&el.readyState<2&&!m._peringat){m._peringat=1;m._gagal=1;gambarTL();toast('⚠️ Gambar video "'+m.nama+'" tidak bisa ditampilkan HP ini'+(m.kodek?' (kodek '+m.kodek+')':'')+'. Matikan HEVC/HDR di kamera, atau kirim video lewat WhatsApp lalu impor ulang.',8000)}},9000)}
  if(el.requestVideoFrameCallback){const f=()=>{perlu=true;if(ELS[id]===el)el.requestVideoFrameCallback(f)};el.requestVideoFrameCallback(f)}if(AC)sambung(el);return el}
 function lepasEl(id){const el=ELS[id];if(!el)return;try{el.pause();if(el._g)el._g.disconnect();el.removeAttribute('src');el.load();el.remove()}catch(e){}delete ELS[id]}
 function semuaJeda(){Object.values(ELS).forEach(e=>{try{e.pause()}catch(x){}})}
@@ -442,7 +445,7 @@ function gambarTL(){if(!P)return;const pad=tl.clientWidth/2,ext=Math.max(DUR,...
   if(m.jenis==='gambar'&&m.url){const tw=Math.round(MAINH*clamp((m.w/m.h)||1,.5,1.8));th=`<div class="th" style="background:url('${m.url}') left/${tw}px 100% repeat-x"></div>`}
   else if(m.thumbs&&m.thumbs.length){const tw=Math.round(MAINH*clamp((m.w/m.h)||16/9,.5,1.8)),n=Math.min(150,Math.ceil(w/tw));th='<div class="th">';
    for(let k=0;k<n;k++){const lt=c.in+((k+.5)*tw/PPS)*c.spd;let b=m.thumbs[0];for(const q of m.thumbs)if(Math.abs(q.t-lt)<Math.abs(b.t-lt))b=q;th+=`<img src="${b.u}" style="width:${tw}px">`}th+='</div>'}
-  const lb=[c.spd!==1?'⏩'+c.spd+'×':'',c.bisu||c.vol===0?'🔇':'',c.filter?'🎨':'',m.jenis==='video'?fmt(durK(c)):'🖼️ '+fmt(durK(c))].filter(Boolean).join(' ');
+  const lb=[m._gagal?'⚠️ tidak bisa diputar':'',c.spd!==1?'⏩'+c.spd+'×':'',c.bisu||c.vol===0?'🔇':'',c.filter?'🎨':'',m.jenis==='video'?fmt(durK(c)):'🖼️ '+fmt(durK(c))].filter(Boolean).join(' ');
   h+=`<div class="it k ${s?'sel':''}" data-j="klip" data-id="${c.id}" style="left:${X(c._s)}px;width:${w}px;top:${yM}px;height:${MAINH}px;z-index:${s?3:1+i%2}">${th}<span class="lb">${lb}</span>${hd(s)}</div>`;
   if(i>0)h+=`<button class="trn ${c.trans&&c.trans.j!=='none'?'on':''}" data-tr="${c.id}" style="left:${X(c._s+(c._td||0)/2)}px;top:${yM+MAINH/2-11}px" title="Transisi">${c.trans&&c.trans.j!=='none'?'✦':'⧓'}</button>`});
  if(!P.klip.length)h+=`<div class="lnL" style="top:${yM+20}px;left:${pad+6}px">🎬 video & foto</div>`;
@@ -528,7 +531,7 @@ let TUJUAN='utama';
 function pilihFile(accept,tujuan){TUJUAN=tujuan;const f=$('#fIn');f.accept=accept;f.multiple=tujuan!=='gambar';f.value='';f.click()}
 $('#fIn').addEventListener('change',e=>{const L=[...e.target.files];e.target.value='';if(L.length)impor(L,TUJUAN);else toast('Tidak ada file yang dipilih')});
 function impPanel(baris,selesai){let e=$('#imp');if(!e){e=document.createElement('div');e.id='imp';document.body.appendChild(e)}
- e.innerHTML=`<b>${selesai?'Impor selesai':'⏳ Mengimpor…'}</b>${baris.map(r=>`<div class="${r.k||''}">${r.t}</div>`).join('')}${selesai?'<button class="bBesar abu" id="impX">Tutup</button>':''}`;e.classList.add('on');
+ e.innerHTML=`<b>${selesai?'Impor selesai':'⏳ Mengimpor…'}</b>${baris.map(r=>`<div class="${r.k||''}">${r.t}</div>`).join('')}${selesai&&baris.some(r=>r.solusi)?'<div class="pr" style="margin-top:6px"><b>Cara mengatasi:</b><br>① Di aplikasi Kamera → Pengaturan, matikan <b>HEVC / Efisiensi tinggi</b> dan <b>HDR10+</b>, lalu rekam ulang.<br>② Untuk video yang sudah ada: buka di Galeri → Edit → Simpan sebagai salinan, atau kirim ke diri sendiri lewat WhatsApp lalu impor video dari WhatsApp (otomatis jadi H.264).</div>':''}${selesai?'<button class="bBesar abu" id="impX">Tutup</button>':''}`;e.classList.add('on');
  if(selesai){const x=$('#impX');x.onclick=()=>e.classList.remove('on');if(baris.every(r=>r.k==='ok'))setTimeout(()=>e.classList.remove('on'),1800)}}
 async function impor(files,tujuan){berhenti();let n=0,sisip=null,adaBaru=false;const baris=files.map(f=>({t:'• '+esc(f.name||'file')+' — menunggu',k:''}));impPanel(baris);
  if(tujuan==='utama'){const i=P.klip.findIndex(c=>T<c._s+durK(c)/2);sisip=i<0?P.klip.length:i}
@@ -539,10 +542,11 @@ async function impor(files,tujuan){berhenti();let n=0,sisip=null,adaBaru=false;c
   try{let meta=null,err=null;
    for(const j of (jenis?[jenis]:tujuan==='musik'?['audio','video']:['video','gambar','audio'])){try{meta=await bacaMeta(f,j);jenis=j;break}catch(e){err=e}}
    if(!meta)throw err||new Error('format tidak dikenal');
+   const kodek=(jenis==='video'||/\.(mp4|mov|m4v|3gp)$/i.test(f.name||''))?await kodekVideo(f):'';
    if(jenis==='video'&&!meta.w)jenis='audio';
    if(tujuan==='utama'&&jenis==='audio'&&!files.some(x=>jenisFile(x)==='audio'))throw new Error('video tidak punya gambar (hanya suara) — mungkin kodek videonya tidak didukung HP ini');
    if((jenis==='video'||jenis==='audio')&&!(meta.dur>0))throw new Error('durasi tidak terbaca');
-   const rec={id:uid(),jenis,nama:f.name||jenis,blob:f,dur:meta.dur,w:meta.w,h:meta.h,ukuran:f.size,waktu:Date.now()};
+   const rec={id:uid(),jenis,nama:f.name||jenis,blob:f,dur:meta.dur,w:meta.w,h:meta.h,ukuran:f.size,waktu:Date.now(),kodek};
    set(`• ${nm} — menyimpan ke HP…`);let simpanGagal=false;try{await DB.put('media',rec)}catch(e){simpanGagal=true}
    const m=daftarkan(rec);adaBaru=true;
    if(tujuan==='utama'){if(jenis==='audio')P.audio.push({id:uid(),m:m.id,t0:T,in:0,dur:m.dur,vol:1,fi:0,fo:0});
@@ -550,8 +554,8 @@ async function impor(files,tujuan){berhenti();let n=0,sisip=null,adaBaru=false;c
    else if(tujuan==='gambar'){tata();const l={id:uid(),j:'gambar',m:m.id,t0:T,dur:Math.max(1,Math.min(4,(DUR||4)-T||4)),x:.5,y:.4,s:.45,anim:'pop',animK:'pudar'};P.lapis.push(l);SEL={j:'lapis',id:l.id}}
    else if(tujuan==='musik'){tata();const t0=P.klip.length?T:0;let dur=m.dur;if(DUR>t0+.5)dur=Math.min(dur,DUR-t0);P.audio.push({id:uid(),m:m.id,t0,in:0,dur,vol:jenis==='video'?1:.8,fi:0,fo:Math.min(2,dur/4)})}
    tata();gambarTL();
-   set(simpanGagal?`⚠️ ${nm} — ditambahkan, tapi <b>tidak bisa disimpan permanen</b> (memori HP penuh?). Akan hilang kalau aplikasi ditutup.`:`✅ ${nm} — ${jenis==='gambar'?'foto':jenis} ${meta.w?meta.w+'×'+meta.h:''} ${meta.dur?fmt(meta.dur):''}`,simpanGagal?'pr':'ok')}
-  catch(e){set(`❌ ${nm} — ${esc(e&&e.message||'gagal dibuka')}`,'er')}}
+   set(simpanGagal?`⚠️ ${nm} — ditambahkan, tapi <b>tidak bisa disimpan permanen</b> (memori HP penuh?). Akan hilang kalau aplikasi ditutup.`:`✅ ${nm} — ${jenis==='gambar'?'foto':jenis} ${meta.w?meta.w+'×'+meta.h:''} ${meta.dur?fmt(meta.dur):''}${kodek?' · '+kodek:''}`,simpanGagal?'pr':'ok')}
+  catch(e){const kd=/\.(mp4|mov|m4v|3gp)$/i.test(f.name||'')?await kodekVideo(f):'';set(`❌ ${nm} — ${esc(e&&e.message||'gagal dibuka')}${kd?` <b>(kodek: ${kd})</b>`:''}${/HEVC|Dolby|AV1/.test(kd)?'<br><small>HP/Chrome ini tidak bisa memutar kodek itu. Lihat cara mengatasi di bawah.</small>':''}`,'er');r.solusi=1}}
  if(adaBaru){if(P.klip.length===1&&tujuan==='utama'&&!P.diatur){const m=MED[P.klip[0].m];if(m&&m.w&&m.h){const r=m.w>m.h*1.2?'16:9':m.h>m.w*1.2?'9:16':'1:1';if(r!==P.rasio){P.rasio=r;setKanvas(...ukuranRasio(r,PV_PENDEK))}}}
   tata();if(tujuan==='utama'){T=clamp(tAwal,0,DUR)}ubah();toolbar();gulirKeT()}
  impPanel(baris,true)}
