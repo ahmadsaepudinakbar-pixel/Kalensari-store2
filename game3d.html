@@ -11193,7 +11193,10 @@ function wnTabel(menang) {   // statistik akhir: kiri tim sendiri, kanan musuh; 
   const sisi = t => `<div class="sT ${t ? 'p' : 'm'}${menang === t ? ' win' : ''}"><div class="sH">${WN_EMO[t]} Tim ${WN_NAMA_TIM[t]} ${menang === t ? '🏆' : ''}</div><div class="sR sK"><span>Pemain</span><span>K / D / A</span><span>⚔️ Hero</span><span>🛡️ Diterima</span><span>Skor</span></div>${baris(t)}</div>`;
   return `<div class="wnT2">${sisi(kiri)}${sisi(kanan)}</div>`;
 }
-function wnPenPersen(id) { const K = ['hp', 'def', 'atk', 'spd', 'as', 'cd']; let v = 0, m = 0; K.forEach(k => { v += wnP(id, k); m += wnMaks(id, k); }); return m ? Math.round(v / m * 100) : 0; }
+function wnPenPersen(id) {   // % peningkatan semua stat (papan skor): stat sendiri / bot di HP ini dari WN.st, pemain lain & bot server dari kiriman jaringan (WN.cadang)
+  const K = ['hp', 'def', 'atk', 'spd', 'as', 'cd'], c = !WN.st.has(id) && WN.cadang && WN.cadang.get(id); let v = 0, m = 0;
+  K.forEach(k => { const mk = wnMaks(id, k), p = c ? Math.min(mk, +c[WN_ST_K.indexOf(k)] || 0) : wnP(id, k); v += p; m += mk; });
+  return m ? Math.round(v / m * 100) : 0; }
 function wnPapan() {   // papan skor 3 vs 3 (ketuk kotak skor di atas): templat neon — kiri Tim Putih (biru), kanan Tim Merah (merah)
   const tPutih = /putih/i.test(WN_NAMA_TIM[0]) ? 0 : 1, tMerah = 1 - tPutih, saya = TIM.saya ? TIM.saya.tm : 0, kiri = saya, kanan = 1 - saya, merahKiri = kiri === tMerah;   // tim sendiri selalu di kiri; templat ikut warnanya
   const baris = t => TIM.pl.filter(p => p.tm === t).slice(0, 3).map(p => { const sk = WN.sk.get(p.i) || { k: 0, d: 0, a: 0 }, pc = wnPenPersen(p.i), [h] = killHeroDari(p.i);
