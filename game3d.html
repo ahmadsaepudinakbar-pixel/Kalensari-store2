@@ -373,7 +373,7 @@ body.ponsel #joy{width:134px;height:134px;left:18px;bottom:18px;border-width:3px
 #ttl small{color:#c8d0e4;font:700 12px Arial}#ttl #back{color:#ffd166;text-decoration:none}
 #fps{padding:0;color:#9fe39a}
 #kual{position:fixed;top:48px;right:10px;z-index:30;display:none;flex-wrap:wrap;justify-content:flex-end;max-width:min(320px,70vw);padding:6px;gap:5px;box-shadow:0 8px 24px #0009}
-body.setBuka #kual{display:flex}body.setBuka #top{z-index:40}
+body.setBuka #kual{display:flex}#volBox{flex:1 0 100%;display:flex;flex-direction:column;gap:3px;padding:4px 6px;border-radius:8px;background:#ffffff0a;border:1px solid #2c3f73}#volBox .vSl{display:flex;align-items:center;gap:6px;--p:80%}#volBox .vSl span{font:700 11px Arial;color:#cfd6e6;width:72px;white-space:nowrap}#volBox .vSl b{font:900 11px Arial;color:#ffd166;width:34px;text-align:right}#volBox input{flex:1;min-width:80px;-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;background:linear-gradient(90deg,#ffb703 var(--p),#2c3f73 var(--p));outline:none;margin:7px 0}#volBox input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:radial-gradient(#fff3b0,#ffb703);border:2px solid #fff}#volBox input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#ffb703;border:2px solid #fff}body.setBuka #top{z-index:40}
 #bSet{width:34px;height:34px;border-radius:9px;border:1px solid #ffffff33;background:#0b1020cc;font-size:17px;cursor:pointer;color:#fff;padding:0}
 body.setBuka #bSet{background:#ffb703;border-color:#fff3b0}
 #wnSkorB,#chatB,#micB,#spkB{top:8px}
@@ -422,7 +422,7 @@ body:not(.adaWN) #bKam{right:50px}
 <canvas id="c"></canvas>
 <div id="top" class="ui">
  <div id="ttl"><b>KALENSARI 3D</b><br><small><span id="nmhero">Ocong</span> <span id="nmlawan"></span> · <a id="back" href="game.html">☰ Menu</a></small><div id="fps"></div></div>
- <div id="kual"><button data-q="0">Rendah</button><button data-q="1">Sedang</button><button data-q="2">Tinggi</button><button id="cekBtn" title="Cek performa">📊</button><button id="rekBtn" title="Hasil tes performa">📋</button><span id="trgL" style="display:none;color:#ffd166;font:700 12px Arial;align-self:center;padding-left:2px">☀</span><input id="trg" type="range" min="0" max="2" step="0.1" value="1" title="Kecerahan (kualitas Rendah)" style="display:none;width:64px"><button id="bAtur" title="Atur posisi & ukuran joystick dan tombol skill">🎮 Tombol</button><button id="bKam" title="Kamera Bawaan (tetap seperti MLBB) atau Custom (bisa diputar & di-zoom seperti Roblox)">🎥 Bawaan</button><button id="bKamKunci" title="Kunci / buka sudut kamera Custom" style="display:none">🔓</button></div>
+ <div id="kual"><button data-q="0">Rendah</button><button data-q="1">Sedang</button><button data-q="2">Tinggi</button><button id="cekBtn" title="Cek performa">📊</button><button id="rekBtn" title="Hasil tes performa">📋</button><span id="trgL" style="display:none;color:#ffd166;font:700 12px Arial;align-self:center;padding-left:2px">☀</span><input id="trg" type="range" min="0" max="2" step="0.1" value="1" title="Kecerahan (kualitas Rendah)" style="display:none;width:64px"><button id="bGetar" title="Getar layar saat serangan kena: Lembut / Mati / Normal">📳 Lembut</button><div id="volBox"><div class="vSl" data-vol="Efek"><span>🔊 Efek</span><input type="range" min="0" max="100" step="5"><b>80%</b></div><div class="vSl" data-vol="Hero"><span>🦸 Hero</span><input type="range" min="0" max="100" step="5"><b>80%</b></div><div class="vSl" data-vol="Penyiar"><span>🎙️ Penyiar</span><input type="range" min="0" max="100" step="5"><b>80%</b></div><div class="vSl" data-vol="Obrolan"><span>💬 Obrolan</span><input type="range" min="0" max="100" step="5"><b>80%</b></div></div><button id="bAtur" title="Atur posisi & ukuran joystick dan tombol skill">🎮 Tombol</button><button id="bKam" title="Kamera Bawaan (tetap seperti MLBB) atau Custom (bisa diputar & di-zoom seperti Roblox)">🎥 Bawaan</button><button id="bKamKunci" title="Kunci / buka sudut kamera Custom" style="display:none">🔓</button></div>
  <button id="bSet" title="Pengaturan: grafis, tombol, kamera, musik">⚙️</button>
 </div>
 <div id="kgKeluar"><div class="kk"></div></div>
@@ -619,10 +619,11 @@ sun.shadow.camera.near = 1; sun.shadow.camera.far = 60; sun.shadow.bias = -0.000
 scene.add(sun, sun.target);
 
 // ================== TEKSTUR BUATAN (tanpa file) ==================
+const TEX_SEMUA = [];   // semua tekstur buatan kode (efek, cincin, sihir…) → dikirim ke GPU saat loading (panaskan), bukan saat efek pertama muncul
 function tex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); TEX_SEMUA.push(t); return t;
 }
 const T_PAVING = tex(512, 512, (x, w, h) => {      // paving blok
   x.fillStyle = '#5a4a3e'; x.fillRect(0, 0, w, h);
@@ -1216,6 +1217,7 @@ function terapBahan() { gantiBahan(scene, KUAL.lv === 0 ? keLambert : (m => ASLI
 const KUAL = { lv: 1, bloom: false, apiTerang: 1 };
 let composer = null, bloomPass = null;
 function setKual(lv, simpan = true) {   // simpan: true = pilihan pemain · false = diturunkan otomatis (diingat terpisah) · null = hanya menerapkan saat arena dibuat
+  const lama = KUAL.lv, ringan = simpan !== null && lama > 0 && lv > 0;   // Tinggi ⇄ Sedang: bahan & bayangan tetap → shader TIDAK perlu dikompilasi ulang (sebelumnya semua bahan dikompilasi ulang = macet ±1,4 dtk)
   KUAL.lv = lv; if (simpan !== null) try { if (simpan) { localStorage.setItem('uji3dKual', lv); localStorage.removeItem('uji3dKualOto'); } else localStorage.setItem('uji3dKualOto', lv); } catch (e) { }   // diturunkan otomatis → diingat: pertandingan berikutnya langsung mulai di tingkat ini (tidak patah ±1 dtk saat turun di tengah main) · pilih manual = lupakan
   document.querySelectorAll('#kual button[data-q]').forEach(b => b.classList.toggle('on', +b.dataset.q === lv));
   KUAL.skala = 1; terapResolusi();
@@ -1223,15 +1225,39 @@ function setKual(lv, simpan = true) {   // simpan: true = pilihan pemain · fals
   sun.shadow.mapSize.setScalar(lv === 2 ? 2048 : 512); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   LAMPU.forEach((l, i) => l.visible = i < (DI_HP ? [0, 2, 4] : [0, 3, 6])[lv]);   // HP: lampu api lebih sedikit
   KILAT.forEach(k => k.l.visible = lv > 0);   // Rendah: tanpa lampu kilat (2 lampu titik = berat untuk semua bahan)
-  terapBahan(); terapTerang(); if (BARA.p) BARA.p.geometry.setDrawRange(0, lv === 0 ? 50 : BARA.n);
+  if (!ringan) terapBahan(); terapTerang(); if (BARA.p) BARA.p.geometry.setDrawRange(0, lv === 0 ? 50 : BARA.n);
   KUAL.bloom = lv === 2 && ARENA !== 'pink' && ARENA !== 'sawah' && ARENA !== 'nanas';   // arena terang: tanpa efek glow (kalau dipakai, warna jadi putih silau)
-  scene.traverse(o => { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); } });
+  if (!ringan) scene.traverse(o => { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); } });
   resize();
 }
 document.querySelectorAll('#kual button[data-q]').forEach(b => b.onclick = () => setKual(+b.dataset.q));
+// 📳 Getar layar (Pengaturan ⚙️): 0 Mati · 1 Lembut (bawaan, tidak bikin pusing) · 2 Normal (getaran lama)
+let GETAR = 1; try { const x = localStorage.getItem('kgGetar'); if (x !== null) GETAR = +x; } catch (e) { }
+const GETAR_N = ['📳 Mati', '📳 Lembut', '📳 Normal'];
+function goyangKam(cp, dt, k) { if (goyang <= 0) return;
+  if (GETAR === 2) { goyang -= dt; cp.x += rnd(-1, 1) * goyang * k; cp.y += rnd(-1, 1) * goyang * k; return; }
+  goyang = Math.min(goyang, .22) - dt * 1.6; if (GETAR === 0 || goyang <= 0) { if (goyang < 0) goyang = 0; return; }   // Mati: tidak bergetar sama sekali
+  const t = performance.now() / 1000, a = goyang * k * .35;   // Lembut: kecil, singkat & halus (gelombang, bukan acak tiap frame)
+  cp.x += Math.sin(t * 31) * a; cp.y += Math.sin(t * 23 + 1.3) * a * .6; }
+{ const b = $('#bGetar'); if (b) { b.textContent = GETAR_N[GETAR] || GETAR_N[1]; b.onclick = () => { GETAR = (GETAR + 2) % 3; b.textContent = GETAR_N[GETAR]; try { localStorage.setItem('kgGetar', GETAR); } catch (e) { } }; } }
+// 🔊 garis volume di panel ⚙️ (sama dengan Pengaturan menu): kgVolP<jenis> 0–100%
+function volSegar3() { document.querySelectorAll('#volBox .vSl').forEach(r => { const v = Math.round(volK(r.dataset.vol) * 100), i = r.querySelector('input'); i.value = v; r.style.setProperty('--p', v + '%'); r.querySelector('b').textContent = v ? v + '%' : 'Mati'; }); }
+document.querySelectorAll('#volBox .vSl').forEach(r => { const j = r.dataset.vol, inp = r.querySelector('input');
+  inp.oninput = () => { try { localStorage.setItem('kgVolP' + j, +inp.value); } catch (e) { } volSegar3(); if (j === 'Obrolan' && typeof voiceVolume === 'function') try { voiceVolume(); } catch (e) { } }; });
+volSegar3();
 // ⚙️ Pengaturan: grafis, Atur Tombol, kamera, musik dikumpulkan dalam satu panel (layar tidak penuh tombol)
 $('#bSet').onclick = e => { e.stopPropagation(); document.body.classList.toggle('setBuka'); };
 $('#kual').addEventListener('pointerdown', e => e.stopPropagation());
+// 👆 multi-sentuh: HP tidak membuat "click" untuk jari ke-2 (saat jari lain menahan joystick / tombol skill)
+// → tombol biasa (⚙️ Pengaturan, kamera, gembok, chat cepat, papan skor, dll.) diklik manual saat jari ke-2 diangkat di tombol yang sama
+{ const MK = new Map(), BUKAN = '#joy,.sb,input,textarea,select,label';
+  const sasaran = t => { const el = t && t.closest && t.closest('button,[onclick],[data-klik],a[href]'); return el && !el.closest(BUKAN) && !el.disabled ? el : null; };
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || e.isPrimary) return; const el = sasaran(e.target); if (el) MK.set(e.pointerId, { el, x: e.clientX, y: e.clientY, t: performance.now() }); }, true);
+  addEventListener('pointercancel', e => MK.delete(e.pointerId), true);
+  addEventListener('pointerup', e => { const m = MK.get(e.pointerId); if (!m) return; MK.delete(e.pointerId);
+    if (performance.now() - m.t > 800 || Math.hypot(e.clientX - m.x, e.clientY - m.y) > 24) return;
+    const di = sasaran(document.elementFromPoint(e.clientX, e.clientY)); if (di !== m.el || !m.el.isConnected) return;
+    e.preventDefault(); m.el.click(); }, true); }
 addEventListener('pointerdown', e => { if (document.body.classList.contains('setBuka') && !e.target.closest('#kual,#bSet')) document.body.classList.remove('setBuka'); }, true);
 $('#bAtur').addEventListener('click', () => document.body.classList.remove('setBuka'));
 // tombol kamera (Bawaan / Custom) & gembok kamera tetap di luar panel ⚙️, di baris kanan atas
@@ -5448,7 +5474,7 @@ function updKameraRoblox(dt) {
   const cp = Math.cos(KAM.pitch), h = KAM.jarak * cp;
   camPos.set(camLihat.x + Math.sin(KAM.yaw) * h, camLihat.y + KAM.jarak * Math.sin(KAM.pitch), camLihat.z + Math.cos(KAM.yaw) * h);
   if (camPos.y < .6) camPos.y = .6;
-  if (goyang > 0) { goyang -= dt; camPos.x += rnd(-1, 1) * goyang * .4; camPos.y += rnd(-1, 1) * goyang * .4; }
+  goyangKam(camPos, dt, .4);
   camera.position.copy(camPos); camera.lookAt(camLihat);
 }
 {
@@ -5496,7 +5522,7 @@ function updKamera(dt) {
   if (kamCustom()) return updKameraRoblox(dt);
   const tg = kamSasaran().clone().setY(.8); tg.z -= 1.2; const off = LYR_W < LYR_H ? CAM_OFF.clone().multiplyScalar(1.25) : CAM_OFF;
   camLihat.lerp(tg, Math.min(1, dt * 6)); camPos.copy(camLihat).add(off);
-  if (goyang > 0) { goyang -= dt; camPos.x += rnd(-1, 1) * goyang * .6; camPos.y += rnd(-1, 1) * goyang * .6; }
+  goyangKam(camPos, dt, .6);
   camera.position.copy(camPos); camera.lookAt(camLihat);
 }
 
@@ -9827,7 +9853,7 @@ const WN_KEMAH = [[-13, 9, 'spd'], [-14, 22, 'hp'], [-11, 36, 'cd'], [13, 9, 'as
 // monster hutan GLB (Tripo, kerangka Tripo) — animasi SUDAH di dalam GLB: diam, siaga, lari, serang (cakaran), serang2 (hantaman 2 tangan) · gagal dimuat → monster kotak lama
 const WN_MON_GLB = { tikus: 'Tikus', babi: 'Babi Hutan', 'burung-bangkai': 'Burung Bangkai', monyet: 'Monyet', srigala: 'Serigala', gurita: 'Gurita', hiena: 'Hiena', bangbung: 'Bangbung' };
 const WN_MON_KEMAH = ['tikus', 'babi', 'burung-bangkai', 'monyet', 'srigala', 'gurita', 'hiena', 'bangbung', 'monyet', 'tikus'];   // monster tiap kemah (urutan WN_KEMAH) · sisi lawan = cermin, monster sama
-const WN_MON_URL = k => `model-3d/monster-${k}.glb?v=4`, WN_MON_TINGGI = 1.85;
+const WN_MON_URL = k => `model-3d/monster-${k}.glb?v=5`, WN_MON_TINGGI = 1.85;
 // animasi serang baru (Tripo) panjangnya berbeda-beda: kena = saat pukulan kena (bagian dari durasi klip) · loncat = tinggi lompatan saat menyerang (Bangbung: salto)
 const WN_MON_SERANG = { babi: { kena: .39 }, hiena: { kena: .39 }, bangbung: { kena: .67, loncat: 1.3, l0: .18, l1: .78 }, 'burung-bangkai': { kena: .6 }, gurita: { kena: .56 }, monyet: { kena: .63 }, srigala: { kena: .37 }, tikus: { kena: .46 } };   // tinggi monster (m) ≈ hero
 function wnModelMon(mg, mk) {   // monster hutan GLB + mixer (dipakai wnAnimSinga: diam / siaga / lari / serang)
@@ -9898,8 +9924,8 @@ function wnJedaHidup() {   // menit ke-0: 10 dtk, +2 dtk tiap menit sampai menit
 }
 
 // ---------- arena ----------
-const WN_SEMAK = ['semak-1', 'semak-2', 'semak-3', 'semak-4'].map(n => `model-3d/${n}.glb?v=2`), WN_SEMAK_LEBAR = 3.6, WN_SEMAK_TINGGI = 2.1;   // semak: lebar ±3,6 m (lingkaran sembunyi r 1,6), cukup tinggi menutupi hero
-const WN_POHON = ['pohon-1', 'pohon-2', 'pohon-mangga', 'pohon-seri', 'pohon-rambutan'].map(n => `model-3d/${n}.glb?v=${n === 'pohon-mangga' ? 3 : 2}`), WN_POHON_TINGGI = 4.4;   // tinggi pohon (m) pada skala 1
+const WN_SEMAK = ['semak-1', 'semak-2', 'semak-3', 'semak-4'].map(n => `model-3d/${n}.glb?v=3`), WN_SEMAK_LEBAR = 3.6, WN_SEMAK_TINGGI = 2.1;   // semak: lebar ±3,6 m (lingkaran sembunyi r 1,6), cukup tinggi menutupi hero
+const WN_POHON = ['pohon-1', 'pohon-2', 'pohon-mangga', 'pohon-seri', 'pohon-rambutan'].map(n => `model-3d/${n}.glb?v=${n === 'pohon-mangga' ? 4 : 3}`), WN_POHON_TINGGI = 4.4;   // tinggi pohon (m) pada skala 1
 function buatArenaNanas() {
   scene.background = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
     g.addColorStop(0, '#3f8fe0'); g.addColorStop(.6, '#9fd2f6'); g.addColorStop(1, '#e8f6ff'); x.fillStyle = g; x.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
@@ -10046,8 +10072,34 @@ function wnModelHewan(stat) {
   }
   b.traverse(o => { if (o.isMesh) o.castShadow = true; });
   wnGabungAnak(b); if (R.ekor) wnGabungAnak(R.ekor);   // badan+kepala+mata+tanduk jadi 1 · ekor/bulu merak jadi 1 (kaki & lengan tetap terpisah supaya bisa melangkah)
+  try { wnSatuSkin(R); } catch (e) { console.warn('[monster] satu mesh', e); }   // badan + kaki + lengan + ekor → 1 mesh bertulang = 1 draw call per monster (sebelumnya ±6)
   g.userData.kat = 'monster';
   return R;
+}
+// monster kotak (grafis Rendah): seluruh badan dijadikan SATU SkinnedMesh — tiap kaki/lengan/ekor jadi tulang (Bone) di posisi porosnya,
+// R.kaki / R.lengan / R.ekor diganti tulangnya sehingga kode animasi (rotation.x / rotation.y) tetap sama · 1 draw call per monster
+function wnSatuSkin(R) {
+  const b = R.b, gerak = [...(R.kaki || []), ...(R.lengan || []), R.ekor].filter(x => x && x.parent === b);
+  if (!gerak.length) return;
+  b.updateMatrixWorld(true); const inv = b.matrixWorld.clone().invert();
+  const akar = new THREE.Bone(), tulang = [akar], idx = new Map();
+  gerak.forEach(gp => { const t = new THREE.Bone(); t.position.copy(gp.position); t.quaternion.copy(gp.quaternion); t.scale.copy(gp.scale); akar.add(t); idx.set(gp, tulang.length); tulang.push(t); });
+  const geos = [], buang = [];
+  b.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || !o.material || Array.isArray(o.material)) return;
+    let p = o, ti = 0; while (p && p !== b) { if (idx.has(p)) { ti = idx.get(p); break; } p = p.parent; }
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    const n = g.attributes.position.count;
+    if (!g.attributes.color) { const c = o.material.color || new THREE.Color(1, 1, 1), w = new Float32Array(n * 3); for (let i = 0; i < n; i++) { w[i * 3] = c.r; w[i * 3 + 1] = c.g; w[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(w, 3)); }
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') g.deleteAttribute(k);
+    const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { si[i * 4] = ti; sw[i * 4] = 1; }
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+    geos.push(g); buang.push(o); });
+  const gab = mergeGeometries(geos); geos.forEach(g => g.dispose()); if (!gab) return;
+  buang.forEach(o => o.parent && o.parent.remove(o)); gerak.forEach(gp => b.remove(gp));
+  const m = new THREE.SkinnedMesh(gab, WN_BAHAN_VC); m.castShadow = true; m.add(akar); b.add(m);
+  b.updateMatrixWorld(true); m.bind(new THREE.Skeleton(tulang));
+  const tb = t => tulang[idx.get(t)];
+  if (R.kaki) R.kaki = R.kaki.map(k => idx.has(k) ? tb(k) : k); if (R.lengan) R.lengan = R.lengan.map(k => idx.has(k) ? tb(k) : k); if (R.ekor && idx.has(R.ekor)) R.ekor = tb(R.ekor);
 }
 // gabungkan mesh anak langsung (yang tidak dianimasikan sendiri) menjadi satu mesh berwarna-per-titik
 const WN_BAHAN_VC = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -10064,9 +10116,9 @@ function wnGabungAnak(grp) {
 }
 // Singa penjaga (Tripo + animasi Mixamo, kapak bermata dua di tangan kanan): Tim Merah = singa merah, Tim Putih = singa putih
 // klip: diam (lihat sekeliling) · diam2 · siaga (kapak 2 tangan, lawan di lingkaran) · tahan (bertahan, HP < 40%) · lari · serang1 · serang2 · putar (sapuan 360°, kena semua lawan dekat)
-const SINGA_URL = ['model-3d/singa-merah.glb?v=3', 'model-3d/singa-putih.glb?v=4'], SINGA_SK = 3.4;
+const SINGA_URL = ['model-3d/singa-merah.glb?v=4', 'model-3d/singa-putih.glb?v=5'], SINGA_SK = 3.4;
 const SINGA_KLIP = { serang1: { kena: .5, lama: 1.05 }, serang2: { kena: .62, lama: 1.05 }, putar: { kena: .9, lama: 2.5, area: 1, jeda: 2.6 } };
-const BUAYA_URL = 'model-3d/buaya.glb?v=4', BUAYA_BIRU_URL = 'model-3d/buaya-biru.glb?v=2', BUAYA_SK = 3;   // danau kanan: buaya hijau · danau kiri: buaya biru (rig, ekor & animasi sama persis)
+const BUAYA_URL = 'model-3d/buaya.glb?v=5', BUAYA_BIRU_URL = 'model-3d/buaya-biru.glb?v=3', BUAYA_SK = 3;   // danau kanan: buaya hijau · danau kiri: buaya biru (rig, ekor & animasi sama persis)
 // serangan khas buaya (animasi sendiri, beda dengan Sisingaan): sambar gigit · sabet ekor · ekor putar (area 360°) · terkam lompat (melompat ke sasaran yang agak jauh)
 const BUAYA_KLIP = { sambar_gigit: { kena: .45, lama: 1.1 }, sabet_ekor: { kena: .58, lama: 1.25 }, ekor_putar: { kena: .85, lama: 1.7, area: 1, jeda: 2.6 }, terkam_lompat: { kena: .8, lama: 1.5, lompat: [.32, .8], jeda: 2.2 },
   pedang1: { kena: [.7, 1.07, 1.73], f: .5, lama: 2.34 }, pedang2: { kena: [.93], f: 1.1, lama: 2.5, area: 1 },   // dua pedang: kombo 3 tebasan · tebasan berputar (area)
@@ -11952,7 +12004,7 @@ const KILL_FILE = { 'FIRST BLOOD': 'first-blood', 'DOUBLE KILL': 'double-kill', 
   // kill biasa (tanpa judul): file dari Studio Suara; selama file belum diisi → dibacakan text-to-speech
   'You have slain an enemy': 'kamu-membunuh', 'An enemy has been slain': 'musuh-tumbang', 'An ally has been slain': 'kawan-tumbang', 'You have been slain': 'kamu-tumbang' };
 const KILL_BUF = new Map();
-function volK(j) { let v = 2; try { const x = localStorage.getItem('kgVol' + j); if (x !== null) v = +x; } catch (e) { } return [0, .45, .8, 1][v] ?? .8; }   // volume dari Pengaturan menu (Efek / Penyiar / Obrolan) — sama dengan game.html
+function volK(j) { let p = null; try { const x = localStorage.getItem('kgVolP' + j); if (x !== null) p = +x; else { const o = localStorage.getItem('kgVol' + j); if (o !== null) p = [0, 45, 80, 100][+o]; } } catch (e) { } if (p == null || isNaN(p)) p = 80; return Math.max(0, Math.min(100, p)) / 100; }   // garis volume 0–100% (Pengaturan menu & ⚙️ di dalam game) — sama dengan game.html
 const SUARA_V = {}; fetch('suara/versi.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j) Object.assign(SUARA_V, j); }).catch(() => { });
 const sv = p => p + '?v=' + (SUARA_V[p] || '3');   // versi file suara dari Studio Suara (suara/versi.json) → file yang diganti langsung dipakai
 function killMuatSuara() { const ac = KILL.ac; if (!ac || KILL_BUF.size) return; for (const j in KILL_FILE) { KILL_BUF.set(j, null);
@@ -12752,13 +12804,20 @@ async function mulai() {
 }
 let LOOP = false;
 const OTO = { t: 0, n: 0, jeda: 10, naik: 0, buruk: 0 };   // 10 dtk pertama diabaikan (masih memuat & menyiapkan shader)
+function kualTurun(fps) { OTO.tunda = 0; setKual(KUAL.lv - 1, false); OTO.jeda = 6; const t = $('#fps'); if (t) t.textContent = 'Kualitas diturunkan otomatis (' + Math.round(fps || 0) + ' fps)'; }
+function kualAman() {   // momen aman untuk ganti bahan (layar sempat diam ±1 dtk): sedang mati / menunggu bangkit, atau 3 dtk tanpa kena & tanpa skill
+  if (P.state === 'kalah' || (typeof TIM !== 'undefined' && TIM.hidupT && TIM.hidupT > performance.now())) return true;
+  const n = performance.now(); if (OTO.hpL !== P.hp) { OTO.hpL = P.hp; OTO.hpT = n; }
+  return n - (OTO.hpT || 0) > 3000 && P.state === 'bebas' && !(K && (K.bidik || K.tahan));
+}
 function kualitasOtomatis(dt) {   // fps < 26 selama ±4 detik → turunkan kualitas satu tingkat
+  if (OTO.tunda && KUAL.lv === 1) { if (kualAman() || performance.now() - OTO.tunda > 40000) kualTurun(OTO.n && OTO.t ? OTO.n / OTO.t : 0); }   // maks. 40 dtk menunggu
   if (OTO.jeda > 0) { OTO.jeda -= dt; return; }
   OTO.t += dt; OTO.n++; if (OTO.t < 4) return;
   const fps = OTO.n / OTO.t; OTO.t = 0; OTO.n = 0;
   const kunci = batasFps();
   const jelek = fps < (kunci ? 24 : DI_HP ? 25 : 26) && KUAL.lv > 0; OTO.buruk = jelek ? OTO.buruk + 1 : 0;   // harus jelek 2x berturut-turut (±8 dtk), bukan sekali sendat
-  if (jelek && OTO.buruk >= 2) { OTO.buruk = 0; setKual(KUAL.lv - 1, false); OTO.jeda = 6; const t = $('#fps'); if (t) t.textContent = 'Kualitas diturunkan otomatis (' + Math.round(fps) + ' fps)'; }
+  if (jelek && OTO.buruk >= 2) { OTO.buruk = 0; if (KUAL.lv === 1) { if (!OTO.tunda) OTO.tunda = performance.now(); } else kualTurun(fps); }   // Sedang → Rendah (ganti semua bahan = berat): tunggu momen aman
   else if (!kunci && KUAL.lv === 0 && fps < 28 && (KUAL.skala || 1) > .85) { KUAL.skala = Math.max(.85, (KUAL.skala || 1) - .075); terapResolusi(); resize(); OTO.jeda = 8; OTO.naik = 0; }   // masih patah-patah: kecilkan resolusi sedikit (tidak sampai pecah)
   else if (!kunci && KUAL.lv === 0 && fps > 50 && (KUAL.skala || 1) < 1 && ++OTO.naik >= 3) { OTO.naik = 0; KUAL.skala = Math.min(1, KUAL.skala + .1); terapResolusi(); resize(); OTO.jeda = 8; }
 }
@@ -12768,12 +12827,19 @@ let PROG_N = 0;
 function jagaProgram() { const L = renderer.info.programs; if (!L || L.length === PROG_N) return; for (const g of L) if (!g._jaga) { g._jaga = 1; g.usedTimes++; } PROG_N = L.length; }
 function panaskan() {   // siapkan semua shader sebelum main → tidak tersendat saat skill / efek pertama kali muncul
   const sem = []; scene.traverse(o => { if (!o.visible) { o.visible = true; sem.push(o); } });   // semua objek yang sedang tersembunyi ikut disiapkan (badan kepal, efek, model cadangan…)
-  try { const z = new THREE.Vector3(0, -60, 0); percik(z, 2); nyala(z.clone(), .3, 0x4fc3ff, .05); gtBaut(z.clone(), z.clone().setZ(2), .2, 0x4fc3ff, .05, 1); const sp = tSinar(0x4fc3ff, .3); sp.position.copy(z); setTimeout(() => scene.remove(sp), 100); } catch (e) { }   // efek yang sering muncul (petir, sinar) ikut disiapkan
+  const rm = RAMAI.on; RAMAI.on = false;   // mode ramai (War Nanas) melewati efek di luar layar → efek panasan ikut terlewati; matikan sebentar
+  // bahan efek yang paling sering dipakai skill (warna/tekstur beda tetap memakai shader yang sama) → shader disiapkan semua sekarang
+  try { const gv = new THREE.PlaneGeometry(.01, .01), zz = new THREE.Vector3(0, -60, 0), BL = [THREE.NormalBlending, THREE.AdditiveBlending], SD = [THREE.FrontSide, THREE.DoubleSide], TX = [null, T_BULAT];
+    for (const bl of BL) for (const sd of SD) for (const mp of TX) for (const tm of [true, false]) for (const vc of [false, true]) {
+      const o = new THREE.Mesh(gv, new THREE.MeshBasicMaterial({ map: mp, transparent: true, blending: bl, side: sd, depthWrite: false, toneMapped: tm, vertexColors: vc })); o.position.copy(zz); scene.add(o); setTimeout(() => scene.remove(o), 200); }
+    for (const bl of BL) for (const mp of TX) for (const tm of [true, false]) { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: mp, transparent: true, blending: bl, depthWrite: false, toneMapped: tm })); o.position.copy(zz); scene.add(o); setTimeout(() => scene.remove(o), 200); }
+  } catch (e) { }
+  try { const z = new THREE.Vector3(0, -60, 0); percik(z, 2); gelombang(z.clone(), 1, .1); asap(z.clone(), 1, undefined, .3, .1); gelGelap(z.clone(), 1, .1); kilat(z.clone(), 1); nyala(z.clone(), .3, 0x4fc3ff, .05); gtBaut(z.clone(), z.clone().setZ(2), .2, 0x4fc3ff, .05, 1); const sp = tSinar(0x4fc3ff, .3); sp.position.copy(z); setTimeout(() => scene.remove(sp), 100); } catch (e) { }   // efek yang sering muncul (petir, sinar) ikut disiapkan
   try { renderer.compile(scene, camera); } catch (e) { }
   jagaProgram();
   try { const tx = new Set(); scene.traverse(o => { if (!o.material) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => ['map', 'emissiveMap', 'alphaMap', 'normalMap', 'aoMap'].forEach(k => { if (m[k] && m[k].isTexture) tx.add(m[k]); })); });
-    tx.forEach(t => renderer.initTexture(t)); } catch (e) { }   // tekstur dikirim ke GPU sekarang, bukan saat pertama kali terlihat (penyebab frame 200–300 ms)
-  sem.forEach(o => { o.visible = false; });
+    TEX_SEMUA.forEach(t => { if (t.image && t.image.width <= 256 && t.image.height <= 256) tx.add(t); });   /* hanya tekstur efek kecil (tekstur arena lain tidak dimuat ke memori grafis) */ tx.forEach(t => renderer.initTexture(t)); } catch (e) { }   // tekstur dikirim ke GPU sekarang, bukan saat pertama kali terlihat (penyebab frame 200–300 ms)
+  sem.forEach(o => { o.visible = false; }); RAMAI.on = rm;
 }
 // 📊 Cek performa: rincian waktu per frame (hitungan game vs gambar) + beban grafis — untuk mencari bagian yang berat di HP
 const CEK = { on: false, ukur: true, n: 0, upd: 0, ren: 0, gap: 0, t: 0, el: null, seg: [0, 0, 0, 0, 0, 0], fr: [0, 0, 0, 0, 0, 0], buruk: null, bT: 0 };
