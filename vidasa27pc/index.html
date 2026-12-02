@@ -800,7 +800,7 @@ function bukaSubtitle(){berhenti();tata();if(!DUR){toast('Masukkan video dulu');
   go.onclick=async()=>{if(SUBW){SUBW.terminate();SUBW=null;go.textContent='💬 Buat Subtitle';tulis('Dibatalkan.');bar.style.display='none';return}
    go.textContent='✖ Batal';tulis('Mengambil suara dari timeline…',0);let audio,potong;
    try{audio=await campurSuara(SUB.src,p=>tulis('Mengambil suara dari timeline…',p*.1));potong=potongSunyi(audio)}catch(e){tulis('Gagal membaca suara: '+e.message);go.textContent='💬 Buat Subtitle';return}
-   if(!potong.length){tulis('Tidak ada suara yang terdengar di timeline.');go.textContent='💬 Buat Subtitle';bar.style.display='none';return}
+   if(!potong.length){const vid=P.klip.some(c=>MED[c.m]&&MED[c.m].jenis==='video')||P.lapis.some(l=>l.j==='video'),mus=P.audio.some(q=>!q.rekam);tulis(SUB.src==='semua'?'Tidak ada suara ucapan yang terdengar di timeline.':!vid&&mus?'Klip utama hanya gambar (tanpa suara). Kalau suaranya ada di musik/audio, pilih "+ Musik juga" di Suara dari. Untuk lagu, lebih tepat pakai 🎤 Lirik.':'Tidak ada suara di sumber yang dipilih. Coba pilih "+ Lapisan & rekaman" atau "+ Musik juga" di Suara dari.');go.textContent='💬 Buat Subtitle';bar.style.display='none';return}
    const w=SUBW=new Worker('subtitle-worker.js',{type:'module'}),unduh={};let alatNama='';
    w.onmessage=e=>{const m=e.data;if(w!==SUBW)return;
     if(m.t==='unduh'){unduh[m.file]=[m.loaded,m.total];let a=0,b=0;Object.values(unduh).forEach(([x,y])=>{a+=x;b+=y});tulis(`Mengunduh model AI (sekali saja)… ${(a/1e6).toFixed(0)} / ${(b/1e6).toFixed(0)} MB`,.1+.3*(b?a/b:0))}
@@ -809,7 +809,7 @@ function bukaSubtitle(){berhenti();tata();if(!DUR){toast('Masukkan video dulu');
     else if(m.t==='proses')tulis(`Mendengarkan bagian ${m.i+1} dari ${m.n} (pakai ${alatNama})…`,.4+.6*m.i/m.n);
     else if(m.t==='selesai'){w.terminate();SUBW=null;go.textContent='💬 Buat Subtitle';const n=pasangSubtitle(m.hasil);tulis(n?`✓ ${n} baris subtitle dibuat. Periksa & betulkan kata yang salah.`:'Tidak ada ucapan yang terdengar.',1);if(n)toast(`✓ ${n} subtitle ditambahkan`)}
     else if(m.t==='gagal'){w.terminate();SUBW=null;go.textContent='💬 Buat Subtitle';bar.style.display='none';tulis('Gagal: '+m.pesan+(navigator.onLine?'':' · Pertama kali perlu internet untuk mengunduh model.'))}};
-   w.onerror=e=>{if(w!==SUBW)return;w.terminate();SUBW=null;go.textContent='💬 Buat Subtitle';tulis('Gagal memuat mesin AI'+(navigator.onLine?'':' (perlu internet sekali untuk mengunduh)')+'.')};
+   w.onerror=e=>{if(w!==SUBW)return;w.terminate();SUBW=null;go.textContent='💬 Buat Subtitle';fetch('subtitle-worker.js',{method:'HEAD',cache:'no-store'}).then(x=>tulis(x.ok?'Gagal memuat mesin AI'+(navigator.onLine?' (cek koneksi internet, lalu coba lagi)':' (perlu internet sekali untuk mengunduh)')+'.':'File subtitle-worker.js belum ada di folder vidasa27pc — upload dulu.')).catch(()=>tulis('Gagal memuat mesin AI (perlu internet sekali untuk mengunduh).'))};
    w.postMessage({t:'mulai',audio,potong,model:SUB_MODEL[SUB.model],bahasa:SUB.bhs==='auto'?null:SUB.bhs,alat:adaGPU?'webgpu':'wasm'},[audio.buffer])}},
  ()=>{if(SUBW){SUBW.terminate();SUBW=null}})}
 /* ---------------- 🎤 LIRIK LAGU: tempel lirik + ketuk mengikuti lagu · impor .lrc / .srt ----------------
