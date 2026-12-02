@@ -85,6 +85,7 @@ input,textarea{font:inherit}
 .lnL{position:absolute;left:4px;font-size:10px;color:#5d6371;pointer-events:none;white-space:nowrap}
 #tb{flex:none;display:flex;gap:2px;overflow-x:auto;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--pn);border-top:1px solid var(--gr);scrollbar-width:none}
 #tb::-webkit-scrollbar{display:none}
+#tb.pilih{background:linear-gradient(180deg,#3a2c10,#24190a);border-top-color:var(--ak)}#tb.pilih button i{filter:drop-shadow(0 1px 2px #0008)}#tb.pilih .sp{background:#ffffff30}   /* klip/lapisan dipilih: menu alat berwarna (bukan hitam) */
 #tb button{flex:none;min-width:62px;border:0;background:none;border-radius:12px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--tx2)}
 #tb button i{font-style:normal;font-size:21px;line-height:1.1;color:var(--tx)}
 #tb button:active{background:var(--gr)}
@@ -430,20 +431,29 @@ function transisi(a,b,p,t){const W=cv.width,H=cv.height,j=b.trans.j;
  else gambarKlip(b,t,1)}
 function rrect(X,Y,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(X,Y,w,h,r);else{x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}}
 function ukuranTeks(l){return l.uk*(l.s||1)*Math.min(cv.width,cv.height)/360}
-function gambarTeks(l,n){const px=ukuranTeks(l);x.font=`${l.tebal?'800':'500'} ${px}px ${FONT[l.font]?FONT[l.font][1]:FONT.sans[1]}`;x.textAlign='center';x.textBaseline='middle';
+function gambarTeks(l,n,t){const px=ukuranTeks(l);x.font=`${l.tebal?'800':'500'} ${px}px ${FONT[l.font]?FONT[l.font][1]:FONT.sans[1]}`;x.textAlign='center';x.textBaseline='middle';
  const full=(l.isi||' ').split('\n'),lh=px*1.22;let bw=0;full.forEach(s=>bw=Math.max(bw,x.measureText(s).width));bw+=px*.7;const bh=lh*full.length+px*.4;
+ if(l.lirik){const mx=2*Math.min(l.x,1-l.x)*cv.width*.96;if(bw>mx){const f=mx/bw;x.scale(f,f)}}   // baris lirik panjang dikecilkan supaya tidak terpotong layar
  if(l.latar){x.fillStyle=l.latar;rrect(-bw/2,-bh/2,bw,bh,px*.28);x.fill()}
  let isiT=l.isi||'';if(n!=null)isiT=isiT.slice(0,n);const lines=isiT.split('\n');
  lines.forEach((s,i)=>{const y=-(full.length-1)*lh/2+i*lh;x.save();if(l.bayang){x.shadowColor='rgba(0,0,0,.65)';x.shadowBlur=px*.28;x.shadowOffsetY=px*.07}
-  if(l.garis){x.lineJoin='round';x.lineWidth=px*.17;x.strokeStyle=l.garis;x.strokeText(s,0,y);x.shadowColor='transparent'}x.fillStyle=l.warna||'#fff';x.fillText(s,0,y);x.restore()});
+  if(l.garis){x.lineJoin='round';x.lineWidth=px*.17;x.strokeStyle=l.garis;x.strokeText(s,0,y);x.shadowColor='transparent'}x.fillStyle=l.warna||'#fff';x.fillText(s,0,y);
+  if(l.kara&&t!=null&&i===0){const lw=x.measureText(s).width,pw=karaLebar(l,s,t,lw);if(pw>0){x.save();x.beginPath();x.rect(-lw/2-px,y-lh,pw+px,lh*2);x.clip();x.shadowColor='transparent';   // 🎤 karaoke: warna mengalir kiri → kanan
+   if(l.garis){x.lineWidth=px*.17;x.strokeStyle=l.kara.g||'#000';x.strokeText(s,0,y)}x.fillStyle=l.kara.w||'#3fa9ff';x.fillText(s,0,y);x.restore()}}
+  x.restore()});
  return [bw,bh]}
+function karaLebar(l,s,t,lw){const K=l.kara;if(t<=K.s)return 0;if(t>=K.e)return lw+2;
+ if(K.kata&&K.kata.length){let a={i:0,t:K.s},b=null;for(const w of K.kata){if(w.t<=t)a=w;else{b=w;break}}const bt=b?b.t:K.e,bi=b?b.i:s.length,p=clamp((t-a.t)/Math.max(.05,bt-a.t),0,1);   // per kata (.lrc enhanced)
+  const wa=x.measureText(s.slice(0,a.i)).width,wb=x.measureText(s.slice(0,bi)).width;return wa+(wb-wa)*p}
+ return lw*(t-K.s)/(K.e-K.s)}
 const easeBack=k=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(k-1,3)+c1*Math.pow(k-1,2)};
 function gambarLapis(l,t){const W=cv.width,H=cv.height,lt=t-l.t0,ad=.38;let a=1,sc=1,dx=0,dy=0,n=null;const k=clamp(lt/ad,0,1),e=1-Math.pow(1-k,3);
  switch(l.anim){case'pudar':a=k;break;case'pop':sc=Math.max(.01,easeBack(k));a=Math.min(1,k*2);break;case'naik':dy=(1-e)*H*.07;a=k;break;case'geser':dx=-(1-e)*W*.25;a=k;break;
   case'ketik':if(l.j==='teks'){const len=(l.isi||'').length;n=Math.ceil(len*clamp(lt/Math.max(.4,len*.055),0,1))}break}
  if(l.animK==='pudar'&&l.dur-lt<ad)a*=clamp((l.dur-lt)/ad,0,1);
  x.save();x.globalAlpha=a;x.translate(l.x*W+dx,l.y*H+dy);if(l.rot)x.rotate(l.rot);x.scale(sc,sc);let bw=0,bh=0;
- if(l.j==='teks'){[bw,bh]=gambarTeks(l,n)}else{const s=sumberLapis(l,t);if(s){bw=(l.s||.4)*W;bh=bw*s.h/s.w;let src=s.el;if(l.ck&&l.ck.on&&!l.ck.off)src=chroma(src,bw,bh,l.ck);
+ if(l.hitung){const sisa=l.t0+l.dur-t;n=Math.max(0,Math.min(4,Math.ceil(sisa/(l.dur/4))))}   // ● ● ● ● hilang satu per satu
+ if(l.j==='teks'){[bw,bh]=gambarTeks(l,n,t)}else{const s=sumberLapis(l,t);if(s){bw=(l.s||.4)*W;bh=bw*s.h/s.w;let src=s.el;if(l.ck&&l.ck.on&&!l.ck.off)src=chroma(src,bw,bh,l.ck);
   x.filter=filterKlip(l);const r=l.bkg==='bulat'?Math.min(bw,bh)*.12:l.bkg==='lingkar'?Math.min(bw,bh)/2:0;
   if(r){x.save();rrect(-bw/2,-bh/2,bw,bh,r);x.clip();x.drawImage(src,-bw/2,-bh/2,bw,bh);x.filter='none';vignette(l.adj,-bw/2,-bh/2,bw,bh);x.restore()}else{x.drawImage(src,-bw/2,-bh/2,bw,bh);x.filter='none';vignette(l.adj,-bw/2,-bh/2,bw,bh)}
   x.filter='none';if(l.bkg==='garis'||((l.bkg==='bulat'||l.bkg==='lingkar')&&l.bkw)){x.lineWidth=Math.max(3,W/180);x.strokeStyle=l.bkw||'#ffffff';if(l.bkg==='garis')x.strokeRect(-bw/2,-bh/2,bw,bh);else{rrect(-bw/2,-bh/2,bw,bh,r);x.stroke()}}}}
@@ -618,7 +628,7 @@ function ikat(root,h){root.querySelectorAll('[data-c]').forEach(g=>g.addEventLis
 
 /* ---------------- TOOLBAR ---------------- */
 const TB=(i,l,k,c)=>`<button data-k="${k}" class="${c||''}"><i>${i}</i>${l}</button>`;
-function toolbar(){const tb=$('#tb');let h='';const o=SEL&&cari(SEL.j,SEL.id);if(SEL&&!o)SEL=null;
+function toolbar(){const tb=$('#tb');queueMicrotask(()=>tb.classList.toggle('pilih',!!SEL));let h='';const o=SEL&&cari(SEL.j,SEL.id);if(SEL&&!o)SEL=null;
  if(!SEL)h=TB('🎬','Media','media')+TB('🔤','Teks','teks')+TB('😀','Stiker','stiker')+TB('🎞️','Lapisan Video','lvid')+TB('🖼️','Gambar','gambar')+TB('🎵','Musik','musik')+TB('🎤','Lirik','lirik')+TB('🎙️','Rekam','rekam')+TB('📐','Rasio','rasio');
  else if(SEL.j==='klip'){const m=MED[o.m]||{},i=P.klip.indexOf(o);h=TB('✔','Selesai','x','ok')+'<span class="sp"></span>'+TB('✂️','Potong','split')+(m.jenis==='video'?TB('⏩','Kecepatan','spd')+TB('🔊','Volume','vol'):'')+TB('🎨','Filter','flt')+TB('🔄','Crop & Putar','crop')+TB('🔍','Gerak Zoom','pz')+TB('🌗','Fade','fade')+TB('🎚️','Atur Warna','adj')+TB('⛶','Tampilan','fit')+(i>0?TB('✦','Transisi','trs'):'')+TB('◀','Geser','kiri')+TB('▶','Geser','kanan')+TB('⧉','Duplikat','dup')+TB('🗑️','Hapus','del','mr')}
  else if(SEL.j==='lapis'){const t=o.j==='teks';h=TB('✔','Selesai','x','ok')+'<span class="sp"></span>'+(t&&!o.stiker?TB('✏️','Edit','edit')+TB('🅰️','Gaya','gaya'):'')+(!t||o.stiker?TB('🔍','Ukuran','uk'):'')+(!t?TB('🟩','Green Screen','ck')+TB('🎚️','Atur Warna','adj')+TB('🔲','Bingkai','bkg'):'')+(o.j==='video'?TB('🔊','Volume','lvol'):'')+TB('🎞️','Animasi','anim')+TB('✂️','Potong','split')+TB('⬆️','Depan','depan')+TB('⬇️','Belakang','blk')+TB('⧉','Duplikat','dup')+TB('🗑️','Hapus','del','mr')}
@@ -752,29 +762,41 @@ function bukaTransisi(){const c=cari('klip',SEL&&SEL.id);if(!c)return;if(P.klip.
 function lapisBaru(o){tata();const sisa=DUR>T+.5?DUR-T:3;const l={id:uid(),t0:T,dur:Math.max(.5,Math.min(3,sisa)),x:.5,y:.5,s:1,anim:'pop',animK:'pudar',...o};P.lapis.push(l);SEL={j:'lapis',id:l.id};ubah();toolbar();return l}
 /* ---------------- 🎤 LIRIK LAGU: tempel lirik + ketuk mengikuti lagu · impor .lrc / .srt ----------------
    hasilnya lapisan Teks biasa bertanda lirik:1 (bisa diedit, diubah gaya, digeser di timeline) */
-const LRK={gaya:'garis',ganti:'1',isi:''},LRK_GAYA={garis:{warna:'#ffffff',garis:'#000000',latar:'',bayang:true},kotak:{warna:'#ffffff',garis:'',latar:'rgba(0,0,0,.62)',bayang:false},kuning:{warna:'#ffe14d',garis:'#000000',latar:'',bayang:true}};
+const LRK={gaya:'karaoke',ganti:'1',isi:'',wkar:'biru',hitung:'1'},LRK_GAYA={garis:{warna:'#ffffff',garis:'#000000',latar:'',bayang:true},kotak:{warna:'#ffffff',garis:'',latar:'rgba(0,0,0,.62)',bayang:false},kuning:{warna:'#ffe14d',garis:'#000000',latar:'',bayang:true}};
 let KETUK=null;
 function lirikBaris(t){return t.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)}
-function pasangLirik(L){if(!L.length)return 0;tata();if(LRK.ganti==='1')P.lapis=P.lapis.filter(l=>!l.lirik);
+const KARA_W={biru:'#3fa9ff',kuning:'#ffd21f',pink:'#ff4fa3',hijau:'#3dff8a',merah:'#ff3b3b'};
+function pasangKaraoke(L){L=L.filter(r=>r.teks).sort((a,b)=>a.s-b.s);const tegak=cv.width<cv.height,yA=tegak?.74:.76,yB=tegak?.82:.87,w=KARA_W[LRK.wkar]||KARA_W.biru;let k=0,muncul=0;
+ L.forEach((r,i)=>{const pv=L[i-1],nx=L[i+1];if(!pv||r.s-pv.e>3){k=0;muncul=Math.max(0,r.s-2.5);if(LRK.hitung!=='0'&&r.s-muncul>=1)P.lapis.push({id:uid(),j:'teks',lirik:1,hitung:1,isi:'●●●●',uk:16,font:'sans',tebal:true,warna:w,garis:'#000000',latar:'',bayang:true,x:.5,y:yA-(tegak?.06:.08),s:1,t0:muncul,dur:r.s-muncul,anim:'pudar',animK:'none'})}
+  const t0=k<2?muncul:pv.s,samaBlok=nx&&nx.s-r.e<=3,akhir=samaBlok?Math.min(r.e+.4,nx.s):r.e+.6,baris=k%2;
+  const kata=r.kata?r.kata.map(q=>({i:q.i,t:q.t})):null;
+  P.lapis.push({id:uid(),j:'teks',lirik:1,kara:{s:r.s,e:Math.max(r.s+.2,Math.min(r.e,samaBlok?nx.s:r.e)),w,g:'#000000',kata},isi:r.teks,uk:21,font:'tegas',tebal:true,warna:'#ffffff',garis:'#000000',latar:'',bayang:true,
+   x:baris?.56:.44,y:baris?yB:yA,s:1,t0,dur:Math.max(.4,akhir-t0),anim:'pudar',animK:'pudar'});k++});
+ SEL=null;ubah();toolbar();return L.length}
+function pasangLirik(L){if(!L.length)return 0;tata();if(LRK.ganti==='1')P.lapis=P.lapis.filter(l=>!l.lirik);if(LRK.gaya==='karaoke')return pasangKaraoke(L);
  L.sort((a,b)=>a.s-b.s).forEach(r=>{const s=Math.max(0,r.s),e=Math.max(s+.3,r.e);P.lapis.push({id:uid(),j:'teks',lirik:1,isi:r.teks,uk:22,font:'sans',tebal:true,...LRK_GAYA[LRK.gaya],x:.5,y:.84,s:1,t0:s,dur:e-s,anim:'pudar',animK:'pudar'})});
  SEL=null;ubah();toolbar();return L.length}
 function bacaLRC(t){const R=[];let off=0;const mo=t.match(/\[offset:\s*([+-]?\d+)\]/i);if(mo)off=+mo[1]/1000;
  t.split(/\r?\n/).forEach(b=>{const tg=[...b.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(!tg.length)return;const teks=b.replace(/\[[^\]]*\]/g,'').replace(/<\d+:\d+(?:\.\d+)?>/g,'').trim();
-  tg.forEach(m=>R.push({s:+m[1]*60+parseFloat(m[2].replace(':','.'))-off,teks}))});
- R.sort((a,b)=>a.s-b.s);const L=[];R.forEach((r,i)=>{if(!r.teks)return;const n=R[i+1];L.push({s:r.s,e:n?Math.min(n.s,r.s+8):r.s+5,teks:r.teks})});return L}   // baris kosong di .lrc = teks hilang
+  const kata=[];{let raw=b.replace(/^(\s*\[[^\]]*\])+/,'');const re=/<(\d+):(\d+(?:\.\d+)?)>/g;let m,acc='',last=0;while((m=re.exec(raw))){acc+=raw.slice(last,m.index);kata.push({i:acc.replace(/^\s+/,'').length,t:+m[1]*60+parseFloat(m[2])-off});last=re.lastIndex}}
+  tg.forEach(m=>R.push({s:+m[1]*60+parseFloat(m[2].replace(':','.'))-off,teks,kata:kata.length?kata:null}))});
+ R.sort((a,b)=>a.s-b.s);const L=[];R.forEach((r,i)=>{if(!r.teks)return;const n=R[i+1];L.push({s:r.s,e:n?Math.min(n.s,r.s+8):r.s+5,teks:r.teks,kata:r.kata})});return L}   // baris kosong di .lrc = teks hilang
 function bacaSRT(t){const L=[],w=s=>{const m=s.match(/(\d+):(\d+):(\d+)[,.](\d+)/);return m?+m[1]*3600+ +m[2]*60+ +m[3]+ +m[4]/1000:0};
  t.replace(/\r/g,'').split(/\n\s*\n/).forEach(b=>{const ls=b.split('\n'),i=ls.findIndex(x=>x.includes('-->'));if(i<0)return;const [a,z]=ls[i].split('-->');
   const teks=ls.slice(i+1).join('\n').replace(/<[^>]+>/g,'').trim();if(teks)L.push({s:w(a),e:w(z),teks})});return L}
 function bukaLirik(){berhenti();tata();if(!DUR){toast('Masukkan lagu atau video dulu');return}
  bukaSheet('🎤 Lirik Lagu',`<div class="lbl"><span>Tempel lirik · satu baris = satu kalimat yang muncul</span></div>
  <textarea class="tx" id="lrIsi" style="min-height:150px" placeholder="Baris pertama lagu&#10;Baris kedua lagu&#10;…">${esc(LRK.isi)}</textarea>
- <div class="lbl"><span>Gaya teks</span></div>${chipsH('gaya',{garis:'Putih bergaris',kotak:'Kotak hitam',kuning:'Kuning'},LRK.gaya)}
+ <div class="lbl"><span>Gaya teks</span></div>${chipsH('gaya',{karaoke:'🎤 Karaoke',garis:'Putih bergaris',kotak:'Kotak hitam',kuning:'Kuning'},LRK.gaya)}
+ <div id="lrKar" style="${LRK.gaya==='karaoke'?'':'display:none'}"><div class="lbl"><span>Warna isian karaoke</span></div>${chipsH('wkar',{biru:'Biru',kuning:'Kuning',pink:'Pink',hijau:'Hijau',merah:'Merah'},LRK.wkar)}
+ <div class="lbl"><span>Hitung mundur ● ● ● ● sebelum nyanyi</span></div>${chipsH('hitung',{1:'Pakai',0:'Tanpa'},LRK.hitung)}
+ <p class="cat">Karaoke: 2 baris atas-bawah bergantian, warna mengalir mengikuti waktu baris (atau per kata bila file .lrc punya waktu per kata).</p></div>
  <div class="lbl"><span>Lirik lama</span></div>${chipsH('ganti',{1:'Ganti',0:'Tetap ada'},LRK.ganti)}
  <button class="bBesar" id="lrKetuk">👆 Mulai Ketuk Mengikuti Lagu</button>
  <p class="cat">Lagu diputar dari posisi jarum. Ketuk <b>Berikutnya</b> (atau Spasi di PC) tepat saat tiap baris mulai dinyanyikan. Ketuk <b>Jeda</b> saat bagian musik tanpa nyanyian supaya teks hilang.</p>
  <button class="bBesar" id="lrImp" style="background:#2a3040;color:#fff">📂 Impor file lirik berwaktu (.lrc / .srt)</button>
  <p class="cat">File .lrc / .srt langsung jadi teks di waktu yang pas tanpa diketuk. Kalau lagunya dipotong di awal, geser lapisan liriknya di timeline.</p>`,
- r=>{const ta=r.querySelector('#lrIsi');ta.addEventListener('input',()=>LRK.isi=ta.value);ikat(r,{chip:(n,v)=>{LRK[n]=v}});
+ r=>{const ta=r.querySelector('#lrIsi');ta.addEventListener('input',()=>LRK.isi=ta.value);ikat(r,{chip:(n,v)=>{LRK[n]=v;if(n==='gaya')r.querySelector('#lrKar').style.display=v==='karaoke'?'':'none'}});
   r.querySelector('#lrKetuk').onclick=()=>{const L=lirikBaris(ta.value);if(!L.length){toast('Tempel liriknya dulu');ta.focus();return}tutupSheet();mulaiKetuk(L)};
   r.querySelector('#lrImp').onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='.lrc,.srt,.txt,text/plain';f.onchange=async()=>{const fl=f.files[0];if(!fl)return;const t=await fl.text();
    const L=/-->/.test(t)?bacaSRT(t):bacaLRC(t);if(!L.length){if(!/\[\d+:\d+/.test(t)&&lirikBaris(t).length){ta.value=LRK.isi=t;toast('File tanpa waktu → lirik ditempel, tinggal ketuk mengikuti lagu',3500)}else toast('Isi file tidak terbaca');return}
