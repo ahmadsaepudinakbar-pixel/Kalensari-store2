@@ -58,6 +58,8 @@ input,textarea{font:inherit}
 #tl::-webkit-scrollbar{display:none}
 #tlIsi{position:relative;height:100%}
 #tlPh{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 6px #000;pointer-events:none;z-index:5}
+#tlPh::after{content:'';position:absolute;left:-9px;top:0;bottom:0;width:20px;pointer-events:auto;cursor:ew-resize}
+@media (pointer:fine){#tl{cursor:grab}#tl.pan{cursor:grabbing}}
 #tlPh::before{content:'';position:absolute;left:-5px;top:0;border:6px solid transparent;border-top-color:#fff}
 .rl{position:absolute;top:0;height:20px;font-size:9.5px;color:#7d8391;border-left:1px solid #3a3f4c;padding-left:3px;white-space:nowrap;pointer-events:none}
 .rlb{position:absolute;left:0;right:0;top:20px;height:1px;background:#2f3440;pointer-events:none}
@@ -564,6 +566,14 @@ tl.addEventListener('pointerup',e=>{if(DRAG){DRAG=null;ubah();return}const d=DOW
  if(d.kosong){if(SEL){SEL=null;gambarTL();toolbar();perlu=true}return}
  if(SEL&&SEL.j===d.j&&SEL.id===d.id)return;pilih(d.j,d.id)});
 tl.addEventListener('pointercancel',()=>{if(DRAG){DRAG=null;ubah()}DOWN=null});
+// 🖱️ PC (mouse): timeline digeser dengan seret (seperti jari di HP), jarum bisa diseret, roda mouse = geser maju/mundur, Ctrl+roda = zoom
+{let PAN=null;const mulai=(e,arah)=>{PAN={x:e.clientX,y:e.clientY,sl:tl.scrollLeft,st:tl.scrollTop,arah,id:e.pointerId};GESER=true;clearTimeout(geserT);if(MAIN)berhenti();tl.classList.add('pan')};
+ const gerak=e=>{if(!PAN||e.pointerId!==PAN.id)return;tl.scrollLeft=PAN.sl+(e.clientX-PAN.x)*PAN.arah;if(PAN.arah<0)tl.scrollTop=PAN.st-(e.clientY-PAN.y)};
+ const lepas=e=>{if(!PAN||e.pointerId!==PAN.id)return;PAN=null;tl.classList.remove('pan');clearTimeout(geserT);geserT=setTimeout(()=>GESER=false,350)};
+ tl.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||DRAG||(DOWN&&(DOWN.geser||DOWN.tr)))return;mulai(e,-1)});
+ addEventListener('pointermove',gerak);addEventListener('pointerup',lepas);addEventListener('pointercancel',lepas);
+ const ph=$('#tlPh');ph.addEventListener('pointerdown',e=>{e.preventDefault();mulai(e,1)});   // seret jarum: kanan = maju
+ $('#tlW').addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15);return}const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(!d||e.shiftKey)return;e.preventDefault();GESER=true;clearTimeout(geserT);tl.scrollLeft+=d;geserT=setTimeout(()=>GESER=false,350)},{passive:false})}
 function pilih(j,id){SEL=j?{j,id}:null;getar();gambarTL();toolbar();perlu=true}
 
 /* ---------------- SENTUH DI PRATINJAU (geser & cubit teks/gambar) ---------------- */
