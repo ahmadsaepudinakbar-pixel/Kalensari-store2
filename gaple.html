@@ -86,6 +86,7 @@ html,body{height:100%;overflow:hidden;background:#06140d;color:var(--tx);font-fa
 .kursi4 .av{width:40px;height:40px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:#0b1020;border:2px solid #ffffff44}
 .kursi4 .kos{opacity:.45}.kode{font:900 26px monospace;letter-spacing:4px;color:var(--ak)}
 .kotak input.kodeIn{border:2px solid var(--ak);background:#000;color:#fff;border-radius:12px;padding:10px;font:900 20px monospace;width:140px;text-align:center;text-transform:uppercase;user-select:text}
+.buka1{color:#ffd88a;font-weight:700;font-size:13px;margin:4px 0}
 .poinKu{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px}.poinKu b{color:var(--ak)}.poinKu b.min,.poinKu .min{color:#ff7a7a}.poinKu .plus{color:#7dff9a}.poinKu small{display:block;color:var(--tx2);font-size:12px;margin-top:3px}
 .pilihMain{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.pilihMain button{margin:0;padding:14px 8px}
 #putar{position:fixed;inset:0;background:#06140d;z-index:50;display:none;place-items:center;text-align:center;padding:20px;color:var(--tx2);font-weight:800}
@@ -144,7 +145,7 @@ function rondeBaru() {
   const d = kocok(); G.ronde++;
   G.pl.forEach((p, i) => { p.tangan = d.slice(i * 7, i * 7 + 7).sort((x, y) => titik(x) - titik(y)); });
   G.rantai = []; G.L = null; G.R = null; G.lewat = 0; G.selesai = false; G.pilih = -1; G.terakhir = -1; G.pl.forEach(p => p.d = 0);   // d = perubahan poin ronde ini
-  // ronde 1: pemegang balak 6 (wajib dipasang) · ronde berikutnya: pemenang ronde sebelumnya bebas memilih
+  // ronde 1: pemegang balak 6 (wajib dipasang) · ronde berikutnya: yang titiknya paling banyak di ronde sebelumnya, bebas memilih kartu
   if (G.mulai < 0) { G.giliran = G.pl.findIndex(p => p.tangan.some(k => k[0] === 6 && k[1] === 6)); G.wajib = [6, 6]; }
   else { G.giliran = G.mulai; G.wajib = null; }
   gambarSemua(); pesan(G.ronde === 1 ? `${G.pl[G.giliran].nm} memegang balak 6 — mulai duluan` : `Ronde ${G.ronde} · ${G.pl[G.giliran].nm} mulai`);
@@ -198,6 +199,8 @@ function otakBot(p, bisa) {   // bot: utamakan balak & kartu bertitik besar (sup
   }));
   return best;
 }
+// yang buang kartu pertama ronde berikutnya: titik paling banyak (paling kalah); seri → urutan giliran setelah pemenang
+function pembuka(tangan, menang) { let b = -1, bj = -1; for (let d = 1; d <= 4; d++) { const i = (menang + d) % 4, j = jumlah(tangan[i]); if (i !== menang && j > bj) { bj = j; b = i; } } return b < 0 ? menang : b; }
 function akhirRonde(menang, cara, gp = -1) {   // cara: 'habis' · 'gaple' (gp = yang menggaple) · 'mati'
   G.selesai = true; let alasan = '';
   if (cara !== 'habis') {   // hitung titik: paling sedikit menang (seri → yang menggaple diutamakan, lalu urutan giliran)
@@ -206,7 +209,7 @@ function akhirRonde(menang, cara, gp = -1) {   // cara: 'habis' · 'gaple' (gp =
   }
   ubahPoin(menang, 10);   // pemenang ronde +10
   if (cara === 'gaple' && gp !== menang) { ubahPoin(gp, -20); alasan += ` · ${G.pl[gp].nm} menggaple tapi kalah hitungan −20`; }
-  const dapat = 10; G.mulai = menang; gambarSemua();
+  const dapat = 10; G.mulai = pembuka(G.pl.map(p => p.tangan), menang); gambarSemua();
   bunyi(660, .15, 'triangle', .3); setTimeout(() => bunyi(880, .2, 'triangle', .3), 140);
   const maks = Math.max(...G.pl.map(p => p.poin)), juara = maks >= TARGET ? G.pl.findIndex(p => p.poin === maks) : -1;
   setTimeout(() => layarHasil(menang, dapat, alasan, juara), 900);
@@ -218,7 +221,7 @@ function layarHasil(m, dapat, alasan, juara) {
     buka(`<h2>${juara === 0 ? '🎉 Kamu Juara Gaple!' : '🏆 ' + G.pl[juara].nm + ' Juara'}</h2><p>Target ${TARGET} poin tercapai di ronde ${G.ronde}</p><table>${urut.map((p, i) => `<tr class="${i === 0 ? 'men' : ''}"><td>${['🥇', '🥈', '🥉', '4.'][i]} ${p.av} ${p.nm}</td><td><b>${p.poin} poin</b></td></tr>`).join('')}</table><button id="hMain">Main Lagi</button><button class="dua" id="hMenu">Menu</button>`);
     $('#hMain').onclick = () => { tutup(); pertandinganBaru(); }; $('#hMenu').onclick = keMenu; return;
   }
-  buka(`<h2>${m === 0 ? 'Kamu menang ronde ini!' : G.pl[m].nm + ' menang ronde'}</h2><p>${alasan || 'Kartunya habis duluan'} · pemenang +${dapat}</p><table><tr><td>Pemain</td><td>Sisa kartu</td><td>Titik</td><td>Ronde ini</td><td>Total</td></tr>${baris}</table><button id="hLanjut">Ronde ${G.ronde + 1} ▶</button><button class="dua" id="hMenu">Menu</button>`);
+  buka(`<h2>${m === 0 ? 'Kamu menang ronde ini!' : G.pl[m].nm + ' menang ronde'}</h2><p>${alasan || 'Kartunya habis duluan'} · pemenang +${dapat}</p><p class="buka1">🃏 ${G.mulai === 0 ? 'Kamu' : G.pl[G.mulai].nm} buang kartu pertama di ronde berikutnya (titik paling banyak)</p><table><tr><td>Pemain</td><td>Sisa kartu</td><td>Titik</td><td>Ronde ini</td><td>Total</td></tr>${baris}</table><button id="hLanjut">Ronde ${G.ronde + 1} ▶</button><button class="dua" id="hMenu">Menu</button>`);
   $('#hLanjut').onclick = () => { tutup(); rondeBaru(); }; $('#hMenu').onclick = keMenu;
 }
 
@@ -304,7 +307,7 @@ $('#kembali').onclick = keMenu;
 addEventListener('resize', () => gambarSemua());
 function bukaAturan(awal, dariBeranda) {
   buka(`<h2>Gaple Pos Ronda</h2><p>${awal ? 'Kamu melawan 3 bot' : '4 pemain'} · semua saling lawan</p>
-  <div class="aturan">• 28 kartu domino, tiap pemain dapat 7. Semua mulai dari <b>0 poin</b> (bisa minus).<br>• Ronde pertama dimulai pemegang <b>balak 6</b> (6|6). Sambung kartu ke ujung kiri / kanan dengan <b>angka yang sama</b>.<br>• Tidak punya kartu yang cocok = <b>lewat −10</b>, dan yang membuatmu lewat (pemasang kartu terakhir) <b>+10</b>.<br>• Kartu habis duluan = <b>menang ronde +10</b>.<br>• <b>Gaple</b>: meja terkunci (mis. ujung 6 dan 6 / 5 dan 5 yang sudah habis) → 3 lawan lewat, yang menggaple dapat +10 dari tiap yang lewat. Lalu titik kartu dihitung: paling sedikit <b>menang +10</b>. Kalau yang menggaple ternyata kalah hitungan, ia <b>−20</b>.<br>• Pemenang ronde memulai ronde berikutnya dengan kartu bebas.<br>• <b>Poin Gaple (online)</b>: poin tiap ronde online ditambahkan ke total kamu (masuk 🏆 10 Besar). Dihitung kalau di meja ada minimal 2 pemain sungguhan. Paling rendah <b>−100</b>; kalau minus, otomatis <b>pulih ke 0 setelah 3 hari</b>. Main Sendiri tidak dihitung.</div>
+  <div class="aturan">• 28 kartu domino, tiap pemain dapat 7. Semua mulai dari <b>0 poin</b> (bisa minus).<br>• Ronde pertama dimulai pemegang <b>balak 6</b> (6|6). Sambung kartu ke ujung kiri / kanan dengan <b>angka yang sama</b>.<br>• Tidak punya kartu yang cocok = <b>lewat −10</b>, dan yang membuatmu lewat (pemasang kartu terakhir) <b>+10</b>.<br>• Kartu habis duluan = <b>menang ronde +10</b>.<br>• <b>Gaple</b>: meja terkunci (mis. ujung 6 dan 6 / 5 dan 5 yang sudah habis) → 3 lawan lewat, yang menggaple dapat +10 dari tiap yang lewat. Lalu titik kartu dihitung: paling sedikit <b>menang +10</b>. Kalau yang menggaple ternyata kalah hitungan, ia <b>−20</b>.<br>• Ronde berikutnya dimulai oleh yang <b>paling kalah</b> (sisa titiknya paling banyak) di ronde sebelumnya, bebas memilih kartu.<br>• <b>Poin Gaple (online)</b>: poin tiap ronde online ditambahkan ke total kamu (masuk 🏆 10 Besar). Dihitung kalau di meja ada minimal 2 pemain sungguhan. Paling rendah <b>−100</b>; kalau minus, otomatis <b>pulih ke 0 setelah 3 hari</b>. Main Sendiri tidak dihitung.</div>
   ${ON ? '' : `<p>Target poin juara:</p><div class="atur">${[50, 100, 150].map(t => `<button data-t="${t}" class="${t === TARGET ? 'on' : ''}">${t}</button>`).join('')}</div>`}
   <button id="aMulai">${awal ? 'Mulai Main' : dariBeranda ? '← Kembali' : 'Lanjut'}</button>`);
   $('#kotak').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TARGET = +b.dataset.t; try { localStorage.setItem('gpTarget', TARGET); } catch (e) { } $('#kotak').querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); gambarSemua(); });
@@ -324,19 +327,36 @@ function kirim(o) { if (ON && ON.ws && ON.ws.readyState === 1) ON.ws.send(JSON.s
 function onlineSambung(lalu) {
   if (ON && ON.ws && ON.ws.readyState <= 1) { if (ON.ws.readyState === 1) lalu(); else ON.antri.push(lalu); return; }
   buka(`<h2>Menyambung…</h2><p>Menghubungkan ke server Kalensari Game</p>`);
-  const ws = new WebSocket(WS_URL); ON = { ws, antri: [lalu], code: '', aku: 0, target: 100 }; document.body.classList.add('online');
+  ON = { ws: null, antri: [lalu], code: '', aku: 0, target: 100, coba: 0 }; document.body.classList.add('online');
+  bukaWs();
+}
+function bukaWs() {   // satu koneksi ke server; kalau putus / ngelag saat di room → otomatis sambung ulang & kembali ke kursi sendiri
+  const ws = new WebSocket(WS_URL); ON.ws = ws; ON.tTerima = Date.now();
   ws.onopen = () => { let sesi = ''; try { sesi = localStorage.getItem('kalensari_sesi_pembeli') || ''; } catch (e) { }
     ws.send(JSON.stringify({ t: 'hello', name: NAMA_SAYA(), v: 'gp', pid: PID(), sesi })); const f = FOTO_SAYA(); if (f && f.length <= 9000) ws.send(JSON.stringify({ t: 'foto', f }));
     ON.antri.splice(0).forEach(fn => fn()); };
-  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } terima(m); };
-  ws.onclose = () => { if (!ON || ON.ws !== ws) return; const ada = !!ON.code; onlineTutup(); buka(`<h2>Koneksi terputus</h2><p>${ada ? 'Kamu keluar dari room. Kursimu dijalankan bot.' : 'Tidak bisa terhubung ke server.'}</p><button id="hBeranda">Kembali</button>`); $('#hBeranda').onclick = () => beranda(); };
+  ws.onmessage = e => { if (ON && ON.ws === ws) ON.tTerima = Date.now(); let m; try { m = JSON.parse(e.data); } catch (x) { return; } terima(m); };
+  ws.onclose = () => putus(ws);
 }
-function onlineTutup() { if (!ON) return; const w = ON.ws; ON = null; try { w.close(); } catch (e) { } voiceMati(); document.body.classList.remove('online'); $('#chatP').classList.remove('on'); }
+function putus(ws) {
+  if (!ON || ON.ws !== ws) return; ws.onclose = null; try { ws.close(); } catch (e) { }
+  if (ON.code && !ON.pergi && ON.coba < 30) {   // masih di room: coba lagi terus (maks ±2 menit)
+    const code = ON.code; ON.coba++; ON.ws = null; voiceMati(); ON.antri = [() => kirim({ t: 'gpGabung', code })];
+    buka(`<h2>📶 Menyambung ulang…</h2><p>Koneksi terputus. Kursimu sementara dijalankan bot dan akan kembali otomatis begitu tersambung.</p><p><small>percobaan ke-${ON.coba}</small></p><button class="dua" id="hBatal">Keluar</button>`);
+    $('#hBatal').onclick = keMenu;
+    setTimeout(() => { if (ON && !ON.ws) bukaWs(); }, Math.min(800 * ON.coba, 4000)); return;
+  }
+  const ada = !!ON.code; onlineTutup(); buka(`<h2>Koneksi terputus</h2><p>${ada ? 'Tidak bisa tersambung lagi. Kursimu dijalankan bot.' : 'Tidak bisa terhubung ke server.'}</p><button id="hBeranda">Kembali</button>`); $('#hBeranda').onclick = () => { if (LOBI) keMenu(); else beranda(); };
+}
+// detak: kirim ping tiap 4 dtk; kalau 12 dtk tak ada kabar dari server (ngelag berat) → anggap putus lalu sambung ulang
+setInterval(() => { if (!ON || !ON.ws || !ON.code) return; if (ON.ws.readyState === 1) kirim({ t: 'gpPing' }); if (Date.now() - ON.tTerima > 12000) putus(ON.ws); }, 4000);
+function onlineTutup() { if (!ON) return; const w = ON.ws; ON = null; try { if (w) { w.onclose = null; w.close(); } } catch (e) { } voiceMati(); document.body.classList.remove('online'); $('#chatP').classList.remove('on'); }
 function terima(m) {
   if (!ON) return;
   if (m.t === 'gpRoom') return terimaRoom(m);
-  if (m.t === 'gpErr') { buka(`<h2>Oops</h2><p>${esc(m.x)}</p><button id="hBeranda">Kembali</button>`); $('#hBeranda').onclick = () => { if (!ON.code) { if (LOBI) keMenu(); else beranda(); } else lobi(ON.last); }; return; }
+  if (m.t === 'gpErr') { if (ON.coba) { ON.code = ''; ON.coba = 0; } buka(`<h2>Oops</h2><p>${esc(m.x)}</p><button id="hBeranda">Kembali</button>`); $('#hBeranda').onclick = () => { if (!ON.code) { if (LOBI) keMenu(); else beranda(); } else lobi(ON.last); }; return; }
   if (m.t === 'gpInfo') { pesan(m.x); if (m.putus) voiceTutup(m.putus); return; }
+  if (m.t === 'gpPong') return;
   if (m.t === 'gpKeluar') { ON.code = ''; return; }
   if (m.t === 'gpPoin') { simpanPoin(m.aku, { top: m.top, min: m.min, pulihHari: m.pulihHari }); const f = ON.poinLalu; ON.poinLalu = null; if (f) f(); return; }
   if (m.t === 'akun') { kirim({ t: 'gpPoin' }); return; }
@@ -347,8 +367,8 @@ function terima(m) {
 const disp = s => (s - ON.aku + 4) % 4;   // kursi server → posisi layar (0 = kita, bawah)
 function terimaRoom(m) {
   if (m.total) simpanPoin(m.total);
-  const baru = ON.code !== m.code; ON.code = m.code; ON.aku = m.aku; ON.target = m.target; ON.host = m.host === m.aku; ON.state = m.state; ON.kursi = m.kursi; ON.last = m;
-  if (baru) { try { history.replaceState(null, '', location.pathname + '?room=' + m.code + (UJI ? '&uji=1' : '') + (LOBI ? '&lobi=' + LOBI : '')); } catch (e) { } voiceSiap(); }
+  const baru = ON.code !== m.code; ON.coba = 0; ON.code = m.code; ON.aku = m.aku; ON.target = m.target; ON.host = m.host === m.aku; ON.state = m.state; ON.kursi = m.kursi; ON.last = m;
+  if (baru || !VOICE.siap) { try { history.replaceState(null, '', location.pathname + '?room=' + m.code + (UJI ? '&uji=1' : '') + (LOBI ? '&lobi=' + LOBI : '')); } catch (e) { } voiceSiap(); }
   voiceSync();
   if (m.state === 'lobi') { G = null; $('#tangan').innerHTML = ''; $('#rantai').innerHTML = '';['#p1', '#p2', '#p3'].forEach(i => $(i).innerHTML = ''); return lobi(m); }
   // bangun G (tampilan) dari keadaan server
@@ -380,7 +400,7 @@ function hasilOnline(m) {
   const baris = m.kursi.map((k, i) => `<tr class="${i === men ? 'men' : ''}"><td>${esc(k.n)}${i === m.aku ? ' (kamu)' : ''}${i === men ? ' 🏆' : ''}</td><td><div class="sisa">${(h.tangan[i] || []).map(x => svgKartu(x[0], x[1], false)).join('') || '—'}</div></td><td>${(h.tangan[i] || []).length ? jumlah(h.tangan[i]) + ' titik' : 'habis'}</td><td>${k.d > 0 ? '+' : ''}${k.d}</td><td><b>${k.poin}</b></td></tr>`).join('');
   const dk = m.catat && m.catat[m.aku] != null ? m.catat[m.aku] : null, dTx = dk == null ? '' : ` <span class="${dk < 0 ? 'min' : 'plus'}">(${dk > 0 ? '+' : ''}${dk})</span>`;
   const poinH = m.hitung ? `<div class="poinKu" id="poinHasil" data-d='${dTx}'>${teksPoin(dTx)}</div>` : `<div class="poinKu"><small>Ronde ini tidak masuk total Poin Gaple — butuh minimal 2 pemain sungguhan di meja</small></div>`;
-  buka(`<h2>${men === m.aku ? 'Kamu menang ronde ini!' : esc(m.kursi[men].n) + ' menang ronde'}</h2><p>${esc(h.alasan)} · pemenang +10</p>${poinH}<table><tr><td>Pemain</td><td>Sisa kartu</td><td>Titik</td><td>Ronde ini</td><td>Total</td></tr>${baris}</table>
+  buka(`<h2>${men === m.aku ? 'Kamu menang ronde ini!' : esc(m.kursi[men].n) + ' menang ronde'}</h2><p>${esc(h.alasan)} · pemenang +10</p>${h.buka >= 0 && h.buka != null ? `<p class="buka1">🃏 ${h.buka === m.aku ? 'Kamu' : esc(m.kursi[h.buka].n)} buang kartu pertama di ronde berikutnya (titik paling banyak)</p>` : ''}${poinH}<table><tr><td>Pemain</td><td>Sisa kartu</td><td>Titik</td><td>Ronde ini</td><td>Total</td></tr>${baris}</table>
   ${ON.host ? `<button id="hLanjut">Ronde ${m.ronde + 1} ▶</button>` : `<p>Ronde ${m.ronde + 1} dimulai host (otomatis ±12 dtk)</p>`}<button class="dua" id="hMenu">Keluar</button>`);
   if ($('#hLanjut')) $('#hLanjut').onclick = () => kirim({ t: 'gpLanjut' }); $('#hMenu').onclick = keMenu;
 }

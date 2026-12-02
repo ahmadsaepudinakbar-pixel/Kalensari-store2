@@ -569,7 +569,7 @@ const LB_TUNGGU_WN = 75000;               // War Nanas / Rank: memuat arena + mo
 const LB_TUNGGU_3D = 30000;                // batas menunggu semua pemain masuk arena Duel 3D (ms)
 const LB_KW = 10;
 const LB_DUR = [5, 7, 10, 15], LB_KILL = [10, 15, 20, 30];   // pilihan host untuk Duel Tim (menit / target kill)                          // target kill Duel Main Bareng
-const LB_MODE = ['duel', 'tim', 'wn', 'pk', 'umpet', 'acak', 'rk'];   // rk = Rank party (maks 3 orang satu tim, cari lawan online)   // wn = War Nanas 3 vs 3 (slot kosong diisi bot)   // umpet = Petak Umpet Hantu (1 penjaga, sisanya sembunyi)   // duel = 1 vs 1 (bergiliran bila >2 pemain), tim = Biru vs Merah (+ bot)
+const LB_MODE = ['duel', 'tim', 'wn', 'pk', 'umpet', 'acak', 'rk', 'gp'];   // gp = Gaple Pos Ronda (maks 4 orang, kursi kosong = bot, dimainkan di gaple.html)   // rk = Rank party (maks 3 orang satu tim, cari lawan online)   // wn = War Nanas 3 vs 3 (slot kosong diisi bot)   // umpet = Petak Umpet Hantu (1 penjaga, sisanya sembunyi)   // duel = 1 vs 1 (bergiliran bila >2 pemain), tim = Biru vs Merah (+ bot)
 const LB_AR = { duel: 4, tim: 4, wn: 1, pk: PK_ARENA + 1, umpet: 1 };   // pk: lintasan ke-7 (nomor PK_ARENA) = Petak Umpet Hantu
 const UMPET_ARENA = 4;   // game3d.html: ARENA_NAMA[4] = 'kebun' (Kebun Malam)   // jumlah arena: duel 3D (0 Lapangan SD, 1 Kuil Malam, 2 Sawah Siang, 3 Taman Pink), parkur (lihat PK_ARENA)
 const lbrooms = new Map();                 // kode → {code, hostPid, mem: Map pid→anggota, m, a, state:'lobby'|'hero'|'main', ...}
@@ -840,6 +840,13 @@ function lbMsg(ws, m) {
     case 'lbGo': {
       if (!L || !host || L.state !== 'lobby' || L.rkQ) return;
       if (L.m === 'rk') { rkParty(L, ws); return; }
+      if (L.m === 'gp') {   // Gaple: server membuat room gaple, semua anggota (maks 4) pindah ke gaple.html
+        const on = lbOn(L), ikut = on.slice(0, 4), code = GP.dariLobi(ikut.map(y => y.ws), L.code);
+        L.state = 'main'; L.sub = code;
+        ikut.forEach(y => { y.inR = true; send(y.ws, { t: 'lbGaple', code, lb: L.code }); });
+        on.slice(4).forEach(y => send(y.ws, { t: 'err', msg: 'Gaple maksimal 4 pemain — kamu menunggu di lobi' }));
+        lbKirim(L); return;
+      }
       if (!L.m) { send(ws, { t: 'err', msg: 'Pilih mode dulu: Duel, Parkur, atau Acak' }); return; }
       const on = lbOn(L);
       const nb = (L.bots || []).length;
@@ -890,7 +897,7 @@ setInterval(() => {
     if (L.state !== 'main') L.mem.forEach((x, p) => { if (!x.ws && x.gone && now - x.gone > LB_GRACE) { L.mem.delete(p); ubah = true; } });
     const h = lbHost(L);
     if (L.state === 'lobby' && h && !h.ws && now - Math.max(h.gone || 0, L.backT || 0) > LB_HOST_GANTI) { const on = lbOn(L)[0]; if (on) { L.hostPid = on.pid; ubah = true; } }
-    if (L.state === 'main' && !lbOn(L).length && L.sub && !trooms.has(L.sub) && !prooms.has(L.sub)) { lbKembali(L.code); ubah = true; }
+    if (L.state === 'main' && !lbOn(L).length && L.sub && !trooms.has(L.sub) && !prooms.has(L.sub) && !GP.punyaKode(L.sub)) { lbKembali(L.code); ubah = true; }
     if (L.rkMain) { const RL = lbrooms.get(L.rkMain), jalan = RL && (RL.state === 'hero' || (RL.state === 'main' && [...trooms.values()].some(r => r.lb === RL.code))); if (!jalan) { rkLepasParty(L.code); ubah = true; } }   // Rank party batal / selesai
     if (ubah) lbRapikan(L);
   });
@@ -1125,6 +1132,9 @@ function begin(r) {
   console.log(new Date().toISOString(), 'mulai', r.code, r.host.name, 'vs', r.guest.name);
 }
 
+// =================== GAPLE ONLINE (4 pemain saling lawan, wasit di server) ===================
+const GP = require('./gaple-server.js')({ send, clean, chatSaring, iceUntuk, selesai: (lb, sub) => lbKembali(lb, sub) });   // room gaple bubar → lobi Main Bareng kembali
+
 wss.on('connection', (ws, req) => {
   ws.id = nextId++; ws.alive = true; ws.name = 'Pemain'; ws.hero = 'pocong'; ws.arena = 0;
   ws.room = null; ws.proom = null; ws.troom = null; ws.ver = ''; ws.tmT = 0; ws.tmR = 0; ws.skin = ''; ws.win = Date.now(); ws.cnt = 0;
@@ -1140,6 +1150,7 @@ wss.on('connection', (ws, req) => {
     if (m.t.startsWith('tm')) return tmMsg(ws, m, raw);
     if (m.t.startsWith('lb')) return lbMsg(ws, m);
     if (m.t.startsWith('rk')) return rkMsg(ws, m);
+    if (m.t.startsWith('gp')) return GP.pesan(ws, m);   // Gaple online (gaple-server.js)
     if (ws.troom && tmRelay(ws, m, raw)) return;
     const r = ws.room && rooms.get(ws.room);
 
@@ -1282,7 +1293,7 @@ wss.on('connection', (ws, req) => {
       case 'ping': send(ws, { t: 'pong', c: m.c }); break;
     }
   });
-  ws.on('close', () => { ws.putus = true; lbLepas(ws); leave(ws); if (ws.akun && akunWs.get(ws.akun) === ws) akunWs.delete(ws.akun); });
+  ws.on('close', () => { ws.putus = true; GP.keluar(ws, 'terputus'); lbLepas(ws); leave(ws); if (ws.akun && akunWs.get(ws.akun) === ws) akunWs.delete(ws.akun); });
   ws.on('error', () => {});
 });
 
