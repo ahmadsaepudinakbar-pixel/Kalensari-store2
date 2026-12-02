@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b2a1c">
+<title>Gaple Pos Ronda – Kalensari Game</title>
+<style>
+:root{--ak:#ffc83d;--ak2:#e8a21a;--tx:#fff;--tx2:#cfe3d6}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;overflow:hidden;background:#06140d;color:var(--tx);font-family:Arial,system-ui,sans-serif}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+/* atas: tombol & skor */
+#atas{display:flex;align-items:center;gap:8px;padding:6px 10px;background:linear-gradient(#1a0f06e6,#1a0f0600);z-index:25;position:relative}   /* di atas layar lobi/hasil → mic & chat tetap bisa dipakai */
+#atas button{border:1px solid #ffffff33;background:#0008;color:#fff;border-radius:10px;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer}
+#atas h1 .mini{display:inline-block;width:12px;height:24px;vertical-align:middle;margin-right:8px}#atas h1 .mini svg{width:100%;height:100%}
+#atas h1{font-size:16px;font-weight:900;color:var(--ak);text-shadow:0 2px 0 #000;margin-right:auto}
+#atas .info{font-size:12px;color:var(--tx2)}
+/* meja */
+#meja{position:relative;margin:0 6px;border-radius:22px;background:radial-gradient(ellipse at center,#1f6b45 0%,#145236 55%,#0b3523 100%);border:6px solid #5a3a1c;box-shadow:inset 0 0 40px #0008,0 6px 20px #000a;overflow:hidden}
+#rantai{position:absolute;inset:0}
+.kt{position:absolute;filter:drop-shadow(0 2px 2px #0007)}
+.kt svg{display:block;width:100%;height:100%}
+.ujung{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px dashed var(--ak);background:#ffc83d33;display:none;cursor:pointer;animation:kedip 1s infinite;z-index:4}
+.ujung.on{display:block}
+@keyframes kedip{50%{transform:scale(1.18);background:#ffc83d66}}
+/* pemain bot */
+.bot{position:absolute;display:flex;align-items:center;gap:6px;z-index:3;pointer-events:none}
+.bot .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:#0b1020;border:3px solid #ffffff55;flex:none}
+.bot.giliran .av{border-color:var(--ak);box-shadow:0 0 14px var(--ak)}
+.bot .nm{font-size:12px;font-weight:800;text-shadow:0 1px 2px #000;white-space:nowrap}
+.bot .nm small{display:block;color:var(--tx2);font-weight:600}
+.bot .tumpuk{display:flex;gap:2px}
+.bot .tumpuk i{width:9px;height:17px;border-radius:2px;background:linear-gradient(#f4ecd8,#cdbf9c);border:1px solid #7a6a48}
+.bot.kiri{left:8px;top:50%;transform:translateY(-50%);flex-direction:column}
+.bot.kanan{right:8px;top:50%;transform:translateY(-50%);flex-direction:column}
+.bot.atas{top:6px;left:50%;transform:translateX(-50%)}
+.bot.kiri .tumpuk,.bot.kanan .tumpuk{flex-direction:column}.bot.kiri .tumpuk i,.bot.kanan .tumpuk i{width:17px;height:9px}
+.gel{position:absolute;padding:4px 10px;border-radius:12px;background:#000c;border:1px solid var(--ak);font-size:12px;font-weight:800;color:var(--ak);white-space:nowrap;z-index:6;animation:muncul .25s}
+@keyframes muncul{from{transform:scale(.6);opacity:0}}
+/* tangan saya */
+#bawah{display:flex;align-items:flex-end;gap:10px;padding:6px 10px 8px}
+#saya{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;width:72px}
+#saya .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:#0b1020;border:3px solid #ffffff55}
+#saya.giliran .av{border-color:var(--ak);box-shadow:0 0 14px var(--ak)}
+#saya b{font-size:12px}#saya small{font-size:11px;color:var(--tx2)}
+#tangan{flex:1;display:flex;justify-content:center;gap:clamp(4px,1vw,10px);min-height:70px}
+.kartu{width:clamp(34px,6.2vw,62px);aspect-ratio:1/2;border:0;background:none;padding:0;cursor:pointer;transition:transform .15s,filter .15s;filter:drop-shadow(0 3px 3px #000a)}
+.kartu svg{width:100%;height:100%;display:block}
+.kartu.bisa{transform:translateY(-8px)}
+.kartu.redup{filter:brightness(.45) drop-shadow(0 3px 3px #000a);cursor:default}
+.kartu.pilih{transform:translateY(-16px);filter:drop-shadow(0 0 8px var(--ak))}
+#aksi{display:flex;flex-direction:column;gap:6px;flex:none;width:92px}
+#aksi button{border:0;border-radius:12px;padding:10px 6px;font-weight:900;font-size:13px;cursor:pointer;background:linear-gradient(var(--ak),var(--ak2));color:#2a1600}
+#aksi button:disabled{opacity:.35;cursor:default}
+#aksi .uj{display:none;background:linear-gradient(#fff6b0,#ffd23d);padding:8px 4px;font-size:12px}#aksi.duaUj .uj{display:block}#aksi.duaUj #bPas{display:none}body.online #aksi.duaUj{visibility:visible}
+#pesan{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:13px;font-weight:800;color:#fff;background:#000a;padding:5px 14px;border-radius:14px;z-index:5;white-space:nowrap}
+/* layar hasil */
+#lapis{position:fixed;inset:calc(46px + env(safe-area-inset-top)) 0 0 0;background:#000b;display:none;place-items:center;z-index:20;padding:8px 16px 12px}   /* bilah atas (mic, chat) tetap bisa diketuk */
+#lapis.on{display:grid}
+.kotak{background:linear-gradient(#1d1408,#0e0a04);border:2px solid var(--ak);border-radius:18px;padding:14px 18px;width:min(560px,100%);max-height:100%;overflow:auto;text-align:center;box-shadow:0 10px 40px #000}
+.kotak h2{font-size:24px;font-weight:900;color:var(--ak);margin-bottom:4px}
+.kotak p{color:var(--tx2);font-size:13px;margin-bottom:10px}
+.kotak table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:14px}
+.kotak td{padding:7px 6px;border-bottom:1px solid #ffffff14}
+.kotak td:first-child{text-align:left}.kotak tr.men td{color:var(--ak);font-weight:900}
+.kotak .sisa{display:flex;gap:2px;justify-content:center}.kotak .sisa svg{width:14px;height:28px}
+.kotak button{border:0;border-radius:12px;padding:11px 18px;font-weight:900;font-size:15px;cursor:pointer;margin:4px;background:linear-gradient(var(--ak),var(--ak2));color:#2a1600}
+.kotak button.dua{background:#2a3040;color:#fff}
+.atur{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
+.atur button{padding:7px 12px;font-size:13px;background:#2a3040;color:#fff}.atur button.on{background:linear-gradient(var(--ak),var(--ak2));color:#2a1600}
+.aturan{text-align:left;font-size:12.5px;color:var(--tx2);line-height:1.6;background:#ffffff08;border-radius:10px;padding:10px 12px;margin:8px 0}
+@media (orientation:portrait){#putar{display:grid!important}}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.av{position:relative}.av .mk{position:absolute;right:-4px;bottom:-4px;font-size:12px;background:#0b1020;border-radius:50%;padding:1px 2px;line-height:1}
+.av .wkt{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:10px;font-weight:900;color:#2a1600;background:var(--ak);border-radius:8px;padding:0 5px}
+#atas .on-saja{display:none}body.online #aksi{visibility:hidden}body.online #atas .on-saja{display:inline-block}
+#atas button.mati{opacity:.55}#atas button.nyala{background:#1f7a45;border-color:#9dff8a}
+#chatP{position:fixed;right:10px;top:46px;z-index:30;width:min(330px,calc(100vw - 20px));background:#0d1510f2;border:1px solid var(--ak);border-radius:14px;padding:8px;display:none;flex-direction:column;gap:6px;box-shadow:0 8px 24px #000a}
+#chatP.on{display:flex}#chatLog{max-height:120px;overflow:auto;font-size:12px;line-height:1.45;color:#e6efe9}#chatLog b{color:var(--ak)}
+#chatP .cepat{display:flex;flex-wrap:wrap;gap:4px}#chatP .cepat button{border:0;border-radius:10px;padding:5px 8px;font-size:12px;font-weight:700;background:#2a3040;color:#fff;cursor:pointer}
+#chatP form{display:flex;gap:4px}#chatP input{flex:1;min-width:0;border:1px solid #ffffff33;background:#000;color:#fff;border-radius:10px;padding:7px 9px;font-size:14px;user-select:text}
+#chatP form button{border:0;border-radius:10px;padding:0 12px;font-weight:900;background:linear-gradient(var(--ak),var(--ak2));color:#2a1600}
+.gel.chat{border-color:#9fd8ff;color:#fff;max-width:240px;white-space:normal;text-align:center;font-weight:700}
+.kursi4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.kursi4>div{background:#ffffff0c;border:1px solid #ffffff1f;border-radius:12px;padding:8px 4px;font-size:12px}
+.kursi4 .av{width:40px;height:40px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:#0b1020;border:2px solid #ffffff44}
+.kursi4 .kos{opacity:.45}.kode{font:900 26px monospace;letter-spacing:4px;color:var(--ak)}
+.kotak input.kodeIn{border:2px solid var(--ak);background:#000;color:#fff;border-radius:12px;padding:10px;font:900 20px monospace;width:140px;text-align:center;text-transform:uppercase;user-select:text}
+.poinKu{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px}.poinKu b{color:var(--ak)}.poinKu b.min,.poinKu .min{color:#ff7a7a}.poinKu .plus{color:#7dff9a}.poinKu small{display:block;color:var(--tx2);font-size:12px;margin-top:3px}
+.pilihMain{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.pilihMain button{margin:0;padding:14px 8px}
+#putar{position:fixed;inset:0;background:#06140d;z-index:50;display:none;place-items:center;text-align:center;padding:20px;color:var(--tx2);font-weight:800}
+#putar b{display:block;font-size:46px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="atas"><button id="kembali">← Menu</button><h1><span class="mini"></span>Gaple Pos Ronda</h1><span class="info" id="info"></span><button class="on-saja" id="bMic" title="Mic">🎙️</button><button class="on-saja" id="bSpk" title="Suara pemain lain">🔊</button><button class="on-saja" id="bChat" title="Chat">💬</button><button id="bAturan">❔</button></div>
+ <div id="chatP"><div id="chatLog"></div><div class="cepat"></div><form id="chatF"><input id="chatIn" maxlength="80" placeholder="Ketik pesan…" autocomplete="off"><button>Kirim</button></form></div>
+ <div id="meja"><div id="rantai"></div>
+  <div class="bot kiri" id="p1"></div><div class="bot atas" id="p2"></div><div class="bot kanan" id="p3"></div>
+  <div class="ujung" id="ujungL"></div><div class="ujung" id="ujungR"></div><div id="pesan"></div></div>
+ <div id="bawah"><div id="saya"><div class="av">🙂</div><b>Kamu</b><small id="poin0">0 poin</small></div><div id="tangan"></div>
+  <div id="aksi"><button id="bKiri" class="uj">◀ Ujung kiri</button><button id="bKanan" class="uj">Ujung kanan ▶</button><button id="bPas" disabled>Lewat</button></div></div>
+</div>
+<div id="lapis"><div class="kotak" id="kotak"></div></div>
+<div id="putar"><div><b>📱↻</b>Miringkan HP untuk bermain Gaple</div></div>
+<script>
+/* ===================== GAPLE POS RONDA =====================
+   28 kartu domino (0|0 … 6|6), 4 pemain saling lawan (kamu + 3 bot), masing-masing 7 kartu.
+   Ronde 1 dimulai pemegang balak 6 (6|6). Sambung angka yang sama di ujung kiri / kanan, tidak bisa = lewat.
+   Habis duluan = menang ronde, dapat poin = jumlah titik kartu sisa lawan. Meja mati (semua lewat) = titik paling sedikit menang.
+   Yang pertama mencapai target poin juara. */
+const $ = s => document.querySelector(s);
+const NAMA_BOT = [['👻', 'Kunti'], ['🧟', 'Ocong'], ['👶', 'Tuyul'], ['👹', 'Buto'], ['🐒', 'Lutung'], ['🦍', 'Genderuwo'], ['🐍', 'Blorong'], ['🧙', 'Wewe']];
+let G = null, TARGET = 100;
+try { TARGET = +localStorage.getItem('gpTarget') || 100; } catch (e) { }
+
+/* ---------- suara klik kartu (WebAudio, mengikuti volume Efek di Pengaturan game) ---------- */
+let AC = null;
+function volEfek() { try { const x = localStorage.getItem('kgVolPEfek'); if (x !== null) return +x / 100; const o = localStorage.getItem('kgVolEfek'); if (o !== null) return [0, .45, .8, 1][+o]; } catch (e) { } return .8; }
+function bunyi(f = 520, d = .07, tipe = 'triangle', g = .25) { const v = volEfek(); if (!v) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), a = AC.createGain(); o.type = tipe; o.frequency.value = f; a.gain.setValueAtTime(g * v, AC.currentTime); a.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(a).connect(AC.destination); o.start(); o.stop(AC.currentTime + d); } catch (e) { } }
+const klak = () => { bunyi(900, .05, 'square', .12); setTimeout(() => bunyi(380, .08, 'triangle', .2), 30); };
+
+/* ---------- gambar kartu (SVG, titik standar) ---------- */
+const TITIK = { 0: [], 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]] };
+function separuh(n, ox, oy, sz) { return TITIK[n].map(([c, r]) => `<circle cx="${ox + sz * (.22 + c * .28)}" cy="${oy + sz * (.22 + r * .28)}" r="${sz * (n === 1 ? .17 : .085)}" fill="${n === 0 ? 'none' : n === 1 ? '#d61f1f' : '#1b1b1b'}"/>`).join(''); }   // titik 1: merah & besar
+function svgKartu(a, b, mendatar, tertutup) {   // a = atas / kiri, b = bawah / kanan
+  const W = mendatar ? 200 : 100, H = mendatar ? 100 : 200;
+  if (tertutup) return `<svg viewBox="0 0 ${W} ${H}"><rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="12" fill="#7a2a14" stroke="#3a1206" stroke-width="3"/><rect x="12" y="12" width="${W - 24}" height="${H - 24}" rx="8" fill="none" stroke="#e8b45a" stroke-width="3" stroke-dasharray="6 5"/></svg>`;
+  const garis = mendatar ? `<line x1="100" y1="12" x2="100" y2="88" stroke="#8a7f68" stroke-width="3"/>` : `<line x1="12" y1="100" x2="88" y2="100" stroke="#8a7f68" stroke-width="3"/>`;
+  const p = mendatar ? separuh(a, 0, 0, 100) + separuh(b, 100, 0, 100) : separuh(a, 0, 0, 100) + separuh(b, 0, 100, 100);
+  return `<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="gk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf5"/><stop offset="1" stop-color="#e9e1cc"/></linearGradient></defs><rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="12" fill="url(#gk)" stroke="#6b5f45" stroke-width="3"/>${garis}${p}</svg>`;
+}
+
+/* ---------- permainan ---------- */
+function kocok() { const d = []; for (let a = 0; a <= 6; a++) for (let b = a; b <= 6; b++) d.push([a, b]); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[d[i], d[j]] = [d[j], d[i]]; } return d; }
+const titik = k => k[0] + k[1], jumlah = h => h.reduce((s, k) => s + titik(k), 0), balak = k => k[0] === k[1];
+function pertandinganBaru() {
+  const bots = NAMA_BOT.slice().sort(() => Math.random() - .5).slice(0, 3);
+  G = { pl: [{ nm: 'Kamu', av: '🙂', poin: 0, bot: false }, ...bots.map(([av, nm]) => ({ nm, av, poin: 0, bot: true }))], ronde: 0, mulai: -1 };
+  rondeBaru();
+}
+function rondeBaru() {
+  const d = kocok(); G.ronde++;
+  G.pl.forEach((p, i) => { p.tangan = d.slice(i * 7, i * 7 + 7).sort((x, y) => titik(x) - titik(y)); });
+  G.rantai = []; G.L = null; G.R = null; G.lewat = 0; G.selesai = false; G.pilih = -1; G.terakhir = -1; G.pl.forEach(p => p.d = 0);   // d = perubahan poin ronde ini
+  // ronde 1: pemegang balak 6 (wajib dipasang) · ronde berikutnya: pemenang ronde sebelumnya bebas memilih
+  if (G.mulai < 0) { G.giliran = G.pl.findIndex(p => p.tangan.some(k => k[0] === 6 && k[1] === 6)); G.wajib = [6, 6]; }
+  else { G.giliran = G.mulai; G.wajib = null; }
+  gambarSemua(); pesan(G.ronde === 1 ? `${G.pl[G.giliran].nm} memegang balak 6 — mulai duluan` : `Ronde ${G.ronde} · ${G.pl[G.giliran].nm} mulai`);
+  G.langkah = (G.langkah || 0) + 1; const t = G.langkah; setTimeout(() => jalan(t), 900);
+}
+function bisaDi(k) {   // ujung mana kartu k bisa dipasang: ['L','R'] / ['L'] / ['R'] / [] · meja kosong = ['L']
+  if (!G.rantai.length) return G.wajib && !(k[0] === G.wajib[0] && k[1] === G.wajib[1]) ? [] : ['L'];
+  const u = []; if (k[0] === G.L || k[1] === G.L) u.push('L'); if ((k[0] === G.R || k[1] === G.R) && !(G.L === G.R && u.length)) u.push('R'); return u;
+}
+function pasang(pi, ki, sisi) {
+  G.pilih = -1;   // penting: kartu pilihan sudah keluar dari tangan (dulu bikin macet saat gaple)
+  const p = G.pl[pi], k = p.tangan.splice(ki, 1)[0];
+  if (!G.rantai.length) { G.rantai.push({ k, a: k[0], b: k[1], sisi: 'T' }); G.L = k[0]; G.R = k[1]; }
+  else if (sisi === 'L') { const a = k[0] === G.L ? k[0] : k[1], b = a === k[0] ? k[1] : k[0]; G.rantai.unshift({ k, a, b, sisi: 'L' }); G.L = b; }
+  else { const a = k[0] === G.R ? k[0] : k[1], b = a === k[0] ? k[1] : k[0]; G.rantai.push({ k, a, b, sisi: 'R' }); G.R = b; }
+  G.lewat = 0; G.wajib = null; G.terakhir = pi; klak(); gelembung(pi, balak(k) ? 'Balak!' : '');
+  if (!p.tangan.length) return akhirRonde(pi, 'habis');
+  if (!G.pl.some(q => q.tangan.some(x => bisaDi(x).length))) return digaple(pi);   // tidak ada yang bisa jalan lagi → meja dikunci (gaple)
+  lanjut();
+}
+function ubahPoin(i, n) { G.pl[i].poin += n; G.pl[i].d += n; }
+function lewat(pi) {   // yang lewat −10, yang membuatnya lewat (pemasang kartu terakhir) +10
+  G.lewat++; bunyi(220, .12, 'sine', .18);
+  const c = G.terakhir; if (c >= 0 && c !== pi) { ubahPoin(pi, -10); ubahPoin(c, 10); gelembung(pi, 'Lewat −10'); setTimeout(() => gelembung(c, '+10'), 350); } else gelembung(pi, 'Lewat');
+  if (G.lewat >= 4) return akhirRonde(-1, 'mati'); lanjut();
+}
+function digaple(pi) {   // pi mengunci meja: 3 lawan otomatis lewat (masing-masing −10, pi +10), lalu titik dihitung
+  G.selesai = true; gambarSemua(); pesan(`${G.pl[pi].nm} GAPLE! Meja terkunci`); bunyi(300, .25, 'sawtooth', .2);
+  [1, 2, 3].forEach((d, n) => { const q = (pi + d) % 4; setTimeout(() => { ubahPoin(q, -10); ubahPoin(pi, 10); gelembung(q, 'Lewat −10'); bunyi(220, .12, 'sine', .18); gambarSemua(); }, 500 + n * 450); });
+  setTimeout(() => akhirRonde(-1, 'gaple', pi), 500 + 3 * 450 + 400);
+}
+function lanjut() { G.giliran = (G.giliran + 1) % 4; G.pilih = -1; G.langkah++; gambarSemua(); const t = G.langkah; setTimeout(() => jalan(t), 250); }
+function jalan(t) {   // t = nomor langkah: penjadwalan lama (giliran sudah lewat) diabaikan
+  if (G.selesai || t !== G.langkah) return; G.tJalan = Date.now(); const p = G.pl[G.giliran]; gambarSemua();
+  const bisa = p.tangan.map((k, i) => [i, bisaDi(k)]).filter(x => x[1].length);
+  if (!p.bot) { if (!bisa.length) { pesan('Tidak ada kartu yang cocok — lewat'); setTimeout(() => G.langkah === t && G.giliran === 0 && !G.selesai && lewat(0), 1300); } else pesan(G.rantai.length ? 'Giliranmu — ketuk kartu yang cocok' : 'Giliranmu — pasang kartu pertama'); return; }
+  pesan(`${p.nm} sedang berpikir…`);
+  setTimeout(() => { if (G.selesai || t !== G.langkah) return; if (!bisa.length) return lewat(G.giliran); const [ki, sisi] = otakBot(p, bisa); pasang(G.giliran, ki, sisi); }, 700 + Math.random() * 700);
+}
+function otakBot(p, bisa) {   // bot: utamakan balak & kartu bertitik besar (supaya sisa titik kecil), sisakan angka yang masih banyak di tangan
+  let best = null, bs = -1e9;
+  bisa.forEach(([ki, sisiArr]) => sisiArr.forEach(sisi => {
+    const k = p.tangan[ki], ujungLama = !G.rantai.length ? null : sisi === 'L' ? G.L : G.R, baru = ujungLama == null ? k[1] : (k[0] === ujungLama ? k[1] : k[0]);
+    const punya = p.tangan.filter((q, j) => j !== ki && (q[0] === baru || q[1] === baru)).length;
+    let s = titik(k) * 1.2 + (balak(k) ? 6 : 0) + punya * 3 + Math.random() * 2;
+    if (G.rantai.length) {   // apakah langkah ini mengunci meja (gaple)? untung kalau titik sisaku paling sedikit, rugi −20 kalau kalah hitungan
+      const nL = sisi === 'L' ? baru : G.L, nR = sisi === 'R' ? baru : G.R, cocok = x => x[0] === nL || x[1] === nL || x[0] === nR || x[1] === nR;
+      if (!G.pl.some(q => q.tangan.some(x => x !== k && cocok(x)))) { const aku = jumlah(p.tangan) - titik(k), menang = G.pl.every(q => q === p || jumlah(q.tangan) >= aku); s += menang ? 60 : -40; }
+    }
+    if (s > bs) { bs = s; best = [ki, sisi]; }
+  }));
+  return best;
+}
+function akhirRonde(menang, cara, gp = -1) {   // cara: 'habis' · 'gaple' (gp = yang menggaple) · 'mati'
+  G.selesai = true; let alasan = '';
+  if (cara !== 'habis') {   // hitung titik: paling sedikit menang (seri → yang menggaple diutamakan, lalu urutan giliran)
+    const j = G.pl.map(p => jumlah(p.tangan)), min = Math.min(...j); menang = gp >= 0 && j[gp] === min ? gp : j.indexOf(min);
+    alasan = cara === 'gaple' ? `${G.pl[gp].nm} menggaple · dihitung, titik paling sedikit menang` : 'Meja mati · dihitung, titik paling sedikit menang';
+  }
+  ubahPoin(menang, 10);   // pemenang ronde +10
+  if (cara === 'gaple' && gp !== menang) { ubahPoin(gp, -20); alasan += ` · ${G.pl[gp].nm} menggaple tapi kalah hitungan −20`; }
+  const dapat = 10; G.mulai = menang; gambarSemua();
+  bunyi(660, .15, 'triangle', .3); setTimeout(() => bunyi(880, .2, 'triangle', .3), 140);
+  const maks = Math.max(...G.pl.map(p => p.poin)), juara = maks >= TARGET ? G.pl.findIndex(p => p.poin === maks) : -1;
+  setTimeout(() => layarHasil(menang, dapat, alasan, juara), 900);
+}
+function layarHasil(m, dapat, alasan, juara) {
+  const baris = G.pl.map((p, i) => `<tr class="${i === m ? 'men' : ''}"><td>${p.av} ${p.nm}${i === m ? ' 🏆' : ''}</td><td><div class="sisa">${p.tangan.map(k => svgKartu(k[0], k[1], false)).join('') || '—'}</div></td><td>${p.tangan.length ? jumlah(p.tangan) + ' titik' : 'habis'}</td><td>${p.d > 0 ? '+' : ''}${p.d}</td><td><b>${p.poin}</b></td></tr>`).join('');
+  if (juara >= 0) {
+    const urut = G.pl.slice().sort((a, b) => b.poin - a.poin);
+    buka(`<h2>${juara === 0 ? '🎉 Kamu Juara Gaple!' : '🏆 ' + G.pl[juara].nm + ' Juara'}</h2><p>Target ${TARGET} poin tercapai di ronde ${G.ronde}</p><table>${urut.map((p, i) => `<tr class="${i === 0 ? 'men' : ''}"><td>${['🥇', '🥈', '🥉', '4.'][i]} ${p.av} ${p.nm}</td><td><b>${p.poin} poin</b></td></tr>`).join('')}</table><button id="hMain">Main Lagi</button><button class="dua" id="hMenu">Menu</button>`);
+    $('#hMain').onclick = () => { tutup(); pertandinganBaru(); }; $('#hMenu').onclick = keMenu; return;
+  }
+  buka(`<h2>${m === 0 ? 'Kamu menang ronde ini!' : G.pl[m].nm + ' menang ronde'}</h2><p>${alasan || 'Kartunya habis duluan'} · pemenang +${dapat}</p><table><tr><td>Pemain</td><td>Sisa kartu</td><td>Titik</td><td>Ronde ini</td><td>Total</td></tr>${baris}</table><button id="hLanjut">Ronde ${G.ronde + 1} ▶</button><button class="dua" id="hMenu">Menu</button>`);
+  $('#hLanjut').onclick = () => { tutup(); rondeBaru(); }; $('#hMenu').onclick = keMenu;
+}
+
+/* ---------- tata letak rantai: memanjang ke kiri & kanan, berbelok bila sampai tepi meja (ular) ---------- */
+function tataRantai(maxX) {
+  const out = []; const i0 = G.rantai.findIndex(x => x.sisi === 'T'); if (i0 < 0) return out;
+  const t0 = G.rantai[i0], b0 = balak(t0.k), len0 = b0 ? 1 : 2;
+  out.push({ e: t0, cx: 0, cy: 0, w: b0 ? 1 : 2, h: b0 ? 2 : 1, kiriAtas: t0.a, kananBawah: t0.b });
+  const lengan = (daftar, h0, v) => {   // h0: arah mendatar awal (+1 kanan / -1 kiri), v: arah belok (+1 turun / -1 naik)
+    let cx = h0 * len0 / 2, cy = 0, dx = h0, dy = 0, h = h0, tebal = b0 ? 1 : .5, tegak = 0;
+    daftar.forEach(e => {
+      const bl = balak(e.k);
+      if (dx && (cx + dx * (bl ? 1 : 2)) * dx > maxX) { cx = cx - h * .5; cy = cy + v * tebal; dx = 0; dy = v; tegak = 0; }   // sampai tepi → belok 1 kartu tegak
+      else if (dy && tegak >= 1) { cx = cx - h * .5; cy = cy - v * .5; h = -h; dx = h; dy = 0; }   // setelah 1 kartu tegak → mendatar balik arah
+      const lintang = dx !== 0 && bl, L = lintang ? 1 : 2, mendatar = dx !== 0 ? !lintang : false;   // balak melintang hanya di baris mendatar
+      const ccx = cx + dx * L / 2, ccy = cy + dy * L / 2;
+      let kA, kB; if (dx) { kA = dx > 0 ? e.a : e.b; kB = dx > 0 ? e.b : e.a; } else { kA = dy > 0 ? e.a : e.b; kB = dy > 0 ? e.b : e.a; }   // sisi yang menempel kartu sebelumnya = angka a
+      out.push({ e, cx: ccx, cy: ccy, w: mendatar ? 2 : 1, h: mendatar ? 1 : 2, kiriAtas: kA, kananBawah: kB });
+      cx += dx * L; cy += dy * L; tebal = lintang ? 1 : .5; if (dy) tegak++;
+    });
+    return { x: cx + dx * .7, y: cy + dy * .7 };
+  };
+  const ki = G.rantai.slice(0, i0).reverse(), ka = G.rantai.slice(i0 + 1);
+  G._uL = lengan(ki, -1, -1); G._uR = lengan(ka, 1, 1);
+  return out;
+}
+function gambarRantai() {
+  const m = $('#meja'), W = m.clientWidth, H = m.clientHeight, el = $('#rantai');
+  const s0 = Math.min(H * .11, 44), maxX = Math.max(4, (W - 210) / s0 / 2 - .5);   // ukuran kartu diusahakan besar; rantai berbelok sebelum menyentuh pemain kiri/kanan
+  const L = tataRantai(maxX); if (!L.length) { el.innerHTML = ''; G._sk = null; return; }
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; L.forEach(t => { x0 = Math.min(x0, t.cx - t.w / 2); x1 = Math.max(x1, t.cx + t.w / 2); y0 = Math.min(y0, t.cy - t.h / 2); y1 = Math.max(y1, t.cy + t.h / 2); });
+  [G._uL, G._uR].forEach(u => { x0 = Math.min(x0, u.x - .6); x1 = Math.max(x1, u.x + .6); y0 = Math.min(y0, u.y - .6); y1 = Math.max(y1, u.y + .6); });
+  const padX = 105, padY = 46, s = Math.min(s0, (W - padX * 2) / (x1 - x0), (H - padY * 2) / (y1 - y0)), ox = W / 2 - (x0 + x1) / 2 * s, oy = H / 2 - (y0 + y1) / 2 * s;
+  G._sk = { s, ox, oy };
+  el.innerHTML = L.map(t => `<div class="kt" style="left:${ox + (t.cx - t.w / 2) * s}px;top:${oy + (t.cy - t.h / 2) * s}px;width:${t.w * s - 2}px;height:${t.h * s - 2}px">${svgKartu(t.kiriAtas, t.kananBawah, t.w > t.h)}</div>`).join('');
+}
+function letakUjung() {
+  const uL = $('#ujungL'), uR = $('#ujungR'); uL.classList.remove('on'); uR.classList.remove('on');
+  const kk = G.pilih >= 0 && G.pl[0].tangan[G.pilih]; $('#aksi').classList.remove('duaUj');
+  if (G.giliran !== 0 || G.selesai || !kk || !G._sk) return; const u = bisaDi(kk), { s, ox, oy } = G._sk, m = $('#meja'), jepit = (v, a) => Math.max(22, Math.min(a - 22, v));
+  if (u.length > 1) $('#aksi').classList.add('duaUj');   // tombol cadangan Kiri / Kanan
+  if (u.includes('L')) { uL.style.left = jepit(ox + G._uL.x * s, m.clientWidth) + 'px'; uL.style.top = jepit(oy + G._uL.y * s, m.clientHeight) + 'px'; uL.classList.add('on'); }
+  if (u.includes('R')) { uR.style.left = jepit(ox + G._uR.x * s, m.clientWidth) + 'px'; uR.style.top = jepit(oy + G._uR.y * s, m.clientHeight) + 'px'; uR.classList.add('on'); }
+}
+
+/* ---------- tampilan ---------- */
+function gambarSemua() {
+  if (!G) return;
+  ['#p1', '#p2', '#p3'].forEach((id, i) => { const p = G.pl[i + 1], e = $(id); e.classList.toggle('giliran', G.giliran === i + 1 && !G.selesai);
+    e.innerHTML = `<div class="av">${avH(p)}${G.giliran === i + 1 && G.batasT ? `<span class="wkt">${Math.max(0, Math.ceil((G.batasT - Date.now()) / 1000))}</span>` : ''}</div><div class="nm">${esc(p.nm)}<small>${p.poin} poin · ${p.tangan.length} kartu</small></div><div class="tumpuk">${'<i></i>'.repeat(p.tangan.length)}</div>`; });
+  $('#saya').classList.toggle('giliran', G.giliran === 0 && !G.selesai); $('#poin0').textContent = G.pl[0].poin + ' poin';
+  $('#saya .av').innerHTML = avH(G.pl[0]) + (G.giliran === 0 && G.batasT && !G.selesai ? `<span class="wkt">${Math.max(0, Math.ceil((G.batasT - Date.now()) / 1000))}</span>` : ''); $('#saya b').textContent = ON ? G.pl[0].nm : 'Kamu';
+  $('#info').textContent = `${ON ? 'Online ' + ON.code + ' · ' : ''}Ronde ${G.ronde} · target ${ON ? ON.target : TARGET} poin`;
+  const giliranku = G.giliran === 0 && !G.selesai;
+  $('#tangan').innerHTML = G.pl[0].tangan.map((k, i) => { const b = giliranku && bisaDi(k).length; return `<button class="kartu ${giliranku ? (b ? 'bisa' : 'redup') : ''} ${G.pilih === i ? 'pilih' : ''}" data-i="${i}">${svgKartu(k[0], k[1], false)}</button>`; }).join('');
+  $('#bPas').disabled = ON ? true : !(giliranku && !G.pl[0].tangan.some(k => bisaDi(k).length));   // online: server melewatkan otomatis
+  gambarRantai(); letakUjung();
+}
+function pesan(t) { $('#pesan').textContent = t; }
+function gelembung(pi, t) {
+  if (!t) return; const m = $('#meja'), g = document.createElement('div'); g.className = 'gel'; g.textContent = t;
+  const pos = [[.5, .86], [.14, .5], [.5, .2], [.86, .5]][pi]; g.style.left = pos[0] * m.clientWidth + 'px'; g.style.top = pos[1] * m.clientHeight + 'px'; g.style.transform = 'translate(-50%,-50%)';
+  m.appendChild(g); setTimeout(() => g.remove(), 1100);
+}
+function buka(h) { $('#kotak').innerHTML = h; $('#lapis').classList.add('on'); }
+function tutup() { $('#lapis').classList.remove('on'); }
+const LOBI = (new URLSearchParams(location.search).get('lobi') || '').replace(/\D/g, '').slice(0, 4);   // datang dari lobi Main Bareng
+const MENU = new URLSearchParams(location.search).has('uji') ? 'game-uji.html' : 'game.html';
+function keMenu() { if (ON) { kirim({ t: 'gpKeluar' }); onlineTutup(); } location.href = MENU + (LOBI ? '?lobi=' + LOBI : ''); }
+
+$('#tangan').addEventListener('click', e => {
+  const b = e.target.closest('.kartu'); if (!b || !G || G.giliran !== 0 || G.selesai) return; const i = +b.dataset.i, u = bisaDi(G.pl[0].tangan[i]);
+  if (!u.length) { bunyi(160, .1, 'sine', .15); return; }
+  if (u.length === 1 || !G.rantai.length) { pasangSaya(i, u[0]); return; }
+  G.pilih = G.pilih === i ? -1 : i; pesan('Pilih ujung: ketuk lingkaran kuning di meja'); gambarSemua();
+});
+$('#ujungL').onclick = () => { if (G.pilih >= 0) pasangSaya(G.pilih, 'L'); };
+$('#ujungR').onclick = () => { if (G.pilih >= 0) pasangSaya(G.pilih, 'R'); };
+$('#bKiri').onclick = () => $('#ujungL').onclick(); $('#bKanan').onclick = () => $('#ujungR').onclick();
+function pasangSaya(i, sisi) { if (!G || G.giliran !== 0 || G.selesai || !G.pl[0].tangan[i]) return; if (!ON) return pasang(0, i, sisi); const k = G.pl[0].tangan[i]; G.pilih = -1; G.selesai = true; gambarSemua(); kirim({ t: 'gpMain', k, sisi }); }
+$('#bPas').onclick = () => { if (G.giliran === 0 && !G.selesai) lewat(0); };
+$('#kembali').onclick = keMenu;
+addEventListener('resize', () => gambarSemua());
+function bukaAturan(awal, dariBeranda) {
+  buka(`<h2>Gaple Pos Ronda</h2><p>${awal ? 'Kamu melawan 3 bot' : '4 pemain'} · semua saling lawan</p>
+  <div class="aturan">• 28 kartu domino, tiap pemain dapat 7. Semua mulai dari <b>0 poin</b> (bisa minus).<br>• Ronde pertama dimulai pemegang <b>balak 6</b> (6|6). Sambung kartu ke ujung kiri / kanan dengan <b>angka yang sama</b>.<br>• Tidak punya kartu yang cocok = <b>lewat −10</b>, dan yang membuatmu lewat (pemasang kartu terakhir) <b>+10</b>.<br>• Kartu habis duluan = <b>menang ronde +10</b>.<br>• <b>Gaple</b>: meja terkunci (mis. ujung 6 dan 6 / 5 dan 5 yang sudah habis) → 3 lawan lewat, yang menggaple dapat +10 dari tiap yang lewat. Lalu titik kartu dihitung: paling sedikit <b>menang +10</b>. Kalau yang menggaple ternyata kalah hitungan, ia <b>−20</b>.<br>• Pemenang ronde memulai ronde berikutnya dengan kartu bebas.<br>• <b>Poin Gaple (online)</b>: poin tiap ronde online ditambahkan ke total kamu (masuk 🏆 10 Besar). Dihitung kalau di meja ada minimal 2 pemain sungguhan. Paling rendah <b>−100</b>; kalau minus, otomatis <b>pulih ke 0 setelah 3 hari</b>. Main Sendiri tidak dihitung.</div>
+  ${ON ? '' : `<p>Target poin juara:</p><div class="atur">${[50, 100, 150].map(t => `<button data-t="${t}" class="${t === TARGET ? 'on' : ''}">${t}</button>`).join('')}</div>`}
+  <button id="aMulai">${awal ? 'Mulai Main' : dariBeranda ? '← Kembali' : 'Lanjut'}</button>`);
+  $('#kotak').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TARGET = +b.dataset.t; try { localStorage.setItem('gpTarget', TARGET); } catch (e) { } $('#kotak').querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); gambarSemua(); });
+  $('#aMulai').onclick = () => { tutup(); if (awal) pertandinganBaru(); else if (dariBeranda) beranda(); };
+}
+/* ===================== GAPLE ONLINE (mabar 4 orang · mic · chat) =====================
+   Server (gaple-server.js) yang mengocok & menjadi wasit. HP ini hanya menampilkan & mengirim langkah.
+   Kursi diputar supaya kita selalu di bawah. Kursi kosong / pemain keluar dijalankan bot. */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const avH = p => p && p.f ? `<img src="${esc(p.f)}" alt="">` + (p.mic ? '<span class="mk">🎤</span>' : '') : `${esc((p && p.av) || '🙂')}${p && p.mic ? '<span class="mk">🎤</span>' : ''}`;
+const UJI = new URLSearchParams(location.search).has('uji'), WS_URL = UJI ? 'wss://game.kalensari.web.id/ws-uji' : 'wss://game.kalensari.web.id/ws';
+let ON = null;   // { ws, code, aku, target, host, state, kursi, last }
+const NAMA_SAYA = () => { try { return (localStorage.getItem('kgName') || '').trim().slice(0, 16) || 'Pemain'; } catch (e) { return 'Pemain'; } };
+const FOTO_SAYA = () => { try { return localStorage.getItem('kgFoto') || ''; } catch (e) { return ''; } };
+const PID = () => { try { let p = localStorage.getItem('kgPid'); if (!p) { p = Math.random().toString(36).slice(2, 12); localStorage.setItem('kgPid', p); } return p; } catch (e) { return ''; } };
+function kirim(o) { if (ON && ON.ws && ON.ws.readyState === 1) ON.ws.send(JSON.stringify(o)); }
+function onlineSambung(lalu) {
+  if (ON && ON.ws && ON.ws.readyState <= 1) { if (ON.ws.readyState === 1) lalu(); else ON.antri.push(lalu); return; }
+  buka(`<h2>Menyambung…</h2><p>Menghubungkan ke server Kalensari Game</p>`);
+  const ws = new WebSocket(WS_URL); ON = { ws, antri: [lalu], code: '', aku: 0, target: 100 }; document.body.classList.add('online');
+  ws.onopen = () => { let sesi = ''; try { sesi = localStorage.getItem('kalensari_sesi_pembeli') || ''; } catch (e) { }
+    ws.send(JSON.stringify({ t: 'hello', name: NAMA_SAYA(), v: 'gp', pid: PID(), sesi })); const f = FOTO_SAYA(); if (f && f.length <= 9000) ws.send(JSON.stringify({ t: 'foto', f }));
+    ON.antri.splice(0).forEach(fn => fn()); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } terima(m); };
+  ws.onclose = () => { if (!ON || ON.ws !== ws) return; const ada = !!ON.code; onlineTutup(); buka(`<h2>Koneksi terputus</h2><p>${ada ? 'Kamu keluar dari room. Kursimu dijalankan bot.' : 'Tidak bisa terhubung ke server.'}</p><button id="hBeranda">Kembali</button>`); $('#hBeranda').onclick = () => beranda(); };
+}
+function onlineTutup() { if (!ON) return; const w = ON.ws; ON = null; try { w.close(); } catch (e) { } voiceMati(); document.body.classList.remove('online'); $('#chatP').classList.remove('on'); }
+function terima(m) {
+  if (!ON) return;
+  if (m.t === 'gpRoom') return terimaRoom(m);
+  if (m.t === 'gpErr') { buka(`<h2>Oops</h2><p>${esc(m.x)}</p><button id="hBeranda">Kembali</button>`); $('#hBeranda').onclick = () => { if (!ON.code) { if (LOBI) keMenu(); else beranda(); } else lobi(ON.last); }; return; }
+  if (m.t === 'gpInfo') { pesan(m.x); if (m.putus) voiceTutup(m.putus); return; }
+  if (m.t === 'gpKeluar') { ON.code = ''; return; }
+  if (m.t === 'gpPoin') { simpanPoin(m.aku, { top: m.top, min: m.min, pulihHari: m.pulihHari }); const f = ON.poinLalu; ON.poinLalu = null; if (f) f(); return; }
+  if (m.t === 'akun') { kirim({ t: 'gpPoin' }); return; }
+  if (m.t === 'gpChat') return chatMasuk(m);
+  if (m.t === 'gpIce') { VOICE.ice = m.s; voiceSync(); return; }
+  if (m.t === 'gpRtc') return voiceTerima(m);
+}
+const disp = s => (s - ON.aku + 4) % 4;   // kursi server → posisi layar (0 = kita, bawah)
+function terimaRoom(m) {
+  if (m.total) simpanPoin(m.total);
+  const baru = ON.code !== m.code; ON.code = m.code; ON.aku = m.aku; ON.target = m.target; ON.host = m.host === m.aku; ON.state = m.state; ON.kursi = m.kursi; ON.last = m;
+  if (baru) { try { history.replaceState(null, '', location.pathname + '?room=' + m.code + (UJI ? '&uji=1' : '') + (LOBI ? '&lobi=' + LOBI : '')); } catch (e) { } voiceSiap(); }
+  voiceSync();
+  if (m.state === 'lobi') { G = null; $('#tangan').innerHTML = ''; $('#rantai').innerHTML = '';['#p1', '#p2', '#p3'].forEach(i => $(i).innerHTML = ''); return lobi(m); }
+  // bangun G (tampilan) dari keadaan server
+  const pl = [0, 1, 2, 3].map(d => { const s = (d + m.aku) % 4, k = m.kursi[s]; return { nm: k.n, av: k.av || '🙂', f: k.f, mic: k.mic, bot: k.bot, poin: k.poin, d: k.d, tangan: s === m.aku ? m.tangan : new Array(k.jml).fill(null) }; });
+  const pilihLama = G && G.pilih >= 0 && G.giliran === 0 ? G.pilih : -1;
+  G = { pl, ronde: m.ronde, rantai: m.rantai, L: m.L, R: m.R, giliran: m.giliran < 0 ? -1 : disp(m.giliran), selesai: m.state !== 'main', wajib: m.wajib ? [6, 6] : null, pilih: -1, batasT: m.batas ? Date.now() + m.batas : 0 };
+  if (pilihLama >= 0 && G.giliran === 0 && !G.selesai && pl[0].tangan[pilihLama]) G.pilih = pilihLama;
+  const ev = m.ev;
+  if (ev) {
+    if (ev.k === 'pasang') { klak(); if (ev.balak) gelembung(disp(ev.i), 'Balak!'); if (ev.gaple) { pesan(`${m.kursi[ev.i].n} GAPLE! Meja terkunci`); bunyi(300, .25, 'sawtooth', .2); } }
+    if (ev.k === 'lewat') { bunyi(220, .12, 'sine', .18); gelembung(disp(ev.i), ev.n ? 'Lewat −10' : 'Lewat'); if (ev.n) setTimeout(() => gelembung(disp(ev.c), '+10'), 350); }
+    if (ev.k === 'ronde') pesan(m.ronde === 1 ? `${m.kursi[ev.i].n} memegang balak 6 — mulai duluan` : `Ronde ${m.ronde} · ${m.kursi[ev.i].n} mulai`);
+  }
+  if (m.state === 'main') { tutup(); if (G.giliran === 0) pesan(G.pl[0].tangan.some(k => bisaDi(k).length) ? 'Giliranmu — ketuk kartu yang cocok' : 'Tidak ada kartu yang cocok — lewat'); else if (!ev || ev.k !== 'ronde') pesan(`Giliran ${G.pl[G.giliran].nm}…`); }
+  gambarSemua();
+  if (m.state === 'hasil' && m.hasil) setTimeout(() => { if (ON && ON.last === m) hasilOnline(m); }, ev && ev.k === 'akhir' ? 900 : 1200);
+}
+setInterval(() => { if (G && G.batasT && !G.selesai) gambarSemua(); }, 1000);   // hitung mundur giliran
+// penjaga macet (main sendiri): giliran bot tak jalan > 6 dtk → jalankan lagi
+setInterval(() => { if (ON || !G || G.selesai || $('#lapis').classList.contains('on') || !G.pl[G.giliran] || !G.pl[G.giliran].bot) return; if (Date.now() - (G.tJalan || 0) > 6000) { G.langkah++; jalan(G.langkah); } }, 2000);
+function hasilOnline(m) {
+  const h = m.hasil, men = h.menang;
+  if (m.juara >= 0) {
+    const urut = m.kursi.map((k, i) => ({ k, i })).sort((a, b) => b.k.poin - a.k.poin);
+    buka(`<h2>${m.juara === m.aku ? '🎉 Kamu Juara Gaple!' : '🏆 ' + esc(m.kursi[m.juara].n) + ' Juara'}</h2><p>Target ${m.target} poin tercapai di ronde ${m.ronde}</p>${m.hitung ? `<div class="poinKu" id="poinHasil">${teksPoin()}</div>` : ''}<table>${urut.map((x, j) => `<tr class="${j === 0 ? 'men' : ''}"><td>${['🥇', '🥈', '🥉', '4.'][j]} ${esc(x.k.n)}${x.i === m.aku ? ' (kamu)' : ''}</td><td><b>${x.k.poin} poin</b></td></tr>`).join('')}</table>
+    ${ON.host ? '<button id="hLagi">Main Lagi</button>' : '<p>Menunggu host memulai lagi…</p>'}<button class="dua" id="hMenu">Keluar</button>`);
+    if ($('#hLagi')) $('#hLagi').onclick = () => kirim({ t: 'gpLagi' }); $('#hMenu').onclick = keMenu; return;
+  }
+  const baris = m.kursi.map((k, i) => `<tr class="${i === men ? 'men' : ''}"><td>${esc(k.n)}${i === m.aku ? ' (kamu)' : ''}${i === men ? ' 🏆' : ''}</td><td><div class="sisa">${(h.tangan[i] || []).map(x => svgKartu(x[0], x[1], false)).join('') || '—'}</div></td><td>${(h.tangan[i] || []).length ? jumlah(h.tangan[i]) + ' titik' : 'habis'}</td><td>${k.d > 0 ? '+' : ''}${k.d}</td><td><b>${k.poin}</b></td></tr>`).join('');
+  const dk = m.catat && m.catat[m.aku] != null ? m.catat[m.aku] : null, dTx = dk == null ? '' : ` <span class="${dk < 0 ? 'min' : 'plus'}">(${dk > 0 ? '+' : ''}${dk})</span>`;
+  const poinH = m.hitung ? `<div class="poinKu" id="poinHasil" data-d='${dTx}'>${teksPoin(dTx)}</div>` : `<div class="poinKu"><small>Ronde ini tidak masuk total Poin Gaple — butuh minimal 2 pemain sungguhan di meja</small></div>`;
+  buka(`<h2>${men === m.aku ? 'Kamu menang ronde ini!' : esc(m.kursi[men].n) + ' menang ronde'}</h2><p>${esc(h.alasan)} · pemenang +10</p>${poinH}<table><tr><td>Pemain</td><td>Sisa kartu</td><td>Titik</td><td>Ronde ini</td><td>Total</td></tr>${baris}</table>
+  ${ON.host ? `<button id="hLanjut">Ronde ${m.ronde + 1} ▶</button>` : `<p>Ronde ${m.ronde + 1} dimulai host (otomatis ±12 dtk)</p>`}<button class="dua" id="hMenu">Keluar</button>`);
+  if ($('#hLanjut')) $('#hLanjut').onclick = () => kirim({ t: 'gpLanjut' }); $('#hMenu').onclick = keMenu;
+}
+function lobi(m) {
+  const link = location.origin + location.pathname + '?room=' + m.code + (UJI ? '&uji=1' : '');
+  const kursi = m.kursi.map((k, i) => k ? `<div><div class="av">${avH(k)}</div><b>${esc(k.n)}</b><br><small>${i === m.host ? '👑 Host' : k.bot ? 'Bot' : 'Siap'}${i === m.aku ? ' · kamu' : ''}</small></div>` : `<div class="kos"><div class="av">➕</div><b>Kosong</b><br><small>${m.pub ? 'mencari pemain…' : 'diisi bot saat mulai'}</small></div>`).join('');
+  buka(`<h2>${m.pub ? 'Mencari Lawan…' : 'Room Gaple'}</h2>${m.pub ? `<p>Menunggu pemain lain${m.tunggu ? ` · mulai otomatis ±${Math.ceil(m.tunggu / 1000)} dtk (sisanya bot)` : ''}</p>` : `<p>Ajak teman pakai kode ini:</p><div class="kode">${m.code}</div>`}
+   <div class="kursi4">${kursi}</div>
+   ${!m.pub ? `<p>Target poin: ${ON.host ? `</p><div class="atur">${[50, 100, 150].map(t => `<button data-t="${t}" class="${t === m.target ? 'on' : ''}">${t}</button>`).join('')}</div>` : `<b>${m.target}</b></p>`}` : ''}
+   ${!m.pub ? `<button class="dua" id="lWa">📲 Ajak lewat WhatsApp</button>` : ''}${ON.host ? `<button id="lMulai">▶ Mulai${m.kursi.some(k => !k) ? ' (kursi kosong = bot)' : ''}</button>` : `<p>Menunggu host menekan Mulai…</p>`}<button class="dua" id="lKeluar">Keluar</button>
+   <div class="poinKu">${teksPoin()}</div>
+   <p style="margin-top:8px">🎙️ Mic & 💬 chat ada di tombol kanan atas</p>`);
+  $('#kotak').querySelectorAll('[data-t]').forEach(b => b.onclick = () => kirim({ t: 'gpTarget', target: +b.dataset.t }));
+  if ($('#lWa')) $('#lWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(`Ayo main Gaple Pos Ronda bareng! 🁫\nKode room: ${m.code}\n${link}`), '_blank');
+  if ($('#lMulai')) $('#lMulai').onclick = () => kirim({ t: 'gpMulai' });
+  $('#lKeluar').onclick = () => { if (LOBI) return keMenu(); kirim({ t: 'gpKeluar' }); onlineTutup(); beranda(); };
+}
+if (!window._lobiT) window._lobiT = setInterval(() => { if (ON && ON.state === 'lobi' && ON.last && ON.last.pub && ON.last.tunggu) { ON.last.tunggu = Math.max(0, ON.last.tunggu - 1000); lobi(ON.last); } }, 1000);
+
+/* ---------- beranda: main sendiri / online ---------- */
+function beranda() {
+  try { history.replaceState(null, '', location.pathname + (UJI ? '?uji=1' : '')); } catch (e) { }
+  buka(`<h2>Gaple Pos Ronda</h2><p>Domino gaple · 4 pemain saling lawan</p>
+  <div class="pilihMain"><button id="bSolo">🤖 Main Sendiri<br><small>lawan 3 bot</small></button><button id="bOnline">🌐 Main Online<br><small>mabar · mic · chat</small></button></div>
+  <div id="onPilih" style="display:none"><div class="pilihMain"><button class="dua" id="bMB">👥 Main Bareng<br><small>buat lobi & ajak teman</small></button><button class="dua" id="bCepat">🎲 Cari Acak<br><small>main dengan siapa saja</small></button></div>
+  <p>Mau gabung lobi teman? Buka <b>Main Bareng</b> di menu game lalu masukkan kodenya.</p></div>
+  <div id="poinKu" class="poinKu">🏅 Poin Gaple: <b>…</b></div>
+  <button class="dua" id="bAt">❔ Aturan & poin</button> <button class="dua" id="bTop">🏆 10 Besar</button> <button class="dua" id="bMenu">← Menu Game</button>`);
+  $('#bSolo').onclick = () => bukaAturan(true); $('#bTop').onclick = () => bukaPapan();
+  ambilPoin(tampilPoinKu);
+  $('#bOnline').onclick = () => { $('#onPilih').style.display = 'block'; };
+  $('#bMB').onclick = () => { location.href = MENU + '?mb=gaple'; };   // room bareng teman dibuat di lobi Main Bareng
+  $('#bCepat').onclick = () => onlineSambung(() => kirim({ t: 'gpCepat' }));
+  $('#bAt').onclick = () => bukaAturan(false, true); $('#bMenu').onclick = keMenu;
+}
+
+/* ---------- poin gaple berlanjut (online) ---------- */
+let POINKU = null;   // { p, pulihT (jam pemulihan ke 0), top, min, pulihHari }
+function sisaWaktu(ms) {   // "2 hari 5 jam" · "3 jam 12 menit" · "8 menit"
+  const mnt = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(mnt / 1440), j = Math.floor(mnt % 1440 / 60), m = mnt % 60;
+  return h ? `${h} hari${j ? ' ' + j + ' jam' : ''}` : j ? `${j} jam${m ? ' ' + m + ' menit' : ''}` : `${m} menit`;
+}
+function simpanPoin(a, ext) { POINKU = Object.assign(POINKU || {}, ext || {}, { p: a.p, pulihT: a.pulih ? Date.now() + a.pulih : 0 }); }
+function teksPoin(withD) {   // HTML total poin + hitung mundur pemulihan
+  if (!POINKU) return '🏅 Poin Gaple: <b>…</b>';
+  let h = `🏅 Poin Gaple: <b class="${POINKU.p < 0 ? 'min' : ''}">${POINKU.p}</b>${withD || ''}${POINKU.p <= -100 ? ' <span class="min">· batas terendah</span>' : ''}`;
+  if (POINKU.p < 0 && POINKU.pulihT) { const s = POINKU.pulihT - Date.now(); h += s > 0 ? `<small>⏳ pulih ke 0 dalam <b>${sisaWaktu(s)}</b> lagi</small>` : '<small>⏳ segera pulih ke 0</small>'; }
+  return h;
+}
+function tampilPoinKu() { const e = $('#poinKu'); if (e) e.innerHTML = teksPoin(); }
+setInterval(() => { tampilPoinKu(); const e = $('#poinHasil'); if (e && POINKU && POINKU.pulihT) e.innerHTML = teksPoin(e.dataset.d || ''); if (POINKU && POINKU.pulihT && Date.now() > POINKU.pulihT + 5000) { POINKU.pulihT = 0; ambilPoin(tampilPoinKu); } }, 30000);
+function ambilPoin(lalu) {   // minta total poin & 10 besar ke server (pakai koneksi online kalau ada, kalau tidak koneksi sebentar)
+  if (ON && ON.ws && ON.ws.readyState === 1) { ON.poinLalu = lalu; kirim({ t: 'gpPoin' }); return; }
+  let ws; try { ws = new WebSocket(WS_URL); } catch (e) { return; }
+  const tutup = () => { try { ws.close(); } catch (e) { } }, batas = setTimeout(tutup, 8000); let akun = false, kali = 0;
+  ws.onopen = () => { let sesi = ''; try { sesi = localStorage.getItem('kalensari_sesi_pembeli') || ''; } catch (e) { } ws.send(JSON.stringify({ t: 'hello', name: NAMA_SAYA(), v: 'gp', pid: PID(), sesi })); ws.send(JSON.stringify({ t: 'gpPoin' })); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    if (m.t === 'akun' && !akun) { akun = true; ws.send(JSON.stringify({ t: 'gpPoin' })); }   // sudah login: ambil ulang poin akun
+    if (m.t === 'gpPoin') { simpanPoin(m.aku, { top: m.top, min: m.min, pulihHari: m.pulihHari }); lalu && lalu(); if (++kali >= 2 || !localStorage.getItem('kalensari_sesi_pembeli')) setTimeout(() => { clearTimeout(batas); tutup(); }, akun || kali >= 2 ? 0 : 2500); } };
+}
+function bukaPapan() {
+  buka(`<h2>🏆 10 Besar Gaple</h2><p>Total poin dari permainan online</p><div id="papanIsi"><p>Memuat…</p></div><button class="dua" id="pKembali">Kembali</button>`);
+  $('#pKembali').onclick = () => { if (ON && ON.code && ON.last) lobi(ON.last); else beranda(); };
+  ambilPoin(() => { const e = $('#papanIsi'); if (!e) return; const t = POINKU.top || [];
+    e.innerHTML = (t.length ? `<table>${t.map((x, i) => `<tr class="${i === 0 ? 'men' : ''}"><td>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(x.n)}</td><td><b>${x.p}</b> poin</td></tr>`).join('')}</table>` : '<p>Belum ada yang main online.</p>') + `<div class="poinKu">${teksPoin()}</div>`; });
+}
+
+/* ---------- chat ---------- */
+const CHAT_CEPAT = ['Halo semua 👋', 'Mantap 👍', 'Wkwkwk 😂', 'Gaple! 😎', 'Ayo cepet 🙏', 'Waduh 😱', 'GG 👏'];
+$('#chatP .cepat').innerHTML = CHAT_CEPAT.map(x => `<button type="button">${x}</button>`).join('');
+$('#chatP .cepat').onclick = e => { const b = e.target.closest('button'); if (b) kirim({ t: 'gpChat', x: b.textContent }); };
+$('#chatF').onsubmit = e => { e.preventDefault(); const i = $('#chatIn'), x = i.value.trim(); if (x) kirim({ t: 'gpChat', x }); i.value = ''; };
+$('#bChat').onclick = () => { $('#chatP').classList.toggle('on'); $('#bChat').textContent = '💬'; };
+function chatMasuk(m) {
+  const d = disp(m.i), L = $('#chatLog'); L.insertAdjacentHTML('beforeend', `<div><b>${esc(m.n)}:</b> ${esc(m.x)}</div>`); while (L.children.length > 40) L.firstChild.remove(); L.scrollTop = 1e6;
+  const g = document.createElement('div'), me = $('#meja'); g.className = 'gel chat'; g.textContent = m.x; const pos = [[.5, .78], [.16, .3], [.5, .3], [.84, .3]][d];
+  g.style.left = pos[0] * me.clientWidth + 'px'; g.style.top = pos[1] * me.clientHeight + 'px'; g.style.transform = 'translate(-50%,-50%)'; me.appendChild(g); setTimeout(() => g.remove(), 3500);
+  if (!$('#chatP').classList.contains('on') && d !== 0) $('#bChat').textContent = '💬•';
+  bunyi(700, .05, 'sine', .12);
+}
+
+/* ---------- mic (WebRTC antar-HP, server hanya meneruskan jabat tangan) ---------- */
+const VOICE = { siap: false, ice: null, mic: false, spk: true, track: null, pcs: new Map() };
+function volObrolan() { try { const x = localStorage.getItem('kgVolPObrolan'); if (x !== null) return +x / 100; const o = localStorage.getItem('kgVolObrolan'); if (o !== null) return [0, .45, .8, 1][+o]; } catch (e) { } return .8; }
+function voiceSiap() { if (VOICE.siap || !window.RTCPeerConnection) return; VOICE.siap = true; kirim({ t: 'gpIce' }); voiceTombol(); }
+function voiceTombol() { const m = $('#bMic'), k = $('#bSpk'); m.textContent = VOICE.mic ? '🎤' : '🎙️'; m.classList.toggle('nyala', VOICE.mic); k.textContent = VOICE.spk ? '🔊' : '🔈'; k.classList.toggle('mati', !VOICE.spk); }
+function voiceLawan() { return ON && ON.kursi ? ON.kursi.filter((k, i) => k && !k.bot && i !== ON.aku && k.id > 0).map(k => k.id) : []; }
+function idSaya() { return ON && ON.kursi && ON.kursi[ON.aku] ? ON.kursi[ON.aku].id : 0; }
+function voiceSync() {
+  if (!VOICE.siap || !VOICE.ice || !ON) return; const mau = new Set(voiceLawan());
+  VOICE.pcs.forEach((P, id) => { if (!mau.has(id) || (P.pc.connectionState !== 'connected' && performance.now() - P.t > 15000)) voiceTutup(id); });
+  mau.forEach(id => { if (!VOICE.pcs.has(id) && idSaya() < id) voicePc(id, true); });   // id kecil yang memulai
+}
+setInterval(voiceSync, 4000);
+function voicePc(id, mulai) {
+  const pc = new RTCPeerConnection({ iceServers: VOICE.ice }), P = { pc, tx: null, audio: null, antri: [], t: performance.now() }; VOICE.pcs.set(id, P);
+  pc.onicecandidate = e => { if (e.candidate) kirim({ t: 'gpRtc', ke: id, d: { c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate } }); };
+  pc.ontrack = e => { const a = P.audio || (P.audio = new Audio()); a.autoplay = true; a.srcObject = (e.streams && e.streams[0]) || new MediaStream([e.track]); voiceVolume(); a.play().catch(() => { }); };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') voiceTutup(id); };
+  if (mulai) { P.tx = pc.addTransceiver('audio', { direction: 'sendrecv' }); if (VOICE.track) P.tx.sender.replaceTrack(VOICE.track);
+    pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => kirim({ t: 'gpRtc', ke: id, d: { sdp: pc.localDescription.toJSON ? pc.localDescription.toJSON() : pc.localDescription } })).catch(() => { }); }
+  return P;
+}
+async function voiceTerima(m) {
+  if (!VOICE.siap || !VOICE.ice) return; const id = m.dari, d = m.d || {}; let P = VOICE.pcs.get(id);
+  try {
+    if (d.sdp) {
+      if (d.sdp.type === 'offer') { if (P) voiceTutup(id); P = voicePc(id, false); } if (!P) return;
+      await P.pc.setRemoteDescription(d.sdp);
+      if (d.sdp.type === 'offer') { P.tx = P.pc.getTransceivers()[0]; if (P.tx) { P.tx.direction = 'sendrecv'; if (VOICE.track) await P.tx.sender.replaceTrack(VOICE.track); }
+        const a = await P.pc.createAnswer(); await P.pc.setLocalDescription(a); kirim({ t: 'gpRtc', ke: id, d: { sdp: P.pc.localDescription.toJSON ? P.pc.localDescription.toJSON() : P.pc.localDescription } }); }
+      for (const c of P.antri.splice(0)) await P.pc.addIceCandidate(c).catch(() => { });
+    } else if (d.c && P) { if (P.pc.remoteDescription) await P.pc.addIceCandidate(d.c).catch(() => { }); else P.antri.push(d.c); }
+  } catch (e) { console.warn('[mic]', e); }
+}
+function voiceTutup(id) { const P = VOICE.pcs.get(id); if (!P) return; VOICE.pcs.delete(id); try { P.pc.close(); } catch (e) { } if (P.audio) P.audio.srcObject = null; }
+function voiceVolume() { const v = volObrolan(); VOICE.pcs.forEach(P => { if (P.audio) { P.audio.muted = !VOICE.spk || !v; P.audio.volume = Math.min(1, v); } }); }
+function voiceMati() { VOICE.pcs.forEach((P, id) => voiceTutup(id)); if (VOICE.track) { VOICE.track.stop(); VOICE.track = null; } VOICE.mic = false; VOICE.siap = false; VOICE.ice = null; }
+async function micNyala(v) {
+  if (v) { if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { pesan('🎤 Mic tidak didukung di browser ini'); return; }
+    try { const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); VOICE.track = st.getAudioTracks()[0]; }
+    catch (e) { pesan('🎤 Izin mikrofon ditolak — izinkan mikrofon untuk situs ini'); return; } }
+  else if (VOICE.track) { VOICE.track.stop(); VOICE.track = null; }
+  VOICE.mic = v; VOICE.pcs.forEach(P => { if (P.tx) P.tx.sender.replaceTrack(VOICE.track).catch(() => { }); }); kirim({ t: 'gpMic', on: v ? 1 : 0 }); voiceTombol();
+  pesan(v ? '🎤 Mic menyala — suaramu terdengar semua pemain' : '🎙️ Mic dimatikan');
+}
+$('#bMic').onclick = () => micNyala(!VOICE.mic);
+$('#bSpk').onclick = () => { VOICE.spk = !VOICE.spk; voiceVolume(); voiceTombol(); };
+addEventListener('pointerdown', () => VOICE.pcs.forEach(P => { if (P.audio && P.audio.paused) P.audio.play().catch(() => { }); }), { capture: true, passive: true });   // HP: suara baru boleh diputar setelah layar disentuh
+
+$('#bAturan').onclick = () => bukaAturan(false, !G);
+document.querySelector('#atas h1 .mini').innerHTML = svgKartu(6, 6, false);
+{ const rm = new URLSearchParams(location.search).get('room'); if (rm) onlineSambung(() => kirim({ t: 'gpGabung', code: rm })); else beranda(); }
+</script>
+</body>
+</html>
