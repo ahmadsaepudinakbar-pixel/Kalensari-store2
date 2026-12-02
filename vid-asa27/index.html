@@ -470,7 +470,8 @@ function gambar(t){const W=cv.width,H=cv.height;if(EKS)for(const l of P.lapis)if
  x.save();x.globalAlpha=1;x.filter='none';x.fillStyle='#000';x.fillRect(0,0,W,H);
  if(akt.length===2){const [a,b]=akt;transisi(a,b,clamp((t-b._s)/(b._td||1e-4),0,1),t)}else if(akt.length===1)gambarKlip(akt[0],t,1);
  x.restore();KOSONG=false;
- for(const l of P.lapis)if(t>=l.t0&&t<l.t0+l.dur)gambarLapis(l,t);else l._bb=null;
+ for(const l of P.lapis)if(t>=l.t0&&t<l.t0+l.dur)gambarLapis(l,t);
+ if(LRK_CONTOH&&!EKS)LRK_CONTOH.forEach(l=>gambarLapis(l,t));   // contoh tampilan lirik saat panel 🎤 Lirik dibukaelse l._bb=null;
  if(!EKS&&SEL&&SEL.j==='lapis'){const l=P.lapis.find(q=>q.id===SEL.id);if(l&&l._bb&&l._bb.w){const b=l._bb,pd=8;x.save();x.strokeStyle='#f5b82e';x.lineWidth=Math.max(2,W/270);x.setLineDash([10,7]);x.strokeRect(b.cx-b.w/2-pd,b.cy-b.h/2-pd,b.w+pd*2,b.h+pd*2);x.restore()}}
  return true}
 
@@ -776,20 +777,26 @@ function bukaTransisi(){const c=cari('klip',SEL&&SEL.id);if(!c)return;if(P.klip.
 function lapisBaru(o){tata();const sisa=DUR>T+.5?DUR-T:3;const l={id:uid(),t0:T,dur:Math.max(.5,Math.min(3,sisa)),x:.5,y:.5,s:1,anim:'pop',animK:'pudar',...o};P.lapis.push(l);SEL={j:'lapis',id:l.id};ubah();toolbar();return l}
 /* ---------------- 🎤 LIRIK LAGU: tempel lirik + ketuk mengikuti lagu · impor .lrc / .srt ----------------
    hasilnya lapisan Teks biasa bertanda lirik:1 (bisa diedit, diubah gaya, digeser di timeline) */
-const LRK={gaya:'karaoke',ganti:'1',isi:'',wkar:'biru',hitung:'1'},LRK_GAYA={garis:{warna:'#ffffff',garis:'#000000',latar:'',bayang:true},kotak:{warna:'#ffffff',garis:'',latar:'rgba(0,0,0,.62)',bayang:false},kuning:{warna:'#ffe14d',garis:'#000000',latar:'',bayang:true}};
+const LRK={gaya:'karaoke',ganti:'1',isi:'',wkar:'biru',hitung:'1',font:'tegas',uk:21,pos:'bawah',susun:'kk'};let LRK_CONTOH=null;
+try{Object.assign(LRK,JSON.parse(localStorage.getItem('vaLirik')||'{}'),{isi:''})}catch(e){}
+function lrkSimpan(){try{const {isi,...o}=LRK;localStorage.setItem('vaLirik',JSON.stringify(o))}catch(e){}}
+// tata letak lirik: posisi baris atas & bawah sesuai ukuran huruf, posisi (atas/tengah/bawah) & susunan (kiri-kanan / rata tengah)
+function lrkLetak(){const H=cv.height,gap=LRK.uk*Math.min(cv.width,H)/360*1.35/H,pos=LRK.pos==='atas'?.14+gap/2:LRK.pos==='tengah'?.5-gap/2:(cv.width<cv.height?.8:.86)-gap;
+ return {yA:pos,yB:pos+gap,xA:LRK.susun==='kk'?.44:.5,xB:LRK.susun==='kk'?.56:.5,yH:pos-gap*.85}}
+const LRK_GAYA={garis:{warna:'#ffffff',garis:'#000000',latar:'',bayang:true},kotak:{warna:'#ffffff',garis:'',latar:'rgba(0,0,0,.62)',bayang:false},kuning:{warna:'#ffe14d',garis:'#000000',latar:'',bayang:true}};
 let KETUK=null;
 const LRK_TAG=/^[\[(（].*[\])）]$/;   // penanda bagian lagu: [Verse], [Chorus], (Intro), [Reff] … bukan lirik yang dinyanyikan
 function lirikBaris(t){return t.split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!LRK_TAG.test(s))}
 const KARA_W={biru:'#3fa9ff',kuning:'#ffd21f',pink:'#ff4fa3',hijau:'#3dff8a',merah:'#ff3b3b'};
-function pasangKaraoke(L){L=L.filter(r=>r.teks).sort((a,b)=>a.s-b.s);const tegak=cv.width<cv.height,yA=tegak?.74:.76,yB=tegak?.82:.87,w=KARA_W[LRK.wkar]||KARA_W.biru;let k=0,muncul=0;
- L.forEach((r,i)=>{const pv=L[i-1],nx=L[i+1];if(!pv||r.s-pv.e>3){k=0;muncul=Math.max(0,r.s-2.5);if(LRK.hitung!=='0'&&r.s-muncul>=1)P.lapis.push({id:uid(),j:'teks',lirik:1,hitung:1,isi:'●●●●',uk:16,font:'sans',tebal:true,warna:w,garis:'#000000',latar:'',bayang:true,x:.5,y:yA-(tegak?.06:.08),s:1,t0:muncul,dur:r.s-muncul,anim:'pudar',animK:'none'})}
+function pasangKaraoke(L){L=L.filter(r=>r.teks).sort((a,b)=>a.s-b.s);const {yA,yB,xA,xB,yH}=lrkLetak(),w=KARA_W[LRK.wkar]||KARA_W.biru;let k=0,muncul=0;
+ L.forEach((r,i)=>{const pv=L[i-1],nx=L[i+1];if(!pv||r.s-pv.e>3){k=0;muncul=Math.max(0,r.s-2.5);if(LRK.hitung!=='0'&&r.s-muncul>=1)P.lapis.push({id:uid(),j:'teks',lirik:1,hitung:1,isi:'●●●●',uk:16,font:'sans',tebal:true,warna:w,garis:'#000000',latar:'',bayang:true,x:xA,y:yH,s:1,t0:muncul,dur:r.s-muncul,anim:'pudar',animK:'none'})}
   const t0=k<2?muncul:pv.s,samaBlok=nx&&nx.s-r.e<=3,akhir=samaBlok?Math.min(r.e+.4,nx.s):r.e+.6,baris=k%2;
   const kata=r.kata?r.kata.map(q=>({i:q.i,t:q.t})):null;
-  P.lapis.push({id:uid(),j:'teks',lirik:1,kara:{s:r.s,e:Math.max(r.s+.2,Math.min(r.e,samaBlok?nx.s:r.e)),w,g:'#000000',kata},isi:r.teks,uk:21,font:'tegas',tebal:true,warna:'#ffffff',garis:'#000000',latar:'',bayang:true,
-   x:baris?.56:.44,y:baris?yB:yA,s:1,t0,dur:Math.max(.4,akhir-t0),anim:'pudar',animK:'pudar'});k++});
+  P.lapis.push({id:uid(),j:'teks',lirik:1,kara:{s:r.s,e:Math.max(r.s+.2,Math.min(r.e,samaBlok?nx.s:r.e)),w,g:'#000000',kata},isi:r.teks,uk:LRK.uk,font:LRK.font,tebal:true,warna:'#ffffff',garis:'#000000',latar:'',bayang:true,
+   x:baris?xB:xA,y:baris?yB:yA,s:1,t0,dur:Math.max(.4,akhir-t0),anim:'pudar',animK:'pudar'});k++});
  SEL=null;ubah();toolbar();return L.length}
 function pasangLirik(L){L=L.filter(r=>r.teks&&!LRK_TAG.test(r.teks.trim()));if(!L.length)return 0;tata();if(LRK.ganti==='1')P.lapis=P.lapis.filter(l=>!l.lirik);if(LRK.gaya==='karaoke')return pasangKaraoke(L);
- L.sort((a,b)=>a.s-b.s).forEach(r=>{const s=Math.max(0,r.s),e=Math.max(s+.3,r.e);P.lapis.push({id:uid(),j:'teks',lirik:1,isi:r.teks,uk:22,font:'sans',tebal:true,...LRK_GAYA[LRK.gaya],x:.5,y:.84,s:1,t0:s,dur:e-s,anim:'pudar',animK:'pudar'})});
+ L.sort((a,b)=>a.s-b.s).forEach(r=>{const s=Math.max(0,r.s),e=Math.max(s+.3,r.e);P.lapis.push({id:uid(),j:'teks',lirik:1,isi:r.teks,uk:LRK.uk,font:LRK.font,tebal:true,...LRK_GAYA[LRK.gaya],x:.5,y:(lrkLetak().yA+lrkLetak().yB)/2,s:1,t0:s,dur:e-s,anim:'pudar',animK:'pudar'})});
  SEL=null;ubah();toolbar();return L.length}
 function bacaLRC(t){const R=[];let off=0;const mo=t.match(/\[offset:\s*([+-]?\d+)\]/i);if(mo)off=+mo[1]/1000;
  t.split(/\r?\n/).forEach(b=>{const tg=[...b.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(!tg.length)return;const teks=b.replace(/\[[^\]]*\]/g,'').replace(/<\d+:\d+(?:\.\d+)?>/g,'').trim();
@@ -806,16 +813,24 @@ function bukaLirik(){berhenti();tata();if(!DUR){toast('Masukkan lagu atau video 
  <div id="lrKar" style="${LRK.gaya==='karaoke'?'':'display:none'}"><div class="lbl"><span>Warna isian karaoke</span></div>${chipsH('wkar',{biru:'Biru',kuning:'Kuning',pink:'Pink',hijau:'Hijau',merah:'Merah'},LRK.wkar)}
  <div class="lbl"><span>Hitung mundur ● ● ● ● sebelum nyanyi</span></div>${chipsH('hitung',{1:'Pakai',0:'Tanpa'},LRK.hitung)}
  <p class="cat">Karaoke: 2 baris atas-bawah bergantian, warna mengalir mengikuti waktu baris (atau per kata bila file .lrc punya waktu per kata).</p></div>
+ <div class="lbl"><span>Huruf</span></div>${chipsH('font',FONT,LRK.font)}
+ ${sliderH('uk','Ukuran huruf',12,60,1,LRK.uk,v=>v)}
+ <div class="lbl"><span>Posisi di layar</span></div>${chipsH('pos',{atas:'Atas',tengah:'Tengah',bawah:'Bawah'},LRK.pos)}
+ <div class="lbl"><span>Susunan 2 baris (karaoke)</span></div>${chipsH('susun',{kk:'Kiri – kanan',tengah:'Rata tengah'},LRK.susun)}
+ <p class="cat">👀 Contoh tampil langsung di layar pratinjau selama panel ini terbuka.</p>
  <div class="lbl"><span>Lirik lama</span></div>${chipsH('ganti',{1:'Ganti',0:'Tetap ada'},LRK.ganti)}
  <button class="bBesar" id="lrKetuk">👆 Mulai Ketuk Mengikuti Lagu</button>
  <p class="cat">Lagu diputar dari posisi jarum. Ketuk <b>Berikutnya</b> (atau Spasi di PC) tepat saat tiap baris mulai dinyanyikan. Ketuk <b>Jeda</b> saat bagian musik tanpa nyanyian supaya teks hilang.</p>
  <button class="bBesar" id="lrImp" style="background:#2a3040;color:#fff">📂 Impor file lirik berwaktu (.lrc / .srt)</button>
  <p class="cat">File .lrc / .srt langsung jadi teks di waktu yang pas tanpa diketuk. Kalau lagunya dipotong di awal, geser lapisan liriknya di timeline.</p>`,
- r=>{const ta=r.querySelector('#lrIsi');ta.addEventListener('input',()=>LRK.isi=ta.value);ikat(r,{chip:(n,v)=>{LRK[n]=v;if(n==='gaya')r.querySelector('#lrKar').style.display=v==='karaoke'?'':'none'}});
-  r.querySelector('#lrKetuk').onclick=()=>{const L=lirikBaris(ta.value);if(!L.length){toast('Tempel liriknya dulu');ta.focus();return}tutupSheet();mulaiKetuk(L)};
+ r=>{const ta=r.querySelector('#lrIsi');ta.addEventListener('input',()=>LRK.isi=ta.value);ikat(r,{chip:(n,v)=>{LRK[n]=v;if(n==='gaya')r.querySelector('#lrKar').style.display=v==='karaoke'?'':'none';lrkContoh()},slider:(n,v)=>{LRK[n]=v;lrkContoh()},tampil:(n,v)=>v});lrkContoh();
+  r.querySelector('#lrKetuk').onclick=()=>{const L=lirikBaris(ta.value);if(!L.length){toast('Tempel liriknya dulu');ta.focus();return}tutupSheet();mulaiKetuk(L)};ta.addEventListener('input',lrkContoh);
   r.querySelector('#lrImp').onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='.lrc,.srt,.txt,text/plain';f.onchange=async()=>{const fl=f.files[0];if(!fl)return;const t=await fl.text();
    const L=/-->/.test(t)?bacaSRT(t):bacaLRC(t);if(!L.length){if(!/\[\d+:\d+/.test(t)&&lirikBaris(t).length){ta.value=LRK.isi=t;toast('File tanpa waktu → lirik ditempel, tinggal ketuk mengikuti lagu',3500)}else toast('Isi file tidak terbaca');return}
-   LRK.isi=L.map(x=>x.teks).join('\n');const n=pasangLirik(L);tutupSheet();toast(`✓ ${n} baris lirik dipasang`,3000)};f.click()}})}
+   LRK.isi=L.map(x=>x.teks).join('\n');const n=pasangLirik(L);tutupSheet();toast(`✓ ${n} baris lirik dipasang`,3000)};f.click()}},()=>{LRK_CONTOH=null;lrkSimpan();perlu=true})}
+function lrkContoh(){const L=lirikBaris(LRK.isi||''),a=L[0]||'Baris pertama lagu di sini',b=L[1]||'Baris kedua menyusul',{yA,yB,xA,xB}=lrkLetak(),w=KARA_W[LRK.wkar]||KARA_W.biru,t=T,dasar={j:'teks',lirik:1,uk:LRK.uk,font:LRK.font,tebal:true,s:1,t0:t-1,dur:1e6,anim:'none',animK:'none'};
+ LRK_CONTOH=LRK.gaya==='karaoke'?[{...dasar,isi:a,warna:'#ffffff',garis:'#000000',latar:'',bayang:true,x:xA,y:yA,kara:{s:t-1,e:t+1,w,g:'#000000'}},{...dasar,isi:b,warna:'#ffffff',garis:'#000000',latar:'',bayang:true,x:xB,y:yB}]
+  :[{...dasar,isi:a,...LRK_GAYA[LRK.gaya],x:.5,y:(yA+yB)/2}];perlu=true}
 function mulaiKetuk(L){berhenti();const el=document.createElement('div');el.id='ketuk';el.innerHTML=`<div class="kkI"><small id="kkN"></small><b id="kkS">Siap… ketuk Berikutnya saat baris pertama dinyanyikan</b><span id="kkB"></span></div>
  <div class="kkT"><button id="kkU">↶ Ulang 1</button><button id="kkJ">⏸ Jeda teks</button><button id="kkX">✖ Batal</button><button id="kkOk">✔ Selesai</button></div><button id="kkG">Berikutnya ▶</button>`;document.body.appendChild(el);
  const K=KETUK={L,i:-1,rek:[],el,t0:T};const tampil=()=>{const c=K.L[K.i],n=K.L[K.i+1];el.querySelector('#kkN').textContent=`${Math.max(0,K.i+1)} / ${K.L.length}`;

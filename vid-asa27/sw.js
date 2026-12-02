@@ -1,5 +1,5 @@
 // VID ASA27 — service worker: simpan aplikasi di HP supaya bisa dibuka tanpa internet
-const VERSI = 'vid-asa27-v22';
+const VERSI = 'vid-asa27-v23';
 const FILE = ['./', 'index.html', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png', 'ikon-maskable.png', 'heic2any.min.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSI).then(c => c.addAll(FILE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== VERSI).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
