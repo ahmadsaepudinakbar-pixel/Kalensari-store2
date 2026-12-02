@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0b10">
+<meta name="robots" content="noindex">
+<title>Studio ASA27</title>
+<style>
+:root{--bg:#0c0b10;--pn:#16141d;--pn2:#1e1b27;--gr:#2c2838;--tx:#f3eefc;--tx2:#a9a0bd;--ak:#ffc83d;--ak2:#ff8a00}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(1200px 600px at 50% -200px,#3a1f5a55,transparent),var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;padding:max(18px,env(safe-area-inset-top)) 16px 40px}
+.wrap{max-width:1080px;margin:0 auto}
+header{display:flex;align-items:center;gap:14px;margin:8px 0 18px}
+.logo{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:linear-gradient(135deg,var(--ak),var(--ak2));box-shadow:0 6px 24px #ff8a0040;flex:none}
+h1{font-size:26px;font-weight:900;letter-spacing:.5px}
+h1 b{background:linear-gradient(90deg,var(--ak),var(--ak2));-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{color:var(--tx2);font-size:13px;margin-top:2px}
+.cari{width:100%;background:var(--pn);border:1px solid var(--gr);border-radius:12px;padding:12px 14px;color:var(--tx);font-size:15px;outline:none;margin-bottom:18px}
+.cari:focus{border-color:var(--ak)}
+h2{font-size:12px;font-weight:800;letter-spacing:1.5px;color:var(--tx2);text-transform:uppercase;margin:22px 2px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+a.kartu{position:relative;display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:inherit;background:linear-gradient(180deg,var(--pn2),var(--pn));border:1px solid var(--gr);border-radius:16px;padding:14px;transition:transform .15s,border-color .15s,box-shadow .15s}
+a.kartu:hover,a.kartu:focus-visible{transform:translateY(-2px);border-color:var(--ak);box-shadow:0 8px 26px #0008;outline:none}
+.ik{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:24px;flex:none;background:var(--w,#333)}
+.kartu b{display:block;font-size:15px;font-weight:800}
+.kartu small{display:block;color:var(--tx2);font-size:12px;line-height:1.45;margin-top:3px}
+.kartu code{font-size:10.5px;color:#8f86a6;margin-top:6px;display:block}
+.tag{position:absolute;top:10px;right:10px;font-size:10px;font-weight:800;padding:2px 7px;border-radius:20px;background:#ffffff14;color:var(--tx2)}
+.tag.baru{background:var(--ak);color:#2a1600}
+.kosong{color:var(--tx2);font-size:13px;padding:20px 4px;display:none}
+footer{color:#6e6684;font-size:11.5px;text-align:center;margin-top:34px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header><div class="logo">🛠️</div><div><h1>Studio <b>ASA27</b></h1><p>Semua alat kerja Kalensari dalam satu tempat</p></div></header>
+ <input class="cari" id="cari" type="search" placeholder="🔍 Cari alat… (mis. suara, kartu, video)" autocomplete="off">
+ <div id="isi"></div>
+ <p class="kosong" id="kosong">Tidak ada alat yang cocok.</p>
+ <footer>Studio ASA27 · Kalensari</footer>
+</div>
+<script>
+// daftar alat — tambah baris baru di sini kalau ada halaman alat baru
+const ALAT = [
+ ['🎮 Kreasi Game', [
+  ['🧍', 'Model Studio', 'Rakit & atur model 3D, pasang senjata ke tulang, pustaka animasi, ekspor GLB / FBX / OBJ.', 'model.html', '#5b3fd1'],
+  ['🖼️', 'Studio Gambar', 'Unggah, krop & ganti gambar kartu, foto hero, skin dan ikon skill game.', 'studio-gambar.html', '#c2410c'],
+  ['🎙️', 'Studio Suara', 'Atur suara hero, penyiar, efek & playlist musik menu / War Nanas.', 'studio-suara.html', '#0e7490'],
+  ['🃏', 'Admin Kartu', 'Buat kode & QR kartu fisik hero dan skin, cek kartu yang sudah dipakai.', 'admin-kartu.html', '#a16207'],
+ ]],
+ ['🎬 Video & Audio', [
+  ['💻', 'VID ASA27 PC', 'Editor video di PC: subtitle otomatis (AI), lirik & karaoke, gembok jalur.', 'vidasa27pc/', '#b91c1c', 'baru'],
+  ['📱', 'VID ASA27', 'Editor video versi HP yang simpel, bisa offline.', 'vid-asa27/', '#be123c'],
+  ['🎧', 'Jernih', 'Pembersih suara musik / vokal.', 'jernih.html', '#047857'],
+ ]],
+ ['🧪 Uji Coba Game', [
+  ['🚀', 'Advanced Server', 'Game versi uji: semua hero & skin terbuka, untuk mencoba fitur baru sebelum rilis.', 'game-uji.html', '#4338ca', 'uji'],
+  ['🎮', 'Kalensari Game', 'Game versi asli (Original Server).', 'game.html', '#7c2d12'],
+ ]],
+];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function tampil(q) {
+ q = (q || '').trim().toLowerCase(); let h = '', n = 0;
+ ALAT.forEach(([grup, daftar]) => {
+  const cocok = daftar.filter(a => !q || (a[1] + ' ' + a[2] + ' ' + a[3]).toLowerCase().includes(q));
+  if (!cocok.length) return; n += cocok.length;
+  h += `<h2>${esc(grup)}</h2><div class="grid">` + cocok.map(([ik, nm, ket, url, w, tag]) =>
+   `<a class="kartu" href="${esc(url)}"><div class="ik" style="--w:${w}">${ik}</div><div><b>${esc(nm)}</b><small>${esc(ket)}</small><code>${esc(url)}</code></div>${tag ? `<span class="tag ${tag === 'baru' ? 'baru' : ''}">${tag === 'baru' ? 'BARU' : 'UJI'}</span>` : ''}</a>`).join('') + '</div>';
+ });
+ document.getElementById('isi').innerHTML = h;
+ document.getElementById('kosong').style.display = n ? 'none' : 'block';
+}
+document.getElementById('cari').addEventListener('input', e => tampil(e.target.value));
+tampil('');
+</script>
+</body>
+</html>
