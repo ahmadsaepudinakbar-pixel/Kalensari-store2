@@ -58,6 +58,10 @@ input,textarea{font:inherit}
 #tl::-webkit-scrollbar{display:none}
 #tlIsi{position:relative;height:100%}
 #tlPh{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 6px #000;pointer-events:none;z-index:5}
+#tlKunci{position:absolute;left:calc(50% - 40px);top:0;bottom:0;width:32px;pointer-events:none;z-index:6}
+#tlKunci button{position:absolute;left:0;width:30px;height:26px;border:1px solid #ffffff33;border-radius:8px;background:#11141bdd;color:#fff;font-size:14px;line-height:1;padding:0;pointer-events:auto;cursor:pointer;opacity:.75;box-shadow:0 1px 4px #0008}
+#tlKunci button:hover{opacity:1}#tlKunci button.on{background:linear-gradient(#ffcf4a,#e8a21a);border-color:#fff;opacity:1;color:#2a1600}
+.it.kc{cursor:not-allowed}.it.kc::after{content:'🔒';position:absolute;right:3px;top:1px;font-size:10px;opacity:.85}
 #tlPh::after{content:'';position:absolute;left:-9px;top:0;bottom:0;width:20px;pointer-events:auto;cursor:ew-resize}
 @media (pointer:fine){#tl{cursor:grab}#tl.pan{cursor:grabbing}}
 #tlPh::before{content:'';position:absolute;left:-5px;top:0;border:6px solid transparent;border-top-color:#fff}
@@ -225,7 +229,7 @@ textarea.tx{width:100%;min-height:84px;resize:vertical;border-radius:12px;border
   <button class="ib" id="bZo" title="Perkecil timeline">－</button>
   <button class="ib" id="bZi" title="Perbesar timeline">＋</button>
  </div>
- <div id="tlW"><div id="tl"><div id="tlIsi"></div></div><div id="tlPh"></div></div>
+ <div id="tlW"><div id="tl"><div id="tlIsi"></div></div><div id="tlPh"></div><div id="tlKunci"></div></div>
  <div id="tb"></div>
 </div>
 
@@ -529,9 +533,9 @@ const tl=$('#tl'),tlIsi=$('#tlIsi');let GESER=false,geserT=0;
 const LANE=30,MAINH=58,RUL=24;
 function jalur(L){const ends=[];L.slice().sort((a,b)=>a.t0-b.t0).forEach(it=>{let k=ends.findIndex(e=>e<=it.t0+1e-6);if(k<0){k=ends.length;ends.push(0)}ends[k]=it.t0+it.dur;it._ln=k});return Math.max(1,ends.length)}
 function cari(j,id){return j==='klip'?P.klip.find(c=>c.id===id):j==='lapis'?P.lapis.find(l=>l.id===id):P.audio.find(a=>a.id===id)}
-function gambarTL(){if(!P)return;const pad=tl.clientWidth/2,ext=Math.max(DUR,...P.lapis.map(l=>l.t0+l.dur),...P.audio.map(a=>a.t0+a.dur))+3;
+let TLH_L='';function gambarTL(){if(!P)return;const pad=tl.clientWidth/2,ext=Math.max(DUR,...P.lapis.map(l=>l.t0+l.dur),...P.audio.map(a=>a.t0+a.dur))+3;
  const nL=jalur(P.lapis),nA=jalur(P.audio),yL=RUL+4,yM=yL+nL*LANE+6,yA=yM+MAINH+6,tinggi=yA+nA*LANE+8;
- document.documentElement.style.setProperty('--tlh',Math.min(tinggi,innerHeight*(innerWidth>innerHeight&&innerHeight<=600?.5:.42))+'px');
+ {const th=Math.min(tinggi,innerHeight*(innerWidth>innerHeight&&innerHeight<=600?.5:.42))+'px';if(th!==TLH_L){TLH_L=th;document.documentElement.style.setProperty('--tlh',th);requestAnimationFrame(()=>{try{pasKanvas()}catch(e){}})}}   // timeline makin tinggi (banyak jalur) → pratinjau ikut diperkecil supaya tidak terpotong
  tlIsi.style.width=(ext*PPS+pad*2)+'px';tlIsi.style.height=tinggi+'px';let h='';
  const step=[.5,1,2,5,10,15,30,60,120].find(s=>s*PPS>=56)||300;for(let t=0;t<=ext;t+=step)h+=`<div class="rl" style="left:${pad+t*PPS}px">${t<60?(Math.round(t*10)/10)+'s':fmt(t).replace(/\.\d$/,'')}</div>`;h+='<div class="rlb"></div>';
  const X=t=>pad+t*PPS,isSel=(j,id)=>SEL&&SEL.j===j&&SEL.id===id,hd=s=>s?'<div class="hd hL" data-h="L"></div><div class="hd hR" data-h="R"></div>':'';
@@ -548,7 +552,8 @@ function gambarTL(){if(!P)return;const pad=tl.clientWidth/2,ext=Math.max(DUR,...
  if(!P.klip.length)h+=`<div class="lnL" style="top:${yM+20}px;left:${pad+6}px">🎬 video & foto</div>`;
  if(!P.audio.length)h+=`<div class="lnL" style="top:${yA+8}px;left:${pad+6}px">🎵 musik · rekaman suara</div>`;
  P.audio.forEach(a=>{const s=isSel('audio',a.id),m=MED[a.m]||{};h+=`<div class="it a ${a.rekam?'r':''} ${s?'sel':''}" data-j="audio" data-id="${a.id}" style="left:${X(a.t0)}px;width:${Math.max(8,a.dur*PPS)}px;top:${yA+a._ln*LANE}px;height:${LANE-4}px"><canvas></canvas><span>${a.rekam?'🎙️':'🎵'} ${esc(m.nama||'')}</span>${hd(s)}</div>`});
- tlIsi.innerHTML=h;
+ tlIsi.innerHTML=h;tlIsi.querySelectorAll('.it').forEach(d=>{if(kunci(d.dataset.j)){d.classList.add('kc');d.querySelectorAll('.hd').forEach(x=>x.remove())}});
+ KC_Y={lapis:yL+Math.max(0,(nL*LANE-26)/2),klip:yM+(MAINH-26)/2,audio:yA+Math.max(0,(nA*LANE-26)/2)};gambarKunci();
  tlIsi.querySelectorAll('.it.a').forEach(d=>{const a=P.audio.find(q=>q.id===d.dataset.id),m=a&&MED[a.m];if(!m||!m.peaks||!m.peaks.length)return;const c=d.querySelector('canvas'),w=Math.min(4000,d.clientWidth),hh=d.clientHeight;c.width=w;c.height=hh;const g=c.getContext('2d');g.fillStyle=a.rekam?'#ff9aa6':'#6dffc2';
   for(let px=0;px<w;px++){const t=a.in+px/PPS,v=(m.peaks[Math.floor(t/.05)]||0)/255,bh=Math.max(1,v*hh*.85);g.fillRect(px,(hh-bh)/2,1,bh)}});
  $('#pvKos').classList.toggle('on',!P.klip.length&&!P.lapis.length);
@@ -562,6 +567,7 @@ function zoom(f){PPS=clamp(PPS*f,6,500);gambarTL();gulirKeT()}
 let DRAG=null,DOWN=null;
 tl.addEventListener('pointerdown',e=>{const hdl=e.target.closest('.hd'),it=e.target.closest('.it'),tr=e.target.closest('.trn');
  if(tr){DOWN={tr:tr.dataset.tr,x:e.clientX,y:e.clientY};return}
+ if(it&&kunci(it.dataset.j)){DOWN={j:it.dataset.j,id:it.dataset.id,x:e.clientX,y:e.clientY,geser:false,o0:null};return}   // 🔒 jalur terkunci: hanya bisa dipilih, tidak bisa digeser / dipotong ujungnya
  if(hdl&&it){const o=cari(it.dataset.j,it.dataset.id);if(!o)return;e.preventDefault();tl.setPointerCapture(e.pointerId);DRAG={j:it.dataset.j,id:o.id,sisi:hdl.dataset.h,x0:e.clientX,o0:{...o}};berhenti();return}
  if(it){const o=cari(it.dataset.j,it.dataset.id);const bisaGeser=it.classList.contains('sel')&&(it.dataset.j==='lapis'||it.dataset.j==='audio');
   DOWN={j:it.dataset.j,id:it.dataset.id,x:e.clientX,y:e.clientY,geser:bisaGeser,o0:o?{...o}:null};if(bisaGeser){e.preventDefault();tl.setPointerCapture(e.pointerId)}return}
@@ -588,6 +594,14 @@ tl.addEventListener('pointercancel',()=>{if(DRAG){DRAG=null;ubah()}DOWN=null});
  addEventListener('pointermove',gerak);addEventListener('pointerup',lepas);addEventListener('pointercancel',lepas);
  const ph=$('#tlPh');ph.addEventListener('pointerdown',e=>{e.preventDefault();mulai(e,1)});   // seret jarum: kanan = maju
  $('#tlW').addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15);return}const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(!d||e.shiftKey)return;e.preventDefault();GESER=true;clearTimeout(geserT);tl.scrollLeft+=d;geserT=setTimeout(()=>GESER=false,350)},{passive:false})}
+// 🔒 gembok per jalur (kiri jarum): lapis = teks/stiker/gambar/lapisan video · klip = video & foto utama · audio = musik & rekaman
+let KC_Y={lapis:30,klip:70,audio:140};
+function kunci(j){return !!(P&&P.kunci&&P.kunci[j])}
+function gambarKunci(){const w=$('#tlKunci');if(!w||!P)return;const N={lapis:'teks, stiker, gambar & lapisan video',klip:'video & foto utama',audio:'musik & rekaman suara'};
+ if(!w.children.length){w.innerHTML=['lapis','klip','audio'].map(j=>`<button data-kc="${j}"></button>`).join('');w.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();const j=b.dataset.kc;P.kunci=P.kunci||{};P.kunci[j]=!P.kunci[j];
+   toast((P.kunci[j]?'🔒 Dikunci: ':'🔓 Dibuka: ')+N[j]);ubah()})}
+ w.querySelectorAll('button').forEach(b=>{const j=b.dataset.kc,on=kunci(j);b.classList.toggle('on',on);b.textContent=on?'🔒':'🔓';b.title=(on?'Buka kunci ':'Kunci ')+N[j];b.style.top=(KC_Y[j]-tl.scrollTop)+'px';b.style.display=KC_Y[j]-tl.scrollTop<-20?'none':''})}
+tl.addEventListener('scroll',()=>gambarKunci(),{passive:true});
 function pilih(j,id){SEL=j?{j,id}:null;getar();gambarTL();toolbar();perlu=true}
 
 /* ---------------- SENTUH DI PRATINJAU (geser & cubit teks/gambar) ---------------- */
@@ -600,7 +614,7 @@ cv.addEventListener('pointerdown',e=>{if(P&&PICK){e.stopImmediatePropagation();c
   l.ck.w='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('');const w=r.querySelector('#ckW');if(w)w.style.background=l.ck.w;perlu=true;ubah();toast('Warna diambil: '+l.ck.w);return}},true);
 cv.addEventListener('pointerdown',e=>{if(!P)return;cv.setPointerCapture(e.pointerId);PTR.set(e.pointerId,titikKanvas(e));
  if(PZE){const c=cari('klip',PZE.id);if(!c||!c.pz)return;const k=c.pz[PZE.m];if(PTR.size===1){PZT={p0:titikKanvas(e),x0:k.x,y0:k.y}}else if(PTR.size===2){const [a,b]=[...PTR.values()];PZT={d0:Math.hypot(a.x-b.x,a.y-b.y),s0:k.s,x0:k.x,y0:k.y,c0:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}}}return}
- if(PTR.size===1){const p=titikKanvas(e),l=lapisDi(p);if(l){if(!(SEL&&SEL.id===l.id))pilih('lapis',l.id);else if(Date.now()-ketukAkhir<350&&l.j==='teks'){bukaTeks();return}ketukAkhir=Date.now();PV={l,p0:p,x0:l.x,y0:l.y}}else{PV=null;if(SEL&&SEL.j==='lapis')pilih(null)}}
+ if(PTR.size===1){const p=titikKanvas(e),l0=lapisDi(p),l=l0&&kunci('lapis')?null:l0;if(l0&&!l){toast('🔒 Lapisan dikunci — buka gembok di kiri jarum untuk menggeser');return}if(l){if(!(SEL&&SEL.id===l.id))pilih('lapis',l.id);else if(Date.now()-ketukAkhir<350&&l.j==='teks'){bukaTeks();return}ketukAkhir=Date.now();PV={l,p0:p,x0:l.x,y0:l.y}}else{PV=null;if(SEL&&SEL.j==='lapis')pilih(null)}}
  else if(PTR.size===2&&PV){const [a,b]=[...PTR.values()];PV.d0=Math.hypot(a.x-b.x,a.y-b.y);PV.s0=PV.l.s||1}});
 cv.addEventListener('pointermove',e=>{if(PZE&&PTR.has(e.pointerId)&&PZT){PTR.set(e.pointerId,titikKanvas(e));const c=cari('klip',PZE.id);if(!c||!c.pz)return;const k=c.pz[PZE.m],W=cv.width,H=cv.height;
   if(PTR.size>=2&&PZT.d0){const [a,b]=[...PTR.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cc={x:(a.x+b.x)/2,y:(a.y+b.y)/2};k.s=clamp(PZT.s0*d/PZT.d0,.3,6);k.x=clamp(PZT.x0+(cc.x-PZT.c0.x)/W,-1.5,1.5);k.y=clamp(PZT.y0+(cc.y-PZT.c0.y)/H,-1.5,1.5)}
@@ -827,7 +841,8 @@ function bukaSubtitle(){berhenti();tata();if(!DUR){toast('Masukkan video dulu');
    hasilnya lapisan Teks biasa bertanda lirik:1 (bisa diedit, diubah gaya, digeser di timeline) */
 const LRK={gaya:'karaoke',ganti:'1',isi:'',wkar:'biru',hitung:'1'},LRK_GAYA={garis:{warna:'#ffffff',garis:'#000000',latar:'',bayang:true},kotak:{warna:'#ffffff',garis:'',latar:'rgba(0,0,0,.62)',bayang:false},kuning:{warna:'#ffe14d',garis:'#000000',latar:'',bayang:true}};
 let KETUK=null;
-function lirikBaris(t){return t.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)}
+const LRK_TAG=/^[\[(（].*[\])）]$/;   // penanda bagian lagu: [Verse], [Chorus], (Intro), [Reff] … bukan lirik yang dinyanyikan
+function lirikBaris(t){return t.split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!LRK_TAG.test(s))}
 const KARA_W={biru:'#3fa9ff',kuning:'#ffd21f',pink:'#ff4fa3',hijau:'#3dff8a',merah:'#ff3b3b'};
 function pasangKaraoke(L){L=L.filter(r=>r.teks).sort((a,b)=>a.s-b.s);const tegak=cv.width<cv.height,yA=tegak?.74:.76,yB=tegak?.82:.87,w=KARA_W[LRK.wkar]||KARA_W.biru;let k=0,muncul=0;
  L.forEach((r,i)=>{const pv=L[i-1],nx=L[i+1];if(!pv||r.s-pv.e>3){k=0;muncul=Math.max(0,r.s-2.5);if(LRK.hitung!=='0'&&r.s-muncul>=1)P.lapis.push({id:uid(),j:'teks',lirik:1,hitung:1,isi:'●●●●',uk:16,font:'sans',tebal:true,warna:w,garis:'#000000',latar:'',bayang:true,x:.5,y:yA-(tegak?.06:.08),s:1,t0:muncul,dur:r.s-muncul,anim:'pudar',animK:'none'})}
@@ -836,7 +851,7 @@ function pasangKaraoke(L){L=L.filter(r=>r.teks).sort((a,b)=>a.s-b.s);const tegak
   P.lapis.push({id:uid(),j:'teks',lirik:1,kara:{s:r.s,e:Math.max(r.s+.2,Math.min(r.e,samaBlok?nx.s:r.e)),w,g:'#000000',kata},isi:r.teks,uk:21,font:'tegas',tebal:true,warna:'#ffffff',garis:'#000000',latar:'',bayang:true,
    x:baris?.56:.44,y:baris?yB:yA,s:1,t0,dur:Math.max(.4,akhir-t0),anim:'pudar',animK:'pudar'});k++});
  SEL=null;ubah();toolbar();return L.length}
-function pasangLirik(L){if(!L.length)return 0;tata();if(LRK.ganti==='1')P.lapis=P.lapis.filter(l=>!l.lirik);if(LRK.gaya==='karaoke')return pasangKaraoke(L);
+function pasangLirik(L){L=L.filter(r=>r.teks&&!LRK_TAG.test(r.teks.trim()));if(!L.length)return 0;tata();if(LRK.ganti==='1')P.lapis=P.lapis.filter(l=>!l.lirik);if(LRK.gaya==='karaoke')return pasangKaraoke(L);
  L.sort((a,b)=>a.s-b.s).forEach(r=>{const s=Math.max(0,r.s),e=Math.max(s+.3,r.e);P.lapis.push({id:uid(),j:'teks',lirik:1,isi:r.teks,uk:22,font:'sans',tebal:true,...LRK_GAYA[LRK.gaya],x:.5,y:.84,s:1,t0:s,dur:e-s,anim:'pudar',animK:'pudar'})});
  SEL=null;ubah();toolbar();return L.length}
 function bacaLRC(t){const R=[];let off=0;const mo=t.match(/\[offset:\s*([+-]?\d+)\]/i);if(mo)off=+mo[1]/1000;
