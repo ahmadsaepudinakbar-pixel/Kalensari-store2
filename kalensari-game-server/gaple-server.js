@@ -39,10 +39,11 @@ module.exports = function gapleServer({ send, clean, chatSaring, iceUntuk, kodeD
     return ws.pid ? 'p:' + ws.pid : '';
   }
   function pulihkan(e, now = Date.now()) { if (e && e.p < 0 && e.m && now - e.m >= PULIH_MS) { e.p = 0; e.m = 0; simpan(); } return e; }
-  function infoPoin(kc) { const e = pulihkan(POIN[kc]); if (!e) return { p: 0, pulih: 0 }; return { p: e.p, pulih: e.p < 0 && e.m ? Math.max(0, e.m + PULIH_MS - Date.now()) : 0 }; }
-  function tambahPoin(kc, n, d) {
+  function infoPoin(kc, riwayat) { const e = pulihkan(POIN[kc]); if (!e) return { p: 0, pulih: 0, r: 0, w: 0, g: 0, h: [] }; const o = { p: e.p, pulih: e.p < 0 && e.m ? Math.max(0, e.m + PULIH_MS - Date.now()) : 0 }; if (riwayat) Object.assign(o, { r: e.r || 0, w: e.w || 0, g: e.g || 0, h: e.h || [] }); return o; }
+  function tambahPoin(kc, n, d, h) {   // h = catatan riwayat ronde {k:'M'|'G'|'K'|'X', s: sisa titik, l: jumlah pemain sungguhan}
     if (!kc) return; const now = Date.now(), e = pulihkan(POIN[kc] || (POIN[kc] = { n, p: 0, m: 0, r: 0, t: now }), now);
     e.n = n || e.n; e.p = Math.max(POIN_MIN, e.p + d); e.r++; e.t = now;
+    if (h) { if (h.k === 'M') e.w = (e.w || 0) + 1; if (h.k === 'G') e.g = (e.g || 0) + 1; (e.h = e.h || []).unshift({ t: now, d, k: h.k, s: h.s, l: h.l, p: e.p }); if (e.h.length > 20) e.h.length = 20; }
     if (e.p < 0) { if (!e.m) e.m = now; } else e.m = 0;
     simpan();
   }
@@ -84,7 +85,8 @@ module.exports = function gapleServer({ send, clean, chatSaring, iceUntuk, kodeD
     r.kursi.forEach(k => { k.kunci = k.ws ? kunciWs(k.ws) : ''; });   // pemilik kursi ronde ini (kalau keluar di tengah ronde, hasil ronde tetap dicatat untuknya)
     G.hitung = r.kursi.filter(k => k.kunci).length >= (r.lb ? 1 : 2);   // room Main Bareng: selalu dihitung (walau sendirian lawan 3 bot) · Cari Acak: minimal 2 pemain sungguhan
     if (G.mulai < 0) { G.giliran = r.kursi.findIndex(k => k.tangan.some(x => x[0] === 6 && x[1] === 6)); G.wajib = true; } else { G.giliran = G.mulai; G.wajib = false; }
-    giliranMulai(r, { k: 'ronde', i: G.giliran });
+    const kw = r.kursi.map((k, i) => k.tangan.filter(balak).length >= 4 ? i : -1).filter(i => i >= 0); kw.forEach(i => ubah(r, i, 40));   // KWARTET: pegang ≥ 4 balak saat dibagi → +40
+    giliranMulai(r, { k: 'ronde', i: G.giliran, kw });
   }
   function giliranMulai(r, ev) {
     const G = r.g; clearTimeout(G.to); G.langkah++; const t = G.langkah, k = r.kursi[G.giliran];
@@ -114,10 +116,11 @@ module.exports = function gapleServer({ send, clean, chatSaring, iceUntuk, kodeD
   function ubah(r, i, n) { r.kursi[i].poin += n; r.kursi[i].d += n; }
   function pasang(r, pi, ki, sisi, otomatis) {
     const G = r.g, p = r.kursi[pi], k = p.tangan.splice(ki, 1)[0];
+    G.duaUjung = G.rantai.length > 0 && ((k[0] === G.L && k[1] === G.R) || (k[1] === G.L && k[0] === G.R));   // cocok di ujung kiri DAN kanan
     if (!G.rantai.length) { G.rantai.push({ k, a: k[0], b: k[1], sisi: 'T' }); G.L = k[0]; G.R = k[1]; }
     else if (sisi === 'L') { const a = k[0] === G.L ? k[0] : k[1], b = a === k[0] ? k[1] : k[0]; G.rantai.unshift({ k, a, b, sisi: 'L' }); G.L = b; }
     else { const a = k[0] === G.R ? k[0] : k[1], b = a === k[0] ? k[1] : k[0]; G.rantai.push({ k, a, b, sisi: 'R' }); G.R = b; }
-    G.lewat = 0; G.wajib = false; G.terakhir = pi;
+    G.lewat = 0; G.wajib = false; G.terakhir = pi; G.kartuAkhir = k;
     const ev = { k: 'pasang', i: pi, balak: balak(k) ? 1 : 0, oto: otomatis ? 1 : 0 };
     if (!p.tangan.length) return akhirRonde(r, pi, 'habis', -1, ev);
     if (!r.kursi.some(q => q.tangan.some(x => bisaDi(G, x).length))) return digaple(r, pi, ev);
@@ -143,13 +146,15 @@ module.exports = function gapleServer({ send, clean, chatSaring, iceUntuk, kodeD
       const j = r.kursi.map(k => jumlah(k.tangan)), min = Math.min(...j); menang = gp >= 0 && j[gp] === min ? gp : j.indexOf(min);
       alasan = cara === 'gaple' ? `${r.kursi[gp].n} menggaple · dihitung, titik paling sedikit menang` : 'Meja mati · dihitung, titik paling sedikit menang';
     }
-    ubah(r, menang, 10);
+    // TUTUP BALAK (kartu terakhir balak) / TUTUP KIRI-KANAN (kartu terakhir cocok di dua ujung) → pemenang +30
+    const tb = cara === 'habis' && G.kartuAkhir && balak(G.kartuAkhir), t2 = cara === 'habis' && G.kartuAkhir && G.duaUjung, tutup = tb || t2;
+    ubah(r, menang, tutup ? 30 : 10); if (tutup) alasan = `${tb ? 'TUTUP BALAK' : 'TUTUP KIRI-KANAN'}! Kartu terakhir ${G.kartuAkhir.join('|')}${t2 && !tb ? ' cocok di ujung kiri & kanan' : ''}`;
     if (cara === 'gaple' && gp !== menang) { ubah(r, gp, -20); alasan += ` · ${r.kursi[gp].n} menggaple tapi kalah hitungan −20`; }
     G.mulai = pembuka(r.kursi.map(k => k.tangan), menang);   // ronde berikutnya dibuka oleh yang titiknya paling banyak (paling kalah)
     if (G.mulai !== menang) ubah(r, G.mulai, -10);   // titik paling banyak −10
     r.juara = null;   // tanpa target: tidak ada juara, poin berlanjut
-    r.hasil = { menang, alasan: alasan || 'Kartunya habis duluan', tangan: r.kursi.map(k => k.tangan), buka: G.mulai };
-    if (G.hitung) { r.kursi.forEach(k => { if (k.kunci) tambahPoin(k.kunci, k.n.replace(/ \(bot\)$/, ''), k.d); }); r.catat = r.kursi.map(k => k.kunci ? k.d : null); }   // poin berlanjut
+    r.hasil = { menang, alasan: alasan || 'Kartunya habis duluan', tangan: r.kursi.map(k => k.tangan), buka: G.mulai, tutup: tutup ? 1 : 0 };
+    if (G.hitung) { const nOrg = r.kursi.filter(k => k.kunci).length; r.kursi.forEach((k, i) => { if (k.kunci) tambahPoin(k.kunci, k.n.replace(/ \(bot\)$/, ''), k.d, { k: i === menang ? (cara === 'gaple' && i === gp ? 'G' : 'M') : i === G.mulai ? 'X' : 'K', s: jumlah(k.tangan), l: nOrg }); }); r.catat = r.kursi.map(k => k.kunci ? k.d : null); }   // poin berlanjut
     r.kursi.forEach(k => { if (!k.ws) k.kunci = ''; });
     r.state = 'hasil'; r.lanjutT = Date.now() + LANJUT_OTO; kirimRoom(r, ev || { k: 'akhir' });
     // ronde berikutnya mulai otomatis (5 dtk); host boleh menekan Lanjut lebih cepat
@@ -265,7 +270,7 @@ module.exports = function gapleServer({ send, clean, chatSaring, iceUntuk, kodeD
         if (!r || i < 0 || !m.d) return; if (JSON.stringify(m.d).length > 12000) return;
         const ke = r.kursi.find(k => k && k.ws && k.id === (m.ke | 0) && k.ws !== ws); if (ke) send(ke.ws, { t: 'gpRtc', dari: ws.id, d: m.d }); return;
       }
-      case 'gpPoin': send(ws, { t: 'gpPoin', aku: infoPoin(kunciWs(ws)), top: papan(), min: POIN_MIN, pulihHari: PULIH_MS / 864e5 }); return;
+      case 'gpPoin': send(ws, { t: 'gpPoin', aku: infoPoin(kunciWs(ws), true), top: papan(), min: POIN_MIN, pulihHari: PULIH_MS / 864e5 }); return;
       case 'gpMic': if (r && i >= 0) { r.kursi[i].mic = m.on ? 1 : 0; kirimRoom(r); } return;
     }
   }

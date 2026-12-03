@@ -201,7 +201,9 @@ function rondeBaru() {
   if (G.mulai < 0) { G.giliran = G.pl.findIndex(p => p.tangan.some(k => k[0] === 6 && k[1] === 6)); G.wajib = [6, 6]; }
   else { G.giliran = G.mulai; G.wajib = null; }
   gambarSemua(); pesan(G.ronde === 1 ? `${G.pl[G.giliran].nm} memegang balak 6 — mulai duluan` : `Ronde ${G.ronde} · ${G.pl[G.giliran].nm} mulai`);
-  G.langkah = (G.langkah || 0) + 1; const t = G.langkah; setTimeout(() => jalan(t), 900);
+  const kw = G.pl.map((p, i) => p.tangan.filter(balak).length >= 4 ? i : -1).filter(i => i >= 0);   // KWARTET: memegang 4 balak atau lebih saat dibagi → +40
+  kw.forEach((i, n) => setTimeout(() => { ubahPoin(i, 40); gelembung(i, '🎴 KWARTET! +40'); pesan(`🎴 ${G.pl[i].nm} KWARTET — pegang ${G.pl[i].tangan.filter(balak).length} balak · +40`); ucap('Kwartet'); gambarSemua(); simpanSolo(); }, 500 + n * 900));
+  G.langkah = (G.langkah || 0) + 1; const t = G.langkah; setTimeout(() => jalan(t), kw.length ? 1400 + kw.length * 900 : 900);
 }
 function bisaDi(k) {   // ujung mana kartu k bisa dipasang: ['L','R'] / ['L'] / ['R'] / [] · meja kosong = ['L']
   if (!G.rantai.length) return G.wajib && !(k[0] === G.wajib[0] && k[1] === G.wajib[1]) ? [] : ['L'];
@@ -210,10 +212,11 @@ function bisaDi(k) {   // ujung mana kartu k bisa dipasang: ['L','R'] / ['L'] / 
 function pasang(pi, ki, sisi) {
   G.pilih = -1;   // penting: kartu pilihan sudah keluar dari tangan (dulu bikin macet saat gaple)
   const p = G.pl[pi], k = p.tangan.splice(ki, 1)[0];
+  G.duaUjung = G.rantai.length > 0 && ((k[0] === G.L && k[1] === G.R) || (k[1] === G.L && k[0] === G.R));   // kartu cocok di ujung kiri DAN kanan sekaligus
   if (!G.rantai.length) { G.rantai.push({ k, a: k[0], b: k[1], sisi: 'T' }); G.L = k[0]; G.R = k[1]; }
   else if (sisi === 'L') { const a = k[0] === G.L ? k[0] : k[1], b = a === k[0] ? k[1] : k[0]; G.rantai.unshift({ k, a, b, sisi: 'L' }); G.L = b; }
   else { const a = k[0] === G.R ? k[0] : k[1], b = a === k[0] ? k[1] : k[0]; G.rantai.push({ k, a, b, sisi: 'R' }); G.R = b; }
-  G.lewat = 0; G.wajib = null; G.terakhir = pi; klak(); gelembung(pi, balak(k) ? 'Balak!' : '');
+  G.lewat = 0; G.wajib = null; G.terakhir = pi; G.kartuAkhir = k; klak(); gelembung(pi, balak(k) ? 'Balak!' : '');
   if (!p.tangan.length) return akhirRonde(pi, 'habis');
   if (!G.pl.some(q => q.tangan.some(x => bisaDi(x).length))) return digaple(pi);   // tidak ada yang bisa jalan lagi → meja dikunci (gaple)
   lanjut();
@@ -259,9 +262,11 @@ function akhirRonde(menang, cara, gp = -1) {   // cara: 'habis' · 'gaple' (gp =
     const j = G.pl.map(p => jumlah(p.tangan)), min = Math.min(...j); menang = gp >= 0 && j[gp] === min ? gp : j.indexOf(min);
     alasan = cara === 'gaple' ? `${G.pl[gp].nm} menggaple · dihitung, titik paling sedikit menang` : 'Meja mati · dihitung, titik paling sedikit menang';
   }
-  ubahPoin(menang, 10);   // pemenang ronde +10
+  // TUTUP BALAK: kartu terakhir balak → +30 · TUTUP KIRI-KANAN: kartu terakhir cocok di dua ujung (mis. ujung 4 & 5, kartu 4|5) → +30
+  const tb = cara === 'habis' && G.kartuAkhir && balak(G.kartuAkhir), t2 = cara === 'habis' && G.kartuAkhir && G.duaUjung, tutup = tb || t2, nmT = tb ? 'TUTUP BALAK' : 'TUTUP KIRI-KANAN';
+  ubahPoin(menang, tutup ? 30 : 10); if (tutup) { alasan = `${nmT}! Kartu terakhir ${G.kartuAkhir.join('|')}${t2 && !tb ? ' cocok di ujung kiri & kanan' : ''}`; setTimeout(() => { gelembung(menang, '🔥 ' + nmT + '!'); ucap(tb ? 'Tutup balak' : 'Tutup kiri kanan'); }, 300); }
   if (cara === 'gaple' && gp !== menang) { ubahPoin(gp, -20); alasan += ` · ${G.pl[gp].nm} menggaple tapi kalah hitungan −20`; }
-  const dapat = 10; G.mulai = pembuka(G.pl.map(p => p.tangan), menang); if (G.mulai !== menang) ubahPoin(G.mulai, -10); gambarSemua();   // titik paling banyak −10
+  const dapat = tutup ? 30 : 10; G.mulai = pembuka(G.pl.map(p => p.tangan), menang); if (G.mulai !== menang) ubahPoin(G.mulai, -10); gambarSemua();   // titik paling banyak −10
   bunyi(660, .15, 'triangle', .3); setTimeout(() => bunyi(880, .2, 'triangle', .3), 140); simpanSolo();
   setTimeout(() => layarHasil(menang, dapat, alasan), 1100);
 }
@@ -391,7 +396,7 @@ $('#kembali').onclick = keMenu;
 addEventListener('resize', () => gambarSemua());
 function bukaAturan(awal, dariBeranda) {
   buka(`<h2>Gaple Pos Ronda</h2><p>${awal ? 'Kamu melawan 3 bot' : '4 pemain'} · semua saling lawan</p>
-  <div class="aturan">• 28 kartu domino, tiap pemain dapat 7. Semua mulai dari <b>0 poin</b> (bisa minus).<br>• Ronde pertama dimulai pemegang <b>balak 6</b> (6|6). Sambung kartu ke ujung kiri / kanan dengan <b>angka yang sama</b>.<br>• Tidak punya kartu yang cocok = <b>lewat −10</b>, dan yang membuatmu lewat (pemasang kartu terakhir) <b>+10</b>.<br>• Kartu habis duluan = <b>menang ronde +10</b>.<br>• <b>Gaple</b>: meja terkunci (mis. ujung 6 dan 6 / 5 dan 5 yang sudah habis) → 3 lawan lewat, yang menggaple dapat +10 dari tiap yang lewat. Lalu titik kartu dihitung: paling sedikit <b>menang +10</b>. Kalau yang menggaple ternyata kalah hitungan, ia <b>−20</b>.<br>• Saat ronde selesai, yang <b>paling kalah</b> (sisa titiknya paling banyak) dapat <b>−10</b>, lalu dia yang membuka ronde berikutnya dengan kartu bebas.<br>• <b>Tanpa target</b>: poin terus berlanjut dan ronde berikutnya mulai otomatis. Poin Main Sendiri tersimpan di HP ini.<br>• <b>Poin Gaple (online)</b>: poin tiap ronde online ditambahkan ke total kamu (masuk 🏆 10 Besar). Room Main Bareng selalu dihitung (walau sendirian lawan bot); Cari Acak dihitung kalau ada minimal 2 pemain sungguhan. Paling rendah <b>−100</b>; kalau minus, otomatis <b>pulih ke 0 setelah 3 hari</b>.<br>• Ketuk foto pemain lain untuk <b>menambah teman</b> (main online, perlu masuk akun) atau <b>melempar emoji</b> (bom, sendal, tomat, bersulang 🥂…). Kartu bisa diketuk atau <b>ditahan & diseret</b> ke ujung meja.</div>
+  <div class="aturan">• 28 kartu domino, tiap pemain dapat 7. Semua mulai dari <b>0 poin</b> (bisa minus).<br>• Ronde pertama dimulai pemegang <b>balak 6</b> (6|6). Sambung kartu ke ujung kiri / kanan dengan <b>angka yang sama</b>.<br>• Tidak punya kartu yang cocok = <b>lewat −10</b>, dan yang membuatmu lewat (pemasang kartu terakhir) <b>+10</b>.<br>• Kartu habis duluan = <b>menang ronde +10</b>.<br>• <b>Gaple</b>: meja terkunci (mis. ujung 6 dan 6 / 5 dan 5 yang sudah habis) → 3 lawan lewat, yang menggaple dapat +10 dari tiap yang lewat. Lalu titik kartu dihitung: paling sedikit <b>menang +10</b>. Kalau yang menggaple ternyata kalah hitungan, ia <b>−20</b>.<br>• Saat ronde selesai, yang <b>paling kalah</b> (sisa titiknya paling banyak) dapat <b>−10</b>, lalu dia yang membuka ronde berikutnya dengan kartu bebas.<br>• 🔥 <b>Tutup balak</b>: menang dengan kartu terakhir berupa balak → pemenang <b>+30</b>.<br>• 🔥 <b>Tutup kiri-kanan</b>: kartu terakhir cocok di <b>dua ujung</b> sekaligus (mis. ujung kiri 4, ujung kanan 5, kartu terakhir 4|5) → pemenang <b>+30</b>.<br>• 🎴 <b>Kwartet</b>: memegang <b>4 balak</b> atau lebih saat kartu dibagi → <b>+40</b>.<br>• <b>Tanpa target</b>: poin terus berlanjut dan ronde berikutnya mulai otomatis. Poin Main Sendiri tersimpan di HP ini.<br>• <b>Poin Gaple (online)</b>: poin tiap ronde online ditambahkan ke total kamu (masuk 🏆 10 Besar). Room Main Bareng selalu dihitung (walau sendirian lawan bot); Cari Acak dihitung kalau ada minimal 2 pemain sungguhan. Paling rendah <b>−100</b>; kalau minus, otomatis <b>pulih ke 0 setelah 3 hari</b>.<br>• Ketuk foto pemain lain untuk <b>menambah teman</b> (main online, perlu masuk akun) atau <b>melempar emoji</b> (bom, sendal, tomat, bersulang 🥂…). Kartu bisa diketuk atau <b>ditahan & diseret</b> ke ujung meja.</div>
   ${!ON && awal && bacaSolo() ? `<p>Poin Main Sendiri tersimpan: <b>${bacaSolo().pl[0].poin}</b> (ronde ${bacaSolo().ronde})</p><div class="atur"><button id="aNol">↺ Mulai dari 0</button></div>` : ''}
   <button id="aMulai">${awal ? 'Mulai Main' : dariBeranda ? '← Kembali' : 'Lanjut'}</button>`);
   if ($('#aNol')) $('#aNol').onclick = () => { if (confirm('Mulai Main Sendiri dari 0 poin?')) { try { localStorage.removeItem(SIMPAN); } catch (e) { } tutup(); pertandinganBaru(true); } };
@@ -484,7 +489,7 @@ function terimaRoom(m) {
   if (ev) {
     if (ev.k === 'pasang') { klak(); if (ev.balak) gelembung(disp(ev.i), 'Balak!'); if (ev.gaple) { pesan(`${m.kursi[ev.i].n} GAPLE! Meja terkunci`); bunyi(300, .25, 'sawtooth', .2); ucap('Gaple'); } }
     if (ev.k === 'lewat') { gelembung(disp(ev.i), 'Lewat'); if (ev.gaple) ketuk(); else suaraLewat(); }
-    if (ev.k === 'ronde') pesan(m.ronde === 1 ? `${m.kursi[ev.i].n} memegang balak 6 — mulai duluan` : `Ronde ${m.ronde} · ${m.kursi[ev.i].n} mulai`);
+    if (ev.k === 'ronde') { pesan(m.ronde === 1 ? `${m.kursi[ev.i].n} memegang balak 6 — mulai duluan` : `Ronde ${m.ronde} · ${m.kursi[ev.i].n} mulai`); (ev.kw || []).forEach((i, n) => setTimeout(() => { gelembung(disp(i), '🎴 KWARTET! +40'); pesan(`🎴 ${m.kursi[i].n} KWARTET — pegang 4 balak · +40`); ucap('Kwartet'); }, 400 + n * 900)); }
   }
   if (m.state === 'main') { tutup(); if (G.giliran === 0) pesan(G.pl[0].tangan.some(k => bisaDi(k).length) ? 'Giliranmu — ketuk kartu yang cocok' : 'Tidak ada kartu yang cocok — lewat'); else if (!ev || ev.k !== 'ronde') pesan(`Giliran ${G.pl[G.giliran].nm}…`); }
   gambarSemua();
@@ -499,7 +504,7 @@ function hasilOnline(m) {
   const baris = urut.map(i => { const k = m.kursi[i]; return barisHasil(i, esc(k.n) + (i === m.aku ? ' (kamu)' : ''), tg(i), k.d, k.poin, men, kalah); }).join('');
   const dk = m.catat && m.catat[m.aku] != null ? m.catat[m.aku] : null, dTx = dk == null ? '' : ` <span class="${dk < 0 ? 'min' : 'plus'}">(${dk > 0 ? '+' : ''}${dk})</span>`;
   const poinH = m.hitung ? `<div class="poinKu" id="poinHasil" data-d='${dTx}'>${teksPoin(dTx)}</div>` : `<div class="poinKu"><small>Ronde ini tidak masuk total Poin Gaple — Cari Acak butuh minimal 2 pemain sungguhan sejak awal ronde (pemain yang baru masuk dihitung mulai ronde berikutnya)</small></div>`;
-  buka(`<h2>🏆 ${men === m.aku ? 'Kamu menang ronde ini!' : esc(m.kursi[men].n) + ' menang ronde'}</h2><p>${esc(h.alasan)} · pemenang +10</p>
+  buka(`<h2>🏆 ${men === m.aku ? 'Kamu menang ronde ini!' : esc(m.kursi[men].n) + ' menang ronde'}</h2><p>${esc(h.alasan)} · pemenang +${h.tutup ? 30 : 10}</p>
   <table><tr><td>Pemain</td><td>Sisa kartu</td><td>Titik</td><td>Ronde ini</td><td>Total</td></tr>${baris}</table>
   ${kalah !== men ? `<p class="buka1">😵 ${kalah === m.aku ? 'Kamu' : esc(m.kursi[kalah].n)} paling kalah (titik terbanyak) <b>−10</b> · buang kartu pertama di ronde berikutnya</p>` : ''}${poinH}
   <p>Ronde ${m.ronde + 1} mulai otomatis dalam <span class="hitung" id="hDetik">5</span> dtk</p>${ON.host ? `<button id="hLanjut">▶ Lanjut sekarang</button>` : ''}<button class="dua" id="hMenu">Keluar</button>`);

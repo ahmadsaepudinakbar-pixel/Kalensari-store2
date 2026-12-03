@@ -1539,7 +1539,7 @@ function netGuestTick(){const B=NET.buf;if(B.length){const now=performance.now()
  inp.a=inp.s=inp.fl=inp.rg=0;inp.aim=null}
 function netMsg(m){
  if(typeof m.t!='string')return;if(m.t.startsWith('pk')){pkNet(m);return}if(m.t.startsWith('tm')){tmNet(m);return}
- if(m.t=='hi'){if(NET.want){netSend(NET.want);NET.want=null}}
+ if(m.t=='hi'){if(NET.want){netSend(NET.want);NET.want=null}if(RKS.tab=='gp'&&$('#rk').classList.contains('on'))netSend({t:'gpPoin'})}
  else if(m.t=='room'){ingatRoom(m.code,'duel');oStatRoom(m.code,'')}
  else if(m.t=='wait'){oStat('Mencari lawan… tunggu sebentar');$('#oCancel').style.display=''}
  else if(m.t=='err'){joinErr(m)}
@@ -1549,6 +1549,7 @@ function netMsg(m){
  else if(m.t=='tmUndang'){undTerima(m)}
  else if(m.t=='info'){toast(m.msg)}
  else if(m.t=='diajak'){diajak(m)}
+ else if(m.t=='gpPoin'){GPR.d=m;GPR.pulihT=m.aku&&m.aku.pulih?Date.now()+m.aku.pulih:0;if($('#rk').classList.contains('on')&&RKS.tab=='gp')rkRender()}
  else if(m.t=='gpDiajak'){diajak(Object.assign({},m,{m:'gp'}))}
  else if(m.t=='start'){ingatRoom(m.code,'duel');NET.peerGone=0;NET.on=1;NET.role=m.role;NET.oppName=m.oppName||'Lawan';NET.inGame=0;$('#oCancel').style.display='none';oStat('');
   LB={me:{h:pick,r:0},op:{h:m.opp,r:0},a:m.arena|0,code:m.code,t0:performance.now()};setArena(LB.a);sc('lob');lobRender();lobSend()}
@@ -3036,6 +3037,27 @@ function rkRiwayatHTML(S){
  if(!L.length)h+=`<div class="rxKosong" style="padding:1.5cqw">Belum ada riwayat.<br>Riwayat tercatat mulai pertandingan Rank berikutnya ⚔️</div>`;
  else h+=L.map(r=>{const u=r.ubah|0;return `<div class="rxRw ${r.menang?'m':'k'}">${rkHeroImg(r.hero)}<span class="nm">${r.menang?'MENANG':r.keluar?'KELUAR':'KALAH'}${r.mvp?' <i>👑 MVP</i>':''}<small>${esc(NM3D(r.hero)||'—')}${r.durasi?' · ⏱ '+rkDur(r.durasi):''}${r.afk?' · 😴 AFK '+r.afk+' mnt':''} · ${rkLalu(r.waktu)}</small></span><b class="${u>=0?'plus':'min'}">${u>=0?'+':''}${u}</b></div>`}).join('');
  return h}
+// ---------- tab GAPLE ONLINE di halaman Rank: Poin Gaple, tingkatan & 10 besar ----------
+const GP_T=[[-100,'Lagi Apes','😵','#8a8a8a'],[0,'Pemula','🌱','#7bc96f'],[100,'Jago','🪵','#d4a35a'],[300,'Juragan Kartu','🃏','#4fb3ff'],[600,'Bandar Gaple','💰','#ffb703'],[1000,'Sepuh','🏮','#ff7a4f'],[2000,'Raja Gaple','👑','#e879f9']];
+const gpTk=p=>{let k=0;GP_T.forEach((t,i)=>{if(p>=t[0])k=i});return k};
+const GPR={d:null,t:0,pulihT:0};
+function gpRkMinta(){const ws=NET.ws;if(ws&&ws.readyState===1){netSend({t:'gpPoin'})}else if(!NET.want)netConnect(null,1);GPR.t=Date.now()}
+function gpRiwayatHTML(){const D=GPR.d;if(!D)return '<div class="rxKosong">Memuat riwayat Gaple…</div>';
+ const a=D.aku||{},r=a.r|0,w=a.w|0,wr=r?Math.round(w/r*100):0,warna=wr>=35?'#7dff8a':wr>=25?'#ffe48a':'#ff9a8a',L=a.h||[];
+ let h=`<div class="rxWr"><div class="rxWrB" style="--wr:${wr}%;--wc:${warna}"><b>${r?wr+'%':'—'}</b><small>Menang</small></div><div class="rxWrT"><span><b>${r}</b> ronde</span><span class="m"><b>${w}</b> menang</span><span class="k"><b>${r-w}</b> kalah</span><span><b>${a.g|0}</b> gaple</span></div></div><div class="rxSub">Ronde terakhir</div>`;
+ const J={M:['🏆','MENANG','m'],G:['🁫','GAPLE · MENANG','m'],K:['🃏','KALAH','k'],X:['😵','PALING KALAH','k']};
+ h+=!L.length?'<div class="rxKosong" style="padding:1.5cqw">Belum ada riwayat.<br>Main Gaple online — riwayat tercatat mulai ronde berikutnya 🁫</div>':
+  L.map(x=>{const j=J[x.k]||J.K,d=x.d|0;return `<div class="rxRw ${j[2]}"><span class="rxEmo gpRwE">${j[0]}</span><span class="nm">${j[1]}<small>sisa ${x.s|0} titik · ${x.l|0} pemain · total ${x.p|0} · ${rkLalu(x.t)}</small></span><b class="${d>=0?'plus':'min'}">${d>=0?'+':''}${d}</b></div>`}).join('');
+ return h}
+setInterval(()=>{if(RKS.tab=='gp'&&$('#rk').classList.contains('on')&&Date.now()-GPR.t>(GPR.d?20000:1200))gpRkMinta()},600);   // muat / segarkan poin Gaple selama tab terbuka
+function gpWaktu(ms){const m=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(m/1440),j=Math.floor(m%1440/60),n=m%60;return h?h+' hari'+(j?' '+j+' jam':''):j?j+' jam'+(n?' '+n+' menit':''):n+' menit'}
+function gpRkHTML(){const D=GPR.d;if(!D){if(Date.now()-GPR.t>4000)setTimeout(gpRkMinta,0);return '<div class="rxKosong">Memuat Poin Gaple…</div>'}
+ const p=D.aku.p|0,k=gpTk(p),T=GP_T[k],N=GP_T[k+1],pr=N?Math.min(100,Math.max(0,(p-T[0])/(N[0]-T[0])*100)):100,sisa=GPR.pulihT?GPR.pulihT-Date.now():0;
+ const saya=`<div class="rxTk ini gpSaya" style="--tk:${T[3]}"><span class="rxEmo">${T[2]}</span><span class="nm">${T[1]}<small class="gpPn"><b>${p}</b> poin Gaple</small><small>${N?`${N[0]-p} poin lagi menjadi ${N[2]} ${N[1]}`:'Tingkatan tertinggi! 👑'}</small><i class="gpBar"><u style="width:${pr}%"></u></i>${p<0&&sisa>0?`<small class="gpPulih">⏳ pulih ke 0 dalam <b>${gpWaktu(sisa)}</b> lagi</small>`:''}</span><button class="rxGpMain" data-rk="gp:main">🁫 MAIN</button></div>`;
+ const top=(D.top||[]).length?(D.top.map((r,i)=>{const t=GP_T[gpTk(r.p)];return `<div class="rxTop" style="--tk:${t[3]}"><span class="no n${i+1}">${i<3?['🥇','🥈','🥉'][i]:i+1}</span><span class="rxEmo">${t[2]}</span><span class="nm">${esc(r.n||'Pemain')}<small>${t[1]}</small></span><b>${r.p}</b></div>`}).join('')):'<div class="rxKosong" style="padding:1.5cqw">Belum ada yang main Gaple online</div>';
+ const tk=GP_T.map((t,i)=>i).reverse().map(i=>{const t=GP_T[i],Nx=GP_T[i+1];return `<div class="rxTk ${i===k?'ini':''}" style="--tk:${t[3]}"><span class="rxEmo">${t[2]}</span><span class="nm">${t[1]}<small>${i==0?'−100 – −1 poin':Nx?t[0]+' – '+(Nx[0]-1)+' poin':t[0]+'+ poin'}</small></span>${i===k?'<em>KAMU</em>':i<k?'<em class="ok">✔</em>':''}</div>`}).join('');
+ return saya+'<div class="gpSub">🏆 10 BESAR GAPLE</div>'+top+'<div class="gpSub">🎖️ TINGKATAN GAPLE</div>'+tk+
+  `<div class="rxAtur">Poin dari main Gaple online (Main Bareng selalu dihitung; Cari Acak butuh ≥ 2 pemain sungguhan) · Pemenang ronde <b>+10</b> · tutup balak / tutup kiri-kanan <b>+30</b> · kwartet (4 balak) <b>+40</b> · tiap lewat <b>−10</b> (yang bikin lewat <b>+10</b>) · Gaple <b>+10</b> dari tiap lawan · penggaple kalah hitungan <b>−20</b> · titik paling banyak <b>−10</b> · terendah <b>−100</b>, minus pulih ke 0 setelah 3 hari</div>`}
 function rkRender(){const e=$('#rk');if(!e)return;const pop=e.querySelector('#rkPop');rkMuatGambar();const S=RKS.saya||{poin:0,menang:0,kalah:0,mvp:0},p=S.poin|0,i=rkTk(p),T=RK_T[i],N=RK_T[i+1];
  const pr=N?Math.min(100,(p-T[0])/(N[0]-T[0])*100):100,saya=(S.akun||FR.srvId||FR.id||'');
  let tombol,bawah='';
@@ -3046,9 +3068,9 @@ function rkRender(){const e=$('#rk');if(!e)return;const pop=e.querySelector('#rk
  const papan=RKS.papan==null?`<div class="rxKosong">${RKS.muat?'Memuat papan peringkat…':RKS.papanErr||'Papan peringkat belum bisa dimuat'}</div>`:!RKS.papan.length?`<div class="rxKosong">Belum ada yang main Rank.<br>Jadilah yang pertama! 🏆</div>`:
   RKS.papan.map(r=>{const k=rkTk(r.poin),t=RK_T[k];return `<div class="rxTop ${r.akun===saya?'aku':''}" style="--tk:${t[3]}"><span class="no n${r.no}">${r.no<=3?['🥇','🥈','🥉'][r.no-1]:r.no}</span>${rkImg(k,'em')}<span class="nm">${esc(r.nama||'Pemain')}<small>${t[1]}</small></span><b>${r.poin}</b></div>`}).join('');
  const tkHTML=RK_T.map((t,k)=>k).reverse().map(k=>{const t=RK_T[k],Nx=RK_T[k+1];return `<div class="rxTk ${k===i?'ini':''}" style="--tk:${t[3]}">${rkImg(k,'em')}<span class="nm">${t[1]}<small>${Nx?t[0]+' – '+(Nx[0]-1)+' poin':t[0]+'+ poin'}</small></span>${k===i?'<em>KAMU</em>':k<i?'<em class="ok">✔</em>':''}</div>`}).join('')+`<div class="rxAtur">Menang <b>+25</b> · MVP <b>+5</b> · Kalah <b>−20</b> · MVP tim kalah <b>−10</b> · keluar = kalah · 😴 AFK ≥ 1 menit: <b>−1</b>/menit (maks 25)</div>`;
- const TABN={top:'🌍 Top Global',tk:'🎖️ Tingkatan',hf:'⭐ Hero Favorit'},isiTab=RKS.tab=='top'?papan:RKS.tab=='tk'?tkHTML:RKS.tab=='hf'?rkHeroFavHTML():'';
+ const TABN={top:'🌍 Top Global',tk:'🎖️ Tingkatan',hf:'⭐ Hero Favorit',gp:'🁫 Gaple Online · Poin & Tingkatan'},isiTab=RKS.tab=='top'?papan:RKS.tab=='tk'?tkHTML:RKS.tab=='hf'?rkHeroFavHTML():RKS.tab=='gp'?gpRkHTML():'';
  e.innerHTML=`<div class="rxLatar"></div><img class="rxLogo" src="gambar-game/rank/logo.webp" alt="KALENSARI GAME" onerror="this.remove()">
- <div class="rxNav">${[['rk','🏆 Rank Online'],['top','🌍 Top Global'],['tk','🎖️ Tingkatan'],['hf','⭐ Hero Favorit']].map(([k,n])=>`<button data-rk="tab:${k}" class="${RKS.tab==k?'on':''}">${n}</button>`).join('')}</div>
+ <div class="rxNav">${[['rk','🏆 Rank Online'],['top','🌍 Top Global'],['tk','🎖️ Tingkatan'],['hf','⭐ Hero Favorit'],['gp','🁫 Gaple']].map(([k,n])=>`<button data-rk="tab:${k}" class="${RKS.tab==k?'on':''}">${n}</button>`).join('')}</div>
  <button class="rxX" data-rk="x">${RKS.cari?'✖ Batal & Kembali':'⬅ Kembali'}</button>
  <div class="rxTengah" style="--tk:${T[3]}">
   ${RKS.tab=='rk'?`<div class="rxEmb">${rkImg(i,'big')}</div>
@@ -3058,14 +3080,15 @@ function rkRender(){const e=$('#rk');if(!e)return;const pop=e.querySelector('#rk
    <div class="rxSt"><span><i>⚔️</i><b>${S.menang|0}</b>Menang</span><span><i>💀</i><b>${S.kalah|0}</b>Kalah</span><span><i>👑</i><b>${S.mvp|0}</b>MVP</span><span><i>📈</i><b>${rkWr(S.menang,S.kalah)}</b>Winrate</span></div></div>
   <div class="rxTangga">${RK_T.map((t,k)=>`<span class="${k<=i?'ok':''} ${k==i?'ini':''}" title="${t[1]} · ${t[0]}">${rkImg(k)}</span>`).join('')}</div>`:`<div class="rxTL"><div class="rxTLh">${TABN[RKS.tab]||''}</div><div class="rxList">${isiTab}</div></div>`}
   ${tombol}<div class="rxBawah">${RKS.msg?`<span class="rxMsg">${RKS.msg}</span>`:''}${bawah}</div>${RKS.cari||RKS.ketemu?'':'<button class="rxMb" data-rk="mb">👥 MAIN BARENG</button>'}</div>
- <div class="rxKanan"><div class="rxTab"><button class="on">📜 Riwayat</button></div><div class="rxList">${rkRiwayatHTML(S)}</div></div>
+ <div class="rxKanan"><div class="rxTab"><button class="on">📜 Riwayat</button></div><div class="rxList">${RKS.tab=='gp'?gpRiwayatHTML():rkRiwayatHTML(S)}</div></div>
  <div class="rxMode"><div><i>🍍</i><span><b>War Nanas</b>3 vs 3 · Kebun Nanas Subang</span></div><div><i>🎖️</i><span><b>${S.posisi?'#'+S.posisi:'—'}</b>${S.posisi?'peringkat kamu':'belum ada peringkat'}</span></div></div><div id="rkTm" class="rxTm"></div><div id="rkPop"></div>`;
  if(pop)e.querySelector('#rkPop').replaceWith(pop);tmRender()}
 function rkCari(){if(KG_UJI){RKS.msg='🧪 Rank hanya ada di Original Server';rkRender();return}if(!KOL.login){bukaAkun();return}RKS.msg='';RKS.cari=1;RKS.t0=Date.now();RKS.ketemu=0;rkRender();
  netConnect({t:'rkCari',poin:(RKS.saya&&RKS.saya.poin)|0},true)}
 function rkBatal(){if(RKS.cari&&NET.ws&&NET.ws.readyState===1)netSend({t:'rkBatal'});RKS.cari=0;NET.want=null;rkRender()}
 $('#rk').addEventListener('click',e=>{const b=e.target.closest('[data-rk]');if(!b)return;const k=b.dataset.rk;
- if(k.startsWith('tab:')){RKS.tab=k.slice(4);rkRender();return}if(tmKlik(k,b))return;if(k=='cari')rkCari();else if(k=='batal')rkBatal();else if(k=='akun')bukaAkun();else if(k=='x'){rkBatal();PSN.pop=null;sc('menu')}else if(k=='solo'){rkBatal();sc('menu');$('#bMain').click()}else if(k=='mb'){rkBatal();sc('menu');$('#bMB').click()}});
+ if(k.startsWith('tab:')){RKS.tab=k.slice(4);if(RKS.tab=='gp')gpRkMinta();rkRender();return}
+ if(k=='gp:main'){location.href=KG_UJI?'gaple.html?uji=1':'gaple.html';return}if(tmKlik(k,b))return;if(k=='cari')rkCari();else if(k=='batal')rkBatal();else if(k=='akun')bukaAkun();else if(k=='x'){rkBatal();PSN.pop=null;sc('menu')}else if(k=='solo'){rkBatal();sc('menu');$('#bMain').click()}else if(k=='mb'){rkBatal();sc('menu');$('#bMB').click()}});
 $('#bRank').onclick=()=>kgWait(rkBuka);
 // pindah Original ⇄ Advanced Server (Pengaturan)
 const KG_UJI_BUKA=false;   // true = tampilkan pilihan Original/Advanced di Pengaturan (nyalakan setelah game rilis publik)
@@ -4022,7 +4045,10 @@ html.kgapp .mgrid #bTut{grid-column:1/-1;width:calc(50% - .7cqw);justify-self:ce
 #rk .rxLogo{position:absolute;left:1.2cqw;top:.6cqw;width:14cqw;filter:drop-shadow(0 .4cqw .6cqw #000a)}
 #rk .rxNav{position:absolute;left:18cqw;top:1.2cqw;display:flex;gap:.4cqw}
 #rk .rxNav button{font:400 1.55cqw 'Lilita One',Arial;color:#e8ddc0;background:linear-gradient(#1c2233,#0b0f1a);border:.2cqw solid #b8862e;padding:.55cqw 1.6cqw;transform:skewX(-14deg);cursor:pointer;box-shadow:0 .3cqw .8cqw #0009;letter-spacing:.05cqw}
-#rk .rxNav button.on{color:#3a1c00;background:linear-gradient(#ffe48a,#e8a21a);border-color:#fff1b0;box-shadow:0 0 1.2cqw #ffb70388}
+#rk .rxNav button{padding-left:1.2cqw;padding-right:1.2cqw}#rk .rxRw .gpRwE{flex:none;font-size:2cqw!important;width:3cqw!important;height:auto!important;line-height:1;text-align:center}.gpSub{margin:.8cqw 0 .4cqw;font:400 1.35cqw 'Lilita One',Arial;color:#ffd77a;letter-spacing:.05cqw}
+.gpSaya{padding:.6cqw .9cqw .6cqw .5cqw}.gpSaya .nm b{color:#fff}.gpSaya .gpPn{font:400 1.5cqw 'Lilita One',Arial!important;color:#ffe48a!important}.gpBar{display:block;height:.7cqw;margin:.35cqw 0 .1cqw;border-radius:1cqw;background:#0008;overflow:hidden}.gpBar u{display:block;height:100%;background:linear-gradient(90deg,#ffe48a,#e8a21a)}.gpPulih{color:#ff9a8a!important}.gpPulih b{color:#fff}
+.rxGpMain{flex:none;font:400 1.4cqw 'Lilita One',Arial;color:#fff;background:linear-gradient(#2fa84f,#14652a);border:.15cqw solid #7be39a;border-radius:.7cqw;padding:.6cqw 1.1cqw;cursor:pointer}
+.rxNav button.on{color:#3a1c00;background:linear-gradient(#ffe48a,#e8a21a);border-color:#fff1b0;box-shadow:0 0 1.2cqw #ffb70388}
 #rk .rxX{position:absolute;right:1.4cqw;top:1.2cqw;font:400 1.5cqw 'Lilita One',Arial;color:#ffe9b0;background:linear-gradient(#5a1010,#2a0606);border:.22cqw solid #d9a640;border-radius:.8cqw;padding:.5cqw 1.6cqw;cursor:pointer;box-shadow:0 .3cqw .8cqw #000a}
 #rk .rxTengah{position:absolute;left:33.5cqw;width:31cqw;top:4.6cqw;bottom:.6cqw;display:flex;flex-direction:column;align-items:center;gap:.45cqw}
 #rk .rxEmb{height:8.6cqw;display:grid;place-items:center;position:relative}
