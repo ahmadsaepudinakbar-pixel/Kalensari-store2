@@ -994,18 +994,22 @@ async function simpanAsep(p){toast('Menyiapkan file .asep…',60000);try{
  const js=new TextEncoder().encode(JSON.stringify({app:'VID ASA27',v:1,proyek:p,media})),hd=new Uint8Array(9);hd.set([65,83,69,80,1]);new DataView(hd.buffer).setUint32(5,js.length,true);
  const nama=(p.nama||'proyek').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.asep',blob=new Blob([hd,js,...blobs],{type:'application/octet-stream'}),file=new File([blob],nama,{type:'application/octet-stream'});
  toast('',1);const mb=(blob.size/1e6).toFixed(1),bisaShare=!!(navigator.canShare&&navigator.canShare({files:[file]})),url=urlBlob(blob);
- bukaSheet('💾 File .asep siap',`<p class="cat"><b>${esc(nama)}</b> · ${mb} MB<br>Berisi proyek beserta semua video, foto & musiknya. Buka di HP / PC lain lewat <b>📂 Buka File Proyek</b>.</p><a class="bBesar" style="display:block;text-align:center;text-decoration:none" href="${url}" download="${esc(nama)}">⬇️ Simpan ke HP</a>${bisaShare?'<button class="bBesar abu" id="asShare">📤 Kirim (WA, Drive, dll)</button>':''}`,
+ bukaSheet('💾 File .asep siap',`<p class="cat"><b>${esc(nama)}</b> · ${mb} MB<br>Berisi proyek beserta semua video, foto & musiknya. Buka di HP / PC lain lewat <b>📂 Buka File Proyek</b>.<br><br><b>Kirim lewat WhatsApp:</b> kirim sebagai <b>Dokumen</b> (bukan foto/video). Teman: unduh dulu file-nya di WA, lalu tekan ⋮ / Bagikan → <b>VID ASA27</b>, atau buka VID ASA27 → <b>📂 Buka File Proyek</b> → pilih file dari folder WhatsApp/Download.</p><a class="bBesar" style="display:block;text-align:center;text-decoration:none" href="${url}" download="${esc(nama)}">⬇️ Simpan ke HP</a>${bisaShare?'<button class="bBesar abu" id="asShare">📤 Kirim (WA, Drive, dll)</button>':''}`,
   r=>{const s=r.querySelector('#asShare');if(s)s.onclick=()=>navigator.share({files:[file],title:nama}).catch(()=>{})},()=>setTimeout(()=>URL.revokeObjectURL(url),60000))}
  catch(e){toast('⚠️ Gagal membuat file .asep')}}
-async function bukaAsep(f){if(!/\.asep$/i.test(f.name||'')){toast('Pilih file berakhiran .asep');return}toast('Membuka '+f.name+'…',60000);
- try{const hd=new Uint8Array(await f.slice(0,9).arrayBuffer());if(String.fromCharCode(...hd.slice(0,4))!=='ASEP')throw new Error('bukan file .asep');
+async function bukaAsep(f){   // dikenali dari isi file (tanda ASEP), bukan nama — file dari WhatsApp kadang namanya tanpa .asep
+ const cek=new Uint8Array(await f.slice(0,4).arrayBuffer());if(String.fromCharCode(...cek)!=='ASEP'){toast('⚠️ Ini bukan file proyek .asep (file belum selesai diunduh, atau file lain)',4000);return}toast('Membuka proyek'+(f.name?' '+f.name:'')+'…',60000);
+ try{const hd=new Uint8Array(await f.slice(0,9).arrayBuffer());
   const n=new DataView(hd.buffer).getUint32(5,true),info=JSON.parse(new TextDecoder().decode(await f.slice(9,9+n).arrayBuffer())),p=info.proyek,peta={};let pos=9+n;
   for(const m of info.media||[]){const id=uid();peta[m.id]=id;const blob=f.slice(pos,pos+m.ukuran,m.tipe);pos+=m.ukuran;
    await DB.put('media',{id,jenis:m.jenis,nama:m.nama,blob:new Blob([blob],{type:m.tipe}),dur:m.dur,w:m.w,h:m.h,ukuran:m.ukuran,waktu:Date.now()})}
   (p.klip||[]).forEach(c=>c.m=peta[c.m]||c.m);(p.lapis||[]).forEach(l=>{if(l.m)l.m=peta[l.m]||l.m});(p.audio||[]).forEach(a=>a.m=peta[a.m]||a.m);
   const ada=(await DB.semua('proyek')).some(q=>q.nama===p.nama);p.id=uid();if(ada)p.nama+=' (impor)';p.diubah=Date.now();await DB.put('proyek',p);toast('✓ Proyek dibuka');await beranda();bukaProyek(p.id)}
  catch(e){toast('⚠️ File .asep rusak atau tidak bisa dibaca',3500)}}
-if('launchQueue' in window)launchQueue.setConsumer(async q=>{for(const h of q.files||[]){const f=await h.getFile();if(/\.asep$/i.test(f.name)){bukaAsep(f);break}}});   // PC: buka .asep dengan klik dua kali
+if('launchQueue' in window)launchQueue.setConsumer(async q=>{for(const h of q.files||[]){const f=await h.getFile();bukaAsep(f);break}});   // PC: buka .asep dengan klik dua kali
+(async()=>{try{if(!new URLSearchParams(location.search).has('asepMasuk'))return;history.replaceState(null,'',location.pathname);   // dibuka lewat "Bagikan → VID ASA27"
+ const c=await caches.open('asep-masuk'),r=await c.match('./asep-masuk');if(!r){toast('⚠️ File yang dibagikan tidak terbaca, coba lewat 📂 Buka File Proyek',4000);return}
+ const b=await r.blob(),nm=decodeURIComponent(r.headers.get('x-nama')||'proyek.asep');await c.delete('./asep-masuk');await new Promise(z=>setTimeout(z,400));bukaAsep(new File([b],nm,{type:b.type}))}catch(e){toast('⚠️ Gagal membuka file yang dibagikan')}})();
 $('#hBuka').onclick=()=>{const f=$('#fAsep');f.value='';f.click()};
 $('#fAsep').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)bukaAsep(f)});
 
