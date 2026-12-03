@@ -1056,10 +1056,18 @@ async function simpanAsep(p){toast('Menyiapkan file .asep…',60000);try{
  for(const id of ids){const r=await DB.get('media',id);if(!r)continue;media.push({id,jenis:r.jenis,nama:r.nama,dur:r.dur,w:r.w,h:r.h,tipe:r.blob.type||'',ukuran:r.blob.size});blobs.push(r.blob)}
  const js=new TextEncoder().encode(JSON.stringify({app:'VID ASA27',v:1,proyek:p,media})),hd=new Uint8Array(9);hd.set([65,83,69,80,1]);new DataView(hd.buffer).setUint32(5,js.length,true);
  const nama=(p.nama||'proyek').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.asep',blob=new Blob([hd,js,...blobs],{type:'application/octet-stream'}),file=new File([blob],nama,{type:'application/octet-stream'});
- toast('',1);const mb=(blob.size/1e6).toFixed(1),bisaShare=!!(navigator.canShare&&navigator.canShare({files:[file]})),url=urlBlob(blob);
+ toast('',1);const mb=(blob.size/1e6).toFixed(1),bisaShare=true,url=urlBlob(blob);   // tombol Kirim selalu ada (kalau berbagi ditolak → disimpan ke Download)
  bukaSheet('💾 File .asep siap',`<p class="cat"><b>${esc(nama)}</b> · ${mb} MB<br>Berisi proyek beserta semua video, foto & musiknya. Buka di HP / PC lain lewat <b>📂 Buka File Proyek</b>.<br><br><b>Kirim lewat WhatsApp:</b> kirim sebagai <b>Dokumen</b> (bukan foto/video). Teman: unduh dulu file-nya di WA, lalu tekan ⋮ / Bagikan → <b>VID ASA27</b>, atau buka VID ASA27 → <b>📂 Buka File Proyek</b> → pilih file dari folder WhatsApp/Download.</p><a class="bBesar" style="display:block;text-align:center;text-decoration:none" href="${url}" download="${esc(nama)}">⬇️ Simpan ke HP</a>${bisaShare?'<button class="bBesar abu" id="asShare">📤 Kirim (WA, Drive, dll)</button>':''}`,
-  r=>{const s=r.querySelector('#asShare');if(s)s.onclick=()=>navigator.share({files:[file],title:nama}).catch(()=>{})},()=>setTimeout(()=>URL.revokeObjectURL(url),60000))}
+  r=>{const s=r.querySelector('#asShare');if(s)s.onclick=()=>kirimAsep(file,nama,url)},()=>setTimeout(()=>URL.revokeObjectURL(url),60000))}
  catch(e){toast('⚠️ Gagal membuat file .asep')}}
+async function kirimAsep(file,nama,url){   // tombol Kirim (WA, Drive, dll)
+ const coba=async f=>{if(navigator.canShare&&!navigator.canShare({files:[f]})){const e=new Error('tipe');e.name='TypeError';throw e}await navigator.share({files:[f],title:nama})};
+ try{await coba(file);return}catch(e){if(e&&e.name==='AbortError')return}
+ // Chrome di HP menolak membagikan jenis file .asep → kirim sebagai .txt (isinya tetap proyek; VID ASA27 mengenali dari isinya)
+ try{await coba(new File([file],nama+'.txt',{type:'text/plain'}));toast('✓ Dikirim sebagai '+nama+'.txt — teman tetap bisa membukanya di VID ASA27',5000);return}catch(e){if(e&&e.name==='AbortError')return}
+ // terakhir: simpan ke HP, lalu lampirkan sendiri dari WhatsApp
+ const a=document.createElement('a');a.href=url;a.download=nama;document.body.appendChild(a);a.click();a.remove();
+ toast('📥 '+nama+' disimpan ke folder Download. Di WhatsApp: 📎 → Dokumen → pilih '+nama,7000)}
 async function bukaAsep(f){   // dikenali dari isi file (tanda ASEP), bukan nama — file dari WhatsApp kadang namanya tanpa .asep
  const cek=new Uint8Array(await f.slice(0,4).arrayBuffer());if(String.fromCharCode(...cek)!=='ASEP'){toast('⚠️ Ini bukan file proyek .asep (file belum selesai diunduh, atau file lain)',4000);return}toast('Membuka proyek'+(f.name?' '+f.name:'')+'…',60000);
  try{const hd=new Uint8Array(await f.slice(0,9).arrayBuffer());
