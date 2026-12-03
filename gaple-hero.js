@@ -95,8 +95,15 @@ const kv = document.createElement('canvas'); kv.id = 'ghKv'; document.body.inser
 const css = document.createElement('style'); css.textContent = `
 #ghKv{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;display:block}
 body.ghArena{background:#070a16}body.ghArena #app{z-index:1}
-body.ghArena #meja{margin:13vh 14vw 0;box-shadow:inset 0 0 40px #0008,0 18px 40px #000c,0 0 0 2px #2a1a0a}
-body.ghArena #atas{background:linear-gradient(#070a16d9,#070a1600)}
+body.ghArena #meja{margin:1vh 13vw 0;box-shadow:inset 0 0 40px #0008,0 18px 40px #000c,0 0 0 2px #2a1a0a}
+body.ghArena #atas{background:none}
+/* arena + sedang main: foto & nama pemain kiri/kanan pindah ke luar meja (di atas hero), meja lega untuk kartu */
+body.ghArena.ghOn #meja{overflow:visible}
+body.ghArena.ghOn .bot.kiri,body.ghArena.ghOn .bot.kanan{top:2px;transform:none;width:calc(13vw - 10px);align-items:center!important;gap:2px}
+body.ghArena.ghOn .bot.kiri{left:auto;right:calc(100% + 8px)}body.ghArena.ghOn .bot.kanan{right:auto;left:calc(100% + 8px)}
+body.ghArena.ghOn .bot.kiri .nm,body.ghArena.ghOn .bot.kanan .nm{text-align:center!important;font-size:11px}
+body.ghArena.ghOn .bot .av{width:32px;height:32px;font-size:17px;border-width:2px}
+body.ghArena.ghOn .bot.atas{top:3px}
 .ghHit{position:fixed;z-index:7;cursor:pointer;display:none}.ghHit.on{display:block}
 body.ghOn .bot.kiri,body.ghOn .bot.kanan{top:6px;transform:none}body.ghOn .bot .tumpuk{display:none}
 body.ghOn .bot.kiri .nm{text-align:left}body.ghOn .bot.kanan .nm{text-align:right}body.ghOn .bot.kiri{align-items:flex-start}body.ghOn .bot.kanan{align-items:flex-end}
@@ -258,11 +265,12 @@ function letak(d) {   // { x, kaki (y layar telapak kaki), h (tinggi hero di lay
     return { x: Math.max(kiri + h * .16, (kiri + kanan) / 2), kaki: H - 2, h };
   }
   if (d === 2) {   // atas: berdiri di belakang meja, di kiri fotonya (badan bawah tertutup meja)
-    const e = $('#p2'), R = e && e.firstChild ? e.getBoundingClientRect() : null, h = Math.min(H * .34, 190);
-    return { x: R ? Math.max(M.left + h * .3, R.left - h * .25) : W / 2 - h, kaki: M.top + h * .5, h, belakang: M.top };
+    const e = $('#p2'), R = e && e.firstChild ? e.getBoundingClientRect() : null, h = Math.min(H * .3, 170);
+    return { x: R ? Math.max(M.left + h * .3, R.left - h * .3) : W / 2 - h, kaki: M.top + h * .42, h, belakang: M.top };
   }
-  const lebar = d === 1 ? M.left : W - M.right, h = Math.min(H * .5, lebar * 2.3, 260);   // kiri & kanan: berdiri di tanah samping meja
-  return { x: d === 1 ? M.left / 2 + 2 : (M.right + W) / 2 - 2, kaki: Math.min(H - 4, M.bottom + 6), h };
+  const e = $('#p' + d), R = e && e.firstChild ? e.getBoundingClientRect() : null, kaki = Math.min(H - 4, M.bottom + 6);   // kiri & kanan: berdiri di tanah samping meja, di bawah foto & namanya
+  const lebar = d === 1 ? M.left : W - M.right, h = Math.max(60, Math.min(H * .5, lebar * 2.3, 260, R ? kaki - R.bottom + 6 : 999));
+  return { x: d === 1 ? M.left / 2 + 2 : (M.right + W) / 2 - 2, kaki, h };
 }
 
 // ---------- putaran gambar ----------
@@ -272,7 +280,7 @@ function putar(now) {
   requestAnimationFrame(putar); if (!ren || document.hidden) return;
   if (now - tLalu < (HP_LEMAH ? 40 : DI_HP ? 31 : 16)) return; tLalu = now; const dt = Math.min(.1, jam.getDelta()), dtk = now / 1000;
   const src = typeof window.ghSumber === 'function' ? window.ghSumber() : null;
-  const on = !!(src && src.length === 4); if (on !== aktif) { aktif = on; document.body.classList.toggle('ghOn', on); }
+  const on = !!(src && src.length === 4); if (on !== aktif) { aktif = on; document.body.classList.toggle('ghOn', on); dispatchEvent(new Event('resize')); }   // foto pemain pindah → kartu ditata ulang
   const W = innerWidth, H = innerHeight, uk = W + 'x' + H;
   if (uk !== ukuran) { ukuran = uk; ren.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); tataSemua(); }
   KURSI.forEach((K, d) => {
