@@ -349,6 +349,9 @@ small{font-size:1.5cqw;color:#9aa3b8}
 #dev{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(#141b33,#03050b);color:#f2efe9;font:600 16px Arial,sans-serif;text-align:center;padding:24px}
 #dev.off{display:none}#dev h1{font-size:clamp(34px,8vw,64px);transform:rotate(-3deg)}#dev p{margin:0;color:#9aa3b8}
 #dev .dvr{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+#dev .dvNama{display:flex;flex-direction:column;align-items:center;gap:6px}#dev .dvNama label{font:800 14px Arial;color:#ffd166;letter-spacing:.05em}#dev .dvNama input{width:min(300px,80vw);padding:12px 14px;border-radius:12px;border:3px solid #2c3f73;background:#0a1124;color:#fff;font:800 20px Arial;text-align:center;outline:none}#dev .dvNama input:focus{border-color:#ffb703}#dev .dvNama small{font:600 12px Arial;color:#9aa3b8}#dev .dvNama.salah input{border-color:#e63946;animation:gtr .35s}#dev .dvNama.salah small{color:#ff8a8a}@keyframes gtr{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#dev .dvNama.ada{display:none}#dev .dvMulai{display:none}.dvApp #dev .dvr,.dvApp #dev>p:not(#devAjak){display:none}.dvApp #dev .dvMulai{display:block;width:auto;padding:14px 36px;background:#ffb703;color:#201400;border-color:#ffd166;font:900 20px Arial}
+@media (max-height:500px){#dev{gap:10px;padding:12px;overflow-y:auto;justify-content:safe center}#dev h1{font-size:30px;margin:0}#dev h1 i{display:inline!important;margin-left:8px}#dev .dvNama input{padding:8px 12px;font-size:17px}#dev button{padding:10px 8px;gap:4px;font-size:16px}}
 #dev button{width:150px;padding:18px 10px;border-radius:14px;border:3px solid #2c3f73;background:#101a33;color:#f2efe9;font:700 18px Arial;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px}
 #dev button b{font-size:46px;line-height:1}#dev button small{font-size:12px;color:#9aa3b8;font-weight:400}#dev button.g{background:#ffb703;color:#201400;border-color:#ffd166}#dev button.g small{color:#5a3d00}
 body.dev-pc #joy,body.dev-pc #pkJoy{display:none}
@@ -496,6 +499,8 @@ body.dev-pc #joy,body.dev-pc #pkJoy{display:none}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <div id="dev"><h1>KALENSARI<i style="display:block;color:#c1121f;font-style:normal">GAME</i></h1><p>Main pakai apa?</p><p id="devAjak" style="display:none;color:#3fd14b;font:700 15px Arial"></p>
+<div class="dvNama" id="dvNama"><label for="dvNm">Nama kamu</label><input id="dvNm" maxlength="16" placeholder="Ketik nama kamu" autocomplete="nickname"><small id="dvNmT">Nama tampil di papan skor & dilihat pemain lain</small></div>
+<button class="dvMulai" id="dvMulai">▶ MULAI MAIN</button>
 <div class="dvr"><button class="g" id="dvHP"><b>📱</b>HP<small>Layar penuh &amp; miring otomatis</small></button><button id="dvPC"><b>💻</b>PC / Laptop<small>Main pakai keyboard</small></button></div></div>
 <div id="rot"><div class="ph"></div><b>Putar HP ke posisi miring</b><span id="rotT">HP Anda tidak bisa memiringkan layar otomatis — putar HP secara manual</span><button id="rotX">Tutup</button></div>
 <div id="ldg"><i></i><b>Memuat game…</b><div class="lbar"><u></u></div><em id="ldMb">0 / 0 MB</em><small>Pertama kali butuh beberapa detik, berikutnya langsung masuk</small><div class="ketuk">👆 Ketuk layar untuk layar penuh & miring</div></div>
@@ -531,10 +536,17 @@ window.pkUiGagal=function(img,teks,kelas){var e=document.createElement('span');e
   if(!window.KG_READY)$i('ldg').classList.add('on');if(m=='hp'&&!fsEl()&&!otomatis)hp();
   if(m=='hp'&&otomatis&&innerHeight>innerWidth&&!window.KG_APP){$i('rotT').textContent=window.KG_CT?'Ketuk tombol di bawah untuk bermain dalam layar penuh & miring':'Ketuk tombol di bawah untuk kembali ke layar penuh & miring';$i('rotX').textContent='📱 Layar Miring';$i('rot').classList.add('on');
    $i('rotX').onclick=function(){$i('rot').classList.remove('on');hp()}}}
- $i('dvHP').onclick=function(){pick('hp')};$i('dvPC').onclick=function(){pick('pc')};
+ // WAJIB NAMA: pemain baru harus mengisi nama dulu sebelum memilih HP / PC (supaya papan skor tidak penuh "Pemain")
+ function namaLama(){try{var n=(localStorage.getItem('kgName')||'').trim();return n&&n.toLowerCase()!=='pemain'?n:''}catch(x){return''}}
+ var NM=$i('dvNm');if(namaLama())$i('dvNama').classList.add('ada');
+ function cekNama(){if(namaLama())return true;var n=(NM.value||'').replace(/\s+/g,' ').trim();
+  if(n.length<2||n.toLowerCase()==='pemain'){var b=$i('dvNama');b.classList.remove('salah');void b.offsetWidth;b.classList.add('salah');$i('dvNmT').textContent=n.length<2?'Isi nama dulu (minimal 2 huruf) ✍️':'Pilih nama lain selain "Pemain"';NM.focus();return false}
+  try{localStorage.setItem('kgName',n.slice(0,16))}catch(x){}var o=$i('oName');if(o)o.value=n.slice(0,16);return true}
+ NM.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();NM.blur()}});
+ $i('dvHP').onclick=function(){if(cekNama())pick('hp')};$i('dvPC').onclick=function(){if(cekNama())pick('pc')};
  // kembali dari arena 3D (tab yang sama): langsung pakai pilihan HP/PC sebelumnya, tidak perlu memilih lagi.
  // HP: layar penuh & miring dipasang lagi pada ketukan pertama (browser tidak mengizinkan tanpa ketukan).
- try{var dv=sessionStorage.getItem('kgDev');if((window.KG_APP||window.KG_CT)&&!dv)dv=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'hp':'pc';if(dv=='hp'||dv=='pc')pick(dv,1)}catch(x){}
+ try{var dv=sessionStorage.getItem('kgDev');if((window.KG_APP||window.KG_CT)&&!dv)dv=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'hp':'pc';if(dv=='hp'||dv=='pc'){if(namaLama())pick(dv,1);else{D.body.classList.add('dvApp');$i('dvMulai').onclick=function(){if(cekNama())pick(dv,1)}}}}catch(x){}   // aplikasi Android / kembali dari arena: tanpa pilihan HP/PC, cukup isi nama
  $i('rotX').onclick=function(){$i('rot').classList.remove('on')};
  addEventListener('resize',function(){if(innerWidth>innerHeight)$i('rot').classList.remove('on')});
 })();
@@ -3038,16 +3050,16 @@ function rkRiwayatHTML(S){
  else h+=L.map(r=>{const u=r.ubah|0;return `<div class="rxRw ${r.menang?'m':'k'}">${rkHeroImg(r.hero)}<span class="nm">${r.menang?'MENANG':r.keluar?'KELUAR':'KALAH'}${r.mvp?' <i>👑 MVP</i>':''}<small>${esc(NM3D(r.hero)||'—')}${r.durasi?' · ⏱ '+rkDur(r.durasi):''}${r.afk?' · 😴 AFK '+r.afk+' mnt':''} · ${rkLalu(r.waktu)}</small></span><b class="${u>=0?'plus':'min'}">${u>=0?'+':''}${u}</b></div>`}).join('');
  return h}
 // ---------- tab GAPLE ONLINE di halaman Rank: Poin Gaple, tingkatan & 10 besar ----------
-const GP_T=[[-100,'Lagi Apes','😵','#8a8a8a'],[0,'Pemula','🌱','#7bc96f'],[100,'Jago','🪵','#d4a35a'],[300,'Juragan Kartu','🃏','#4fb3ff'],[600,'Bandar Gaple','💰','#ffb703'],[1000,'Sepuh','🏮','#ff7a4f'],[2000,'Raja Gaple','👑','#e879f9']];
+const GP_T=[[-100,'Lagi Apes','😵','#8a8a8a'],[0,'Pemula','🌱','#7bc96f'],[100,'Jago','💪','#d4a35a'],[300,'Juragan Kartu','🃏','#4fb3ff'],[600,'Bandar Gaple','💰','#ffb703'],[1000,'Sepuh','🏮','#ff7a4f'],[2000,'Raja Gaple','👑','#e879f9']];
 const gpTk=p=>{let k=0;GP_T.forEach((t,i)=>{if(p>=t[0])k=i});return k};
 const GPR={d:null,t:0,pulihT:0};
 function gpRkMinta(){const ws=NET.ws;if(ws&&ws.readyState===1){netSend({t:'gpPoin'})}else if(!NET.want)netConnect(null,1);GPR.t=Date.now()}
 function gpRiwayatHTML(){const D=GPR.d;if(!D)return '<div class="rxKosong">Memuat riwayat Gaple…</div>';
- const a=D.aku||{},r=a.r|0,w=a.w|0,wr=r?Math.round(w/r*100):0,warna=wr>=35?'#7dff8a':wr>=25?'#ffe48a':'#ff9a8a',L=a.h||[];
- let h=`<div class="rxWr"><div class="rxWrB" style="--wr:${wr}%;--wc:${warna}"><b>${r?wr+'%':'—'}</b><small>Menang</small></div><div class="rxWrT"><span><b>${r}</b> ronde</span><span class="m"><b>${w}</b> menang</span><span class="k"><b>${r-w}</b> kalah</span><span><b>${a.g|0}</b> gaple</span></div></div><div class="rxSub">Ronde terakhir</div>`;
- const J={M:['🏆','MENANG','m'],G:['🁫','GAPLE · MENANG','m'],K:['🃏','KALAH','k'],X:['😵','PALING KALAH','k']};
+ const a=D.aku||{},J=a.j||[0,0,0,0],nJ=J[0]+J[1]+J[2]+J[3],dua=nJ?Math.round((J[0]+J[1])/nJ*100):0,warna=dua>=55?'#7dff8a':dua>=45?'#ffe48a':'#ff9a8a',L=a.h||[],MD=['🥇','🥈','🥉','😵'];
+ let h=`<div class="rxWr"><div class="rxWrB" style="--wr:${dua}%;--wc:${warna}"><b>${nJ?dua+'%':'—'}</b><small>2 besar</small></div><div class="rxWrT gpJ">${J.map((n,i)=>`<span><b>${n}</b> ${MD[i]} juara ${i+1}</span>`).join('')}<span class="gpJx">${a.r|0} ronde · ${a.g|0} gaple</span></div></div><div class="rxSub">Ronde terakhir</div>`;
  h+=!L.length?'<div class="rxKosong" style="padding:1.5cqw">Belum ada riwayat.<br>Main Gaple online — riwayat tercatat mulai ronde berikutnya 🁫</div>':
-  L.map(x=>{const j=J[x.k]||J.K,d=x.d|0;return `<div class="rxRw ${j[2]}"><span class="rxEmo gpRwE">${j[0]}</span><span class="nm">${j[1]}<small>sisa ${x.s|0} titik · ${x.l|0} pemain · total ${x.p|0} · ${rkLalu(x.t)}</small></span><b class="${d>=0?'plus':'min'}">${d>=0?'+':''}${d}</b></div>`}).join('');
+  L.map(x=>{const j=x.j|0||(x.k=='M'||x.k=='G'?1:x.k=='X'?4:0),d=x.d|0,ket=x.tp=='balak'?' · 🔥 TUTUP BALAK':x.tp=='kk'?' · 🔥 TUTUP KIRI-KANAN':x.k=='G'?' · 🁫 GAPLE':'';
+   return `<div class="rxRw ${j&&j<=2?'m':'k'}"><span class="rxEmo gpRwE">${j?MD[j-1]:'🃏'}</span><span class="nm">${j?'JUARA '+j:'KALAH'}${ket}<small>sisa ${x.s|0} titik · ${x.l|0} pemain · total ${x.p|0} · ${rkLalu(x.t)}</small></span><b class="${d>=0?'plus':'min'}">${d>=0?'+':''}${d}</b></div>`}).join('');
  return h}
 setInterval(()=>{if(RKS.tab=='gp'&&$('#rk').classList.contains('on')&&Date.now()-GPR.t>(GPR.d?20000:1200))gpRkMinta()},600);   // muat / segarkan poin Gaple selama tab terbuka
 function gpWaktu(ms){const m=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(m/1440),j=Math.floor(m%1440/60),n=m%60;return h?h+' hari'+(j?' '+j+' jam':''):j?j+' jam'+(n?' '+n+' menit':''):n+' menit'}
@@ -4045,7 +4057,8 @@ html.kgapp .mgrid #bTut{grid-column:1/-1;width:calc(50% - .7cqw);justify-self:ce
 #rk .rxLogo{position:absolute;left:1.2cqw;top:.6cqw;width:14cqw;filter:drop-shadow(0 .4cqw .6cqw #000a)}
 #rk .rxNav{position:absolute;left:18cqw;top:1.2cqw;display:flex;gap:.4cqw}
 #rk .rxNav button{font:400 1.55cqw 'Lilita One',Arial;color:#e8ddc0;background:linear-gradient(#1c2233,#0b0f1a);border:.2cqw solid #b8862e;padding:.55cqw 1.6cqw;transform:skewX(-14deg);cursor:pointer;box-shadow:0 .3cqw .8cqw #0009;letter-spacing:.05cqw}
-#rk .rxNav button{padding-left:1.2cqw;padding-right:1.2cqw}#rk .rxRw .gpRwE{flex:none;font-size:2cqw!important;width:3cqw!important;height:auto!important;line-height:1;text-align:center}.gpSub{margin:.8cqw 0 .4cqw;font:400 1.35cqw 'Lilita One',Arial;color:#ffd77a;letter-spacing:.05cqw}
+#rk .rxNav button{padding-left:1.2cqw;padding-right:1.2cqw}.gpJ{grid-template-columns:1fr 1fr!important}.gpJ .gpJx{grid-column:1/-1;font-size:1cqw!important;color:#cdb98a}
+#rk .rxRw .gpRwE{flex:none;font-size:2cqw!important;width:3cqw!important;height:auto!important;line-height:1;text-align:center}.gpSub{margin:.8cqw 0 .4cqw;font:400 1.35cqw 'Lilita One',Arial;color:#ffd77a;letter-spacing:.05cqw}
 .gpSaya{padding:.6cqw .9cqw .6cqw .5cqw}.gpSaya .nm b{color:#fff}.gpSaya .gpPn{font:400 1.5cqw 'Lilita One',Arial!important;color:#ffe48a!important}.gpBar{display:block;height:.7cqw;margin:.35cqw 0 .1cqw;border-radius:1cqw;background:#0008;overflow:hidden}.gpBar u{display:block;height:100%;background:linear-gradient(90deg,#ffe48a,#e8a21a)}.gpPulih{color:#ff9a8a!important}.gpPulih b{color:#fff}
 .rxGpMain{flex:none;font:400 1.4cqw 'Lilita One',Arial;color:#fff;background:linear-gradient(#2fa84f,#14652a);border:.15cqw solid #7be39a;border-radius:.7cqw;padding:.6cqw 1.1cqw;cursor:pointer}
 .rxNav button.on{color:#3a1c00;background:linear-gradient(#ffe48a,#e8a21a);border-color:#fff1b0;box-shadow:0 0 1.2cqw #ffb70388}
