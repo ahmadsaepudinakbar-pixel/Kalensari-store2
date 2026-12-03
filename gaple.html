@@ -340,16 +340,31 @@ function bukaWs() {   // satu koneksi ke server; kalau putus / ngelag saat di ro
 }
 function putus(ws) {
   if (!ON || ON.ws !== ws) return; ws.onclose = null; try { ws.close(); } catch (e) { }
-  if (ON.code && !ON.pergi && ON.coba < 30) {   // masih di room: coba lagi terus (maks ±2 menit)
-    const code = ON.code; ON.coba++; ON.ws = null; voiceMati(); ON.antri = [() => kirim({ t: 'gpGabung', code })];
-    buka(`<h2>📶 Menyambung ulang…</h2><p>Koneksi terputus. Kursimu sementara dijalankan bot dan akan kembali otomatis begitu tersambung.</p><p><small>percobaan ke-${ON.coba}</small></p><button class="dua" id="hBatal">Keluar</button>`);
-    $('#hBatal').onclick = keMenu;
-    setTimeout(() => { if (ON && !ON.ws) bukaWs(); }, Math.min(800 * ON.coba, 4000)); return;
+  if (ON.code && !ON.pergi && (ON.coba < 60 || document.hidden)) {   // masih di room: coba lagi terus (saat tab disembunyikan tidak dihitung)
+    const code = ON.code; if (!document.hidden) ON.coba++; ON.ws = null; voiceMati(); ON.antri = [() => kirim({ t: 'gpGabung', code })];
+    buka(`<h2>📶 Menyambung ulang…</h2><p>Koneksi terputus. Kursimu sementara dijalankan bot dan akan kembali otomatis begitu tersambung.</p><p><small>${document.hidden ? 'menunggu kamu kembali ke halaman ini' : 'percobaan ke-' + ON.coba}</small></p><button id="hSekarang">🔄 Sambung sekarang</button> <button class="dua" id="hBatal">Keluar</button>`);
+    $('#hBatal').onclick = keMenu; $('#hSekarang').onclick = () => { if (ON && !ON.ws) bukaWs(); };
+    if (!document.hidden) setTimeout(() => { if (ON && !ON.ws) bukaWs(); }, Math.min(700 * ON.coba, 3000));   // tab tersembunyi: tunggu sampai dibuka lagi (lihat visibilitychange)
+    return;
   }
-  const ada = !!ON.code; onlineTutup(); buka(`<h2>Koneksi terputus</h2><p>${ada ? 'Tidak bisa tersambung lagi. Kursimu dijalankan bot.' : 'Tidak bisa terhubung ke server.'}</p><button id="hBeranda">Kembali</button>`); $('#hBeranda').onclick = () => { if (LOBI) keMenu(); else beranda(); };
+  const ada = ON.code; onlineTutup(); KODE_PUTUS = ada || '';
+  buka(`<h2>Koneksi terputus</h2><p>${ada ? 'Belum bisa tersambung lagi. Kursimu sementara dijalankan bot.' : 'Tidak bisa terhubung ke server.'}</p>${ada ? '<button id="hUlang">🔄 Masuk lagi ke room</button> ' : ''}<button class="dua" id="hBeranda">Kembali</button>`);
+  $('#hBeranda').onclick = () => { KODE_PUTUS = ''; if (LOBI) keMenu(); else beranda(); };
+  if ($('#hUlang')) $('#hUlang').onclick = masukLagi;
 }
+let KODE_PUTUS = '';
+function masukLagi() { const c = KODE_PUTUS; if (!c) return; KODE_PUTUS = ''; onlineSambung(() => kirim({ t: 'gpGabung', code: c })); }
+// kembali dari tab lain / WA / layar mati: langsung cek koneksi & minta keadaan meja terbaru
+function cekKembali() {
+  if (document.hidden) return;
+  if (!ON) { if (KODE_PUTUS) masukLagi(); return; }
+  if (!ON.code) return;
+  if (!ON.ws || ON.ws.readyState > 1) { ON.coba = 0; if (ON.ws) putus(ON.ws); else bukaWs(); return; }
+  if (ON.ws.readyState === 1) { const t = Date.now(); kirim({ t: 'gpPing' }); kirim({ t: 'gpGabung', code: ON.code }); setTimeout(() => { if (ON && ON.ws && ON.tTerima < t) putus(ON.ws); }, 3500); }   // koneksi "zombie" → sambung ulang
+}
+document.addEventListener('visibilitychange', cekKembali); addEventListener('focus', cekKembali); addEventListener('online', cekKembali); addEventListener('pageshow', cekKembali);
 // detak: kirim ping tiap 4 dtk; kalau 12 dtk tak ada kabar dari server (ngelag berat) → anggap putus lalu sambung ulang
-setInterval(() => { if (!ON || !ON.ws || !ON.code) return; if (ON.ws.readyState === 1) kirim({ t: 'gpPing' }); if (Date.now() - ON.tTerima > 12000) putus(ON.ws); }, 4000);
+setInterval(() => { if (!ON || !ON.ws || !ON.code || document.hidden) return; if (ON.ws.readyState === 1) kirim({ t: 'gpPing' }); if (Date.now() - ON.tTerima > 12000) putus(ON.ws); }, 4000);
 function onlineTutup() { if (!ON) return; const w = ON.ws; ON = null; try { if (w) { w.onclose = null; w.close(); } } catch (e) { } voiceMati(); document.body.classList.remove('online'); $('#chatP').classList.remove('on'); }
 function terima(m) {
   if (!ON) return;
