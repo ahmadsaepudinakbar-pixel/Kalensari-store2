@@ -1,5 +1,5 @@
 // VID ASA27 PC — service worker: simpan aplikasi di PC supaya bisa dibuka tanpa internet
-const VERSI = 'vidasa27pc-v12';
+const VERSI = 'vidasa27pc-v13';
 const FILE = ['./', 'index.html', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png', 'ikon-maskable.png', 'heic2any.min.js', 'subtitle-worker.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSI).then(c => c.addAll(FILE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('vidasa27pc-') && n !== VERSI).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
