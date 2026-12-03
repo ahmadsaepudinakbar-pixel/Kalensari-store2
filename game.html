@@ -1561,7 +1561,7 @@ function netMsg(m){
  else if(m.t=='tmUndang'){undTerima(m)}
  else if(m.t=='info'){toast(m.msg)}
  else if(m.t=='diajak'){diajak(m)}
- else if(m.t=='gpPoin'){GPR.d=m;GPR.pulihT=m.aku&&m.aku.pulih?Date.now()+m.aku.pulih:0;if($('#rk').classList.contains('on')&&RKS.tab=='gp')rkRender()}
+ else if(m.t=='gpPoin'){ntGpCek(m);GPR.d=m;GPR.pulihT=m.aku&&m.aku.pulih?Date.now()+m.aku.pulih:0;if($('#rk').classList.contains('on')&&RKS.tab=='gp')rkRender()}
  else if(m.t=='gpDiajak'){diajak(Object.assign({},m,{m:'gp'}))}
  else if(m.t=='start'){ingatRoom(m.code,'duel');NET.peerGone=0;NET.on=1;NET.role=m.role;NET.oppName=m.oppName||'Lawan';NET.inGame=0;$('#oCancel').style.display='none';oStat('');
   LB={me:{h:pick,r:0},op:{h:m.opp,r:0},a:m.arena|0,code:m.code,t0:performance.now()};setArena(LB.a);sc('lob');lobRender();lobSend()}
@@ -2756,7 +2756,7 @@ $('#ajk').addEventListener('click',e=>{if(e.target.id=='ajk'){$('#ajk').classLis
  else{netSend({t:'ajak',ke:t.dataset.ajakke});t.disabled=true;t.textContent='Terkirim'}});
 document.addEventListener('click',e=>{if(e.target.closest('[data-ajak]'))bukaAjak()});
 // diajak teman → popup Gabung
-let djkT=0;function diajak(m){const t0=FR.teman.find(x=>x.id===m.dari&&x.status=='teman'),t=t0||(m.acak?{nama:m.n||'Pemain'}:null);if(!t)return;if(KR&&KR.c===m.c&&(PKN.room||TM.room||NET.on||MB.room))return;
+let djkT=0;function diajak(m){const t0=FR.teman.find(x=>x.id===m.dari&&x.status=='teman'),t=t0||(m.acak?{nama:m.n||'Pemain'}:null);if(!t)return;ntTambah(m.m=='gp'?'🁫':'✉️',`<b>${esc(m.n||'Teman')}</b> mengajak main ${m.m=='gp'?'Gaple':esc(String(MODEN[m.m]||'Main Bareng').replace(/^\S+\s*/,''))} · ${m.m=='gp'?'meja':'room'} ${esc(m.c)}`,{l:'Gabung',j:m.m=='gp'?'gp':'lb',c:m.c});if(KR&&KR.c===m.c&&(PKN.room||TM.room||NET.on||MB.room))return;
  const d=$('#djk');const nm=String(t.nama||'Pemain'),md=m.m=='gp'?'🁫 Gaple Pos Ronda':String(MODEN[m.m]||'👥 Main Bareng'),ik=(md.match(/^\S+/)||['🎮'])[0],mt=md.replace(/^\S+\s*/,'');
  const ft=/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(m.f||'')?m.f:'';
  d.innerHTML=`<div class="djAv">${ft?`<img src="${ft}" alt="">`:`<b>${esc(nm.trim().charAt(0).toUpperCase()||'?')}</b>`}<i>${ik}</i></div>
@@ -2795,7 +2795,7 @@ let frT=0;async function muatTeman(){if(!KOL.login){FR.login=false;return}
  catch(e){FR.err=/belum dipasang|PGRST202|Could not find/i.test(e.message)?'Fitur teman belum dipasang di server (jalankan supabase-game-teman.sql di Supabase).':e.message}
  frT=Date.now();const n=FR.teman.filter(t=>t.status=='masuk').length;$('#frBadge').textContent=n||'';mtRender();if(!undJalan)setTimeout(undProses,300);if(ONT=='tm'&&$('#onl').classList.contains('on'))onlPanel()}
 // detak 3 detik: daftar room, status teman, sambungan senyap (supaya teman bisa melihat Anda online & mengajak)
-function onlTick(){const on=$('#onl').classList.contains('on'),ws=NET.ws,buka=ws&&ws.readyState===1,rkL=KOL.login&&$('#rk').classList.contains('on'),mnL=KOL.login&&$('#menu').classList.contains('on');if(rkL)tmTick();if($('#menu').classList.contains('on')&&!!KOL.login!==mtLg){mtLg=!!KOL.login;mtT=0;mtRender()}if(mnL)mtTick();else if($('#menu').classList.contains('on')&&MT.tab=='room')mtRoomMinta();
+function onlTick(){const on=$('#onl').classList.contains('on'),ws=NET.ws,buka=ws&&ws.readyState===1,rkL=KOL.login&&$('#rk').classList.contains('on'),mnL=KOL.login&&$('#menu').classList.contains('on');if(rkL)tmTick();if($('#menu').classList.contains('on')&&!!KOL.login!==mtLg){mtLg=!!KOL.login;mtT=0;mtRender()}if($('#menu').classList.contains('on')){mnTitik();if(NET.ws&&NET.ws.readyState===1&&Date.now()-ntGpT>60000){ntGpT=Date.now();netSend({t:'gpPoin'})}}if(mnL)mtTick();else if($('#menu').classList.contains('on')&&MT.tab=='room')mtRoomMinta();
  if(buka){if(on&&ONT=='room')netSend({t:'list'});if(FR.login&&(on||rkL||mnL||$('#ajk').classList.contains('on')))netSend({t:'online',ids:FR.teman.filter(t=>t.status=='teman').map(t=>t.id)})}
  else if((!ws||ws.readyState===3)&&(on||rkL||(KOL.login&&window.KG_DEV))&&Date.now()-(NET.tTry||0)>(on?4000:20000)&&!NET.want)netConnect(null,1);
  if(on&&FR.login&&Date.now()-frT>30000)muatTeman()}
@@ -3172,7 +3172,7 @@ async function undProses(){let d=null;try{d=JSON.parse(localStorage.getItem('kgU
   netSend({t:'tmUndang',ke:d.id,tok:d.tok});hapus();toast('📨 Undangan dari '+d.id+' diterima — kalian otomatis berteman begitu dia membuka game');await muatTeman()}catch(e){toast('⚠️ '+e.message)}undJalan=0}
 async function undTerima(m){if(!KOL.login||!undToks().some(x=>x.tok===m.tok))return;   // hanya undangan yang dibuat dari HP ini
  try{await krpc('game_teman_terima',{p_sesi:ksSesi(),p_id:m.dari})}catch(e){}
- await muatTeman();if(FR.teman.some(t=>t.id===m.dari&&t.status=='teman')){netSend({t:'tmUndangOk',dari:m.dari});toast('🎉 '+(m.n||m.dari)+' sekarang temanmu (lewat link undangan)');msfx('notif');mtRender()}}
+ await muatTeman();if(FR.teman.some(t=>t.id===m.dari&&t.status=='teman')){netSend({t:'tmUndangOk',dari:m.dari});toast('🎉 '+(m.n||m.dari)+' sekarang temanmu (lewat link undangan)');ntTambah('🎉','<b>'+esc(m.n||m.dari)+'</b> sekarang temanmu (lewat link undangan)');msfx('notif');mtRender()}}
 try{const u=new URLSearchParams(location.search),q=u.get('undang');if(q&&/^[A-Za-z0-9]{2,12}-[a-z0-9]{3,16}$/i.test(q)){const i=q.indexOf('-'),id=q.slice(0,i).toUpperCase();localStorage.setItem('kgUndDari',JSON.stringify({id,tok:q.slice(i+1),t:Date.now()}));u.delete('undang');history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:''));setTimeout(()=>toast('🎁 Kamu diundang '+id+' — masuk akun warga desa supaya otomatis berteman'),3000)}}catch(e){}
 function mtRoomMinta(){if(Date.now()-(MB.raT||0)<4500)return;const ws=NET.ws;if(ws&&ws.readyState===1){MB.raT=Date.now();netSend({t:'lbDaftar'})}else if((!ws||ws.readyState===3)&&!NET.want&&Date.now()-(NET.tTry||0)>5000)netConnect(null,1)}
 function mtKlik(k){
@@ -3237,11 +3237,32 @@ function psPopRender(){const e=$('#rk').classList.contains('on')?$('#rkPop'):$('
  e.innerHTML=`<div class="psBox chat"><div class="psCh"><b>📨 Inbox</b><small>${Math.max(0,PSN.belum)} belum dibaca</small><button class="psX" data-rk="ps:tutup">✖</button></div><div class="psIsi">${PSN.err?`<div class="psKos">⚠️ ${esc(PSN.err)}</div>`:PSN.obr.length?PSN.obr.map(o=>`<div class="psO ${o.belum?'baru':''}" data-rk="ps:chat:${o.id}"><i class="tmD ${tmSt(o.id)[0]}"></i><span class="tmN">${esc(tmNama(o.id))}<small>${o.saya?'Kamu: ':''}${escH(psSensor(o.isi))}</small></span><em>${rkLalu(o.waktu)}</em>${o.belum?`<i class="psBl">${o.belum}</i>`:''}</div>`).join(''):`<div class="psKos">Belum ada pesan.<br>Ketuk 💬 di daftar teman untuk mulai chat.</div>`}</div></div>`}
 $('#rk').addEventListener('click',e=>{if(e.target.id=='rkPop'){PSN.pop=null;psPopRender()}});
 $('#rk').addEventListener('keydown',e=>{if(e.key!='Enter')return;if(e.target.id=='psIn'){e.preventDefault();psKirim()}else if(e.target.id=='tmIn'){e.preventDefault();const b=document.querySelector('#rk [data-rk="tm:add"]');if(b)b.click()}});
+// ===== NOTIFIKASI (🔔): permintaan teman, ajakan main, undangan link, Poin Gaple, update game =====
+// disimpan di HP (localStorage kgNotif, maks 30) · permintaan teman & update dihitung langsung (selalu terbaru)
+let NT=(()=>{try{return JSON.parse(localStorage.getItem('kgNotif')||'[]')}catch(e){return[]}})();
+const ntSimpan=()=>{try{localStorage.setItem('kgNotif',JSON.stringify(NT.slice(0,30)))}catch(e){}};
+function ntTambah(ik,teks,aksi){NT.unshift({ik,teks,aksi:aksi||null,t:Date.now(),baca:0});NT=NT.slice(0,30);ntSimpan();mnTitik();if($('#mnPop').classList.contains('on')&&$('#mnPop').dataset.k=='nt')ntBuka()}
+function ntBelum(){const u=$('#bUpd');return NT.filter(x=>!x.baca).length+(KOL.login?FR.teman.filter(t=>t.status=='masuk').length:0)+(u&&u.classList.contains('on')?1:0)}
+function ntBuka(){const e=$('#mnPop'),u=$('#bUpd'),upd=u&&u.classList.contains('on'),minta=KOL.login?FR.teman.filter(t=>t.status=='masuk'):[];PSN.pop=null;e.className='on';e.dataset.k='nt';
+ const L=(upd?[`<div class="ntR baru"><i>🔄</i><span>Versi baru game tersedia<small>ketuk untuk memperbarui</small></span><button class="tmA aj" data-nt="upd">Update</button></div>`]:[])
+  .concat(minta.map(t=>`<div class="ntR baru"><i>🙋</i><span><b>${esc(t.nama)}</b> ingin berteman<small>ID ${esc(t.id)}</small></span><button class="tmA aj" data-rk="tm:ok:${esc(t.id)}">Terima</button><button class="tmA" data-rk="tm:del:${esc(t.id)}">✖</button></div>`))
+  .concat(NT.map((x,i)=>`<div class="ntR ${x.baca?'':'baru'}"><i>${x.ik}</i><span>${x.teks}<small>${rkLalu(x.t)}</small></span>${x.aksi?`<button class="tmA aj" data-nt="a${i}">${esc(x.aksi.l)}</button>`:''}</div>`));
+ e.innerHTML=`<div class="psBox ntBox"><button class="psX" data-rk="ps:tutup">✖</button><h3>🔔 Notifikasi</h3><div class="ntL">${L.length?L.join(''):'<div class="ntKos">Tidak ada notifikasi.<br>Kabar permintaan teman, ajakan main & Poin Gaple akan muncul di sini.</div>'}</div>${NT.length?'<button class="ntHapus" data-nt="hapus">Hapus semua</button>':''}</div>`;
+ NT.forEach(x=>x.baca=1);ntSimpan();setTimeout(mnTitik,0);
+ e.onclick=ev=>{const b=ev.target.closest('[data-nt]');if(!b)return;const j=b.dataset.nt;
+  if(j=='upd'){e.className='';u.click()}else if(j=='hapus'){NT=[];ntSimpan();ntBuka()}
+  else{const x=NT[+j.slice(1)];if(!x||!x.aksi)return;e.className='';const a=x.aksi;if(a.j=='lb')gabungRoom(a.c);else if(a.j=='gp')location.href=(KG_UJI?'gaple.html?uji=1&':'gaple.html?')+'room='+encodeURIComponent(a.c);else if(a.j=='rk'){RKS.tab='gp';$('#bRank').click()}}}}
+// Poin Gaple: cek berkala di menu → kabar pulih ke 0 & naik / turun tingkatan
+let ntGpT=0;function ntGpCek(m){if(!m||!m.aku||typeof GP_T=='undefined')return;const p=m.aku.p|0,k=gpTk(p);let lama=null;try{lama=JSON.parse(localStorage.getItem('kgGpLama')||'null')}catch(e){}
+ if(lama){if(lama.p<0&&p===0)ntTambah('⏳','Poin Gaple kamu sudah <b>pulih ke 0</b>',{l:'Lihat',j:'rk'});
+  if(k>lama.k)ntTambah(GP_T[k][2],`Naik tingkatan Gaple ke <b>${GP_T[k][1]}</b>! 🎉`,{l:'Lihat',j:'rk'});
+  else if(k<lama.k)ntTambah(GP_T[k][2],`Tingkatan Gaple turun ke <b>${GP_T[k][1]}</b>`,{l:'Lihat',j:'rk'})}
+ try{localStorage.setItem('kgGpLama',JSON.stringify({p,k,pulih:m.aku.pulih>0?1:0}))}catch(e){}}
 // ===== MENU UTAMA (gaya launcher): sidebar, ikon atas, badge rank, pengaturan =====
 function mnToast(t){const e=$('#mnToast');if(!e)return;if(/^\s*(⚠️|❌|🔒|⛔)/.test(t))msfx('tolak');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(mnToast.t);mnToast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 function mnTitik(){const k=false;   // kartu yang tidak diterima bisa jadi memang untuk teman: tidak perlu titik merah
  const d=$('#mnDotKartu');if(d)d.classList.toggle('on',k);
- const u=$('#bUpd'),n=$('#mnDotNotif');if(n)n.classList.toggle('on',!!(u&&u.classList.contains('on')))}
+ const n=$('#mnDotNotif');if(n)n.classList.toggle('on',ntBelum()>0);const m=$('#mnDotMail');if(m)m.classList.toggle('on',KOL.login&&PSN.belum>0)}
 const MNR={t:0};
 async function mnRank(){const tk=$('#mnTk'),bar=$('#mnBarI');if(!tk)return;
  if(!KOL.login){tk.textContent='Ketuk untuk masuk akun';bar.style.width='0';return}
@@ -3255,8 +3276,8 @@ $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-mn]');if
  else if(k=='kartu')bukaKartu('koleksi');
  else if(k=='item')ieBuka('item');
  else if(k=='event')ieBuka('event');
- else if(k=='mail')mnToast('📭 Belum ada pesan');
- else if(k=='notif'){const u=$('#bUpd');if(u&&u.classList.contains('on'))u.click();else mnToast('🔔 Tidak ada notifikasi baru')}
+ else if(k=='mail'){if(!KOL.login){mnToast('🔒 Masuk akun untuk chat dengan teman');return}psBuka('inbox');setTimeout(mnTitik,300)}
+ else if(k=='notif')ntBuka();
  else if(k=='set'){let q=1;try{const v=localStorage.getItem('uji3dKual');q=v!==null?+v:(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?1:2)}catch(x){}
   document.querySelectorAll('#mnGrafis button').forEach(x=>x.classList.toggle('on',+x.dataset.q===q));volSegar();$('#mnSet').classList.add('on')}});
 // ===== ITEM & EVENT: tas, peti, pecahan skin, login harian 7 hari, misi harian (semua di Supabase) =====
@@ -4114,10 +4135,10 @@ html.kgapp .mgrid #bTut{grid-column:1/-1;width:calc(50% - .7cqw);justify-self:ce
 #rk .tmKos,#rk .psKos,#mnPop .psKos{padding:1.4cqw .6cqw;text-align:center;font:700 1cqw Arial;color:#cdb98a;line-height:1.45}#rk .tmKos .tmB{margin-top:.6cqw}#rk .psKos,#mnPop .psKos{font-size:1.15cqw}
 #rkPop,#mnPop{display:none}
 /* kotak daftar teman di menu utama (kanan) */
-.mnTm{position:absolute;right:1.2cqw;top:7.6cqw;z-index:4;width:18.5cqw;max-height:25.5cqw;display:flex;flex-direction:column;border-radius:1.2cqw;background:linear-gradient(#1a1208e6,#0a0704ee);border:.2cqw solid #c9963a;box-shadow:0 .5cqw 1.4cqw #000c;overflow:hidden;color:#fff;font-family:inherit;animation:mnMasukKanan .55s cubic-bezier(.2,.9,.3,1.2) .25s both}
+.mnTm{position:absolute;right:1.2cqw;top:auto;bottom:9.6cqw;z-index:4;width:18.5cqw;max-height:26cqw;display:flex;flex-direction:column;border-radius:1.2cqw;background:linear-gradient(#1a1208e6,#0a0704ee);border:.2cqw solid #c9963a;box-shadow:0 .5cqw 1.4cqw #000c;overflow:hidden;color:#fff;font-family:inherit;animation:mnMasukKanan .55s cubic-bezier(.2,.9,.3,1.2) .25s both}
 @keyframes mnMasukKanan{from{opacity:0;transform:translateX(4cqw)}to{opacity:1;transform:none}}
 .mnTm .mtTab{display:flex;border-bottom:.15cqw solid #8a6a2a}.mnTm .mtTab button{flex:1;display:flex;align-items:center;justify-content:center;gap:.4cqw;border:0;padding:.65cqw .3cqw;background:linear-gradient(#1f170b,#0d0905);color:#a99a7a;font-weight:900;font-size:1.2cqw;font-family:inherit;letter-spacing:.03em;cursor:pointer}
-.mnTm .mtTab button.on{background:linear-gradient(#3a2a10,#1a1208);color:#ffd77a;box-shadow:inset 0 -.25cqw 0 #ffc83d}.mnTm .mtTab small{font-size:.9cqw;color:#bfe9c8}.mnTm .mtTab i{font-style:normal;background:#e11d48;color:#fff;border-radius:1cqw;padding:0 .4cqw;font-size:.85cqw}
+.mnTm .mtTab button.on{background:linear-gradient(#3a2a10,#1a1208);color:#ffd77a;box-shadow:inset 0 -.25cqw 0 #ffc83d}.mnTm .mtTab button{white-space:nowrap;font-size:1.1cqw;gap:.3cqw}.mnTm .mtTab small{font-size:.9cqw;color:#bfe9c8}.mnTm .mtTab i{font-style:normal;background:#e11d48;color:#fff;border-radius:1cqw;padding:0 .4cqw;font-size:.85cqw}
 .mnTm .mtI{flex:none;font-style:normal;font-size:1.5cqw;width:2cqw;text-align:center}.mnTm .mtKos.rk{color:#ffd77a;padding:.5cqw}
 .mnTm .mtAdd{padding:.5cqw;border-radius:.7cqw;background:#ffffff0d;border:.1cqw solid #c9963a66;display:flex;flex-direction:column;gap:.4cqw;margin-bottom:.2cqw}.mnTm .mtId{display:flex;align-items:center;gap:.5cqw;font-size:1.05cqw;color:#c9c2b0}.mnTm .mtId b{color:#5fe08a;font-size:1.25cqw;letter-spacing:.08em}
 .mnTm .mtAddF{display:flex;gap:.4cqw}.mnTm .mtAddF input{flex:1;min-width:0;border:.12cqw solid #5a4a2a;border-radius:.6cqw;background:#000a;color:#fff;font:700 1.1cqw Arial;padding:.45cqw .6cqw;outline:none}.mnTm .mtAddF input:focus{border-color:#ffc83d}.mnTm .mtB.on{background:linear-gradient(#ffd966,#f0a000);color:#1c1000}
@@ -4137,6 +4158,7 @@ html.kgapp .mgrid #bTut{grid-column:1/-1;width:calc(50% - .7cqw);justify-self:ce
 .mnTm .mtKos{padding:1cqw .8cqw;text-align:center;font-size:1.05cqw;color:#c9c2b0;line-height:1.4}
 .mnTm .mtF{display:flex;gap:.4cqw;padding:.45cqw;border-top:.12cqw solid #8a6a2a66}
 .mnTm .mtB{flex:1;border:.12cqw solid #c9963a;border-radius:.7cqw;background:linear-gradient(#3a2a10,#140e06);color:#ffd77a;font-weight:900;font-size:1cqw;padding:.5cqw .3cqw;cursor:pointer}
+.ntBox{width:40cqw;max-height:40cqw;padding:1.2cqw;gap:.6cqw}.ntBox h3{margin:0;color:#ffd77a;font-size:1.8cqw}.ntL{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:.4cqw}.ntR{display:flex;align-items:center;gap:.7cqw;padding:.55cqw .7cqw;border-radius:.7cqw;background:#ffffff0a;border:.1cqw solid #ffffff14;font-size:1.15cqw;color:#e8e0cc;text-align:left}.ntR.baru{border-color:#ffc83d88;background:#ffc83d14}.ntR>i{font-style:normal;font-size:1.7cqw;flex:none}.ntR span{flex:1;min-width:0;line-height:1.3}.ntR span b{color:#fff}.ntR small{display:block;color:#9aa3b8;font-size:.9cqw}#mnPop .ntR .tmA{width:auto!important;min-width:2.3cqw;padding:0 .8cqw;height:2.3cqw;white-space:nowrap;flex:none}.ntKos{padding:3cqw 1cqw;text-align:center;color:#9aa3b8;font-size:1.2cqw;line-height:1.5}.ntHapus{align-self:center;border:0;background:none;color:#9aa3b8;font-size:1cqw;text-decoration:underline;cursor:pointer}
 #rkPop.on,#mnPop.on{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#000b}#rk .psBox,#mnPop .psBox{position:relative;width:34cqw;max-height:46cqw;display:flex;flex-direction:column;border-radius:1.2cqw;background:linear-gradient(#17121c,#08070a);border:.25cqw solid #c9963a;box-shadow:0 0 0 .15cqw #0009,0 1cqw 3cqw #000;overflow:hidden;text-align:left}
 #rk .psBox.chat,#mnPop .psBox.chat{height:42cqw}#rk .psBox.prof,#mnPop .psBox.prof{overflow-y:auto}
 #rk .psX,#mnPop .psX{position:absolute;right:.7cqw;top:.7cqw;z-index:2;font:400 1.15cqw 'Lilita One',Arial;color:#ffd0d0;background:#3a0a0acc;border:.15cqw solid #ff6a5a;border-radius:.5cqw;padding:.2cqw .6cqw;cursor:pointer}
