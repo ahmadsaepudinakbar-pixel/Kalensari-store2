@@ -68,6 +68,17 @@ const rooms = new Map();   // kode → {code, host, guest, active, quick, pub}
 const SB_URL = process.env.KS_SUPABASE_URL || 'https://mochsxsxxwaibtfpudoz.supabase.co';
 const SB_KEY = process.env.KS_SUPABASE_KEY || 'sb_publishable_9M1gzo3mE9YYpFrIExrCrA_stGdgkK9';
 const akunWs = new Map();  // ID akun → ws yang sedang online
+// ---------- UNDANGAN TEMAN (link ?undang=PB0001-token) ----------
+// Pemain baru membuka link undangan lalu masuk akun → minta berteman + kabar ke pengundang. Kalau pengundang sedang offline,
+// kabar disimpan (file teman-undang.json, 14 hari) dan dikirim begitu dia membuka game → HP pengundang menerima otomatis.
+const UND_FILE = require('path').join(__dirname, 'teman-undang.json');
+let UND = {}; try { UND = JSON.parse(require('fs').readFileSync(UND_FILE, 'utf8')) || {}; } catch (e) { UND = {}; }
+let undTO = null; const undSimpan = () => { if (undTO) return; undTO = setTimeout(() => { undTO = null; require('fs').writeFile(UND_FILE, JSON.stringify(UND), () => { }); }, 1500); };
+function undKirim(ws) {   // kirim kabar undangan yang menunggu untuk akun ini
+  const L = ws.akun && UND[ws.akun]; if (!L || !L.length) return; const now = Date.now();
+  UND[ws.akun] = L.filter(u => now - u.t < 14 * 864e5); if (!UND[ws.akun].length) { delete UND[ws.akun]; undSimpan(); return; }
+  UND[ws.akun].forEach(u => send(ws, { t: 'tmUndang', dari: u.dari, n: u.n, tok: u.tok }));
+}
 function cekAkun(sesi) {
   return new Promise(res => {
     try {
@@ -804,6 +815,16 @@ function lbMsg(ws, m) {
       lbJoin(ws, code); return;
     }
     case 'lbJoin': lbJoin(ws, clean(m.code, 6)); return;
+    case 'lbDaftar': {   // ROOM AKTIF: lobi Main Bareng publik + meja Gaple + jumlah yang antre Rank
+      const now = Date.now(); if (now - (ws.lbDaftarT || 0) < 1500) return; ws.lbDaftarT = now; const D = [];
+      lbrooms.forEach(R => {
+        if (!R.pub || R.rank) return; const on = lbOn(R); if (!on.length) return; if (R.m === 'gp' && R.state !== 'lobby') return;   // Gaple yang sudah mulai tampil sebagai meja Gaple
+        const h = R.mem.get(R.hostPid) || on[0], mx = R.m === 'duel' ? 2 : R.m === 'gp' ? 4 : R.m === 'rk' ? 3 : LB_MAX;
+        D.push({ c: R.code, m: R.m || '', h: h.n, o: on.length, b: (R.bots || []).length, mx, st: R.state, saya: ws.lobi === R.code ? 1 : 0 });
+      });
+      D.sort((a, b) => (a.st === 'lobby' ? 0 : 1) - (b.st === 'lobby' ? 0 : 1) || b.o - a.o);
+      send(ws, { t: 'lbDaftar', L: D.slice(0, 40), gp: GP.daftarMeja(), rk: RK.length }); return;
+    }
     case 'lbMode': if (L && host && L.state === 'lobby' && !L.rkQ && LB_MODE.includes(m.m)) { if (m.m === 'rk') L.bots = []; if (LB_AR[L.m] !== LB_AR[m.m] || (L.m === 'pk') !== (m.m === 'pk')) L.a = -1; L.m = m.m; lbAturTim(L); lbKirim(L); } return;
     case 'lbTim': {   // pemain pindah tim sendiri (Duel Tim)
       if (!L || !x || L.state !== 'lobby') return;
@@ -1176,7 +1197,7 @@ wss.on('connection', (ws, req) => {
           cekAkun(m.sesi).then(a => {
             if (!a || !a.ok || !a.id || ws.readyState !== 1) return;
             if (ws.akun && akunWs.get(ws.akun) === ws) akunWs.delete(ws.akun);
-            ws.akun = a.id; akunWs.set(a.id, ws); send(ws, { t: 'akun', id: a.id }); hiasMuat(ws);
+            ws.akun = a.id; akunWs.set(a.id, ws); send(ws, { t: 'akun', id: a.id }); hiasMuat(ws); undKirim(ws);
           });
         }
         break;
@@ -1200,6 +1221,16 @@ wss.on('connection', (ws, req) => {
           st[id] = { n: w.name, r: r ? { m: r.m, st: r.st, pl: r.pl, max: r.max, a: r.a, c: r.pub || sama ? r.c : '' } : null };
         });
         send(ws, { t: 'online', st }); break;
+      }
+      case 'tmUndang': {   // saya masuk lewat link undangan → kabari pengundang (langsung atau saat dia online)
+        const ke = String(m.ke || '').toUpperCase().slice(0, 12), tok = String(m.tok || '').slice(0, 16);
+        if (!ws.akun || !ke || ke === ws.akun || !/^[A-Z0-9]+$/.test(ke)) break;
+        const L = UND[ke] = (UND[ke] || []).filter(u => u.dari !== ws.akun); L.push({ dari: ws.akun, n: String(ws.name || 'Pemain').slice(0, 20), tok, t: Date.now() }); if (L.length > 50) L.shift(); undSimpan();
+        const w = akunWs.get(ke); if (w && w.readyState === 1) send(w, { t: 'tmUndang', dari: ws.akun, n: ws.name, tok });
+        break;
+      }
+      case 'tmUndangOk': {   // pengundang sudah menerima → hapus kabar
+        if (!ws.akun || !UND[ws.akun]) break; UND[ws.akun] = UND[ws.akun].filter(u => u.dari !== String(m.dari)); if (!UND[ws.akun].length) delete UND[ws.akun]; undSimpan(); break;
       }
       case 'aktif': {    // siapa saja yang sedang membuka game (untuk ajakan acak di lobi)
         const sayaR = roomOf(ws), L = [];
