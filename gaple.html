@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0b2a1c">
 <title>Gaple Pos Ronda – Kalensari Game</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <style>
 :root{--ak:#ffc83d;--ak2:#e8a21a;--tx:#fff;--tx2:#cfe3d6}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -135,7 +136,7 @@ html,body{height:100%;overflow:hidden;background:#06140d;color:var(--tx);font-fa
 </head>
 <body>
 <div id="app">
- <div id="atas"><button id="kembali">← Menu</button><h1><span class="mini"></span>Gaple Pos Ronda</h1><span class="info" id="info"></span><button class="on-saja" id="bMic" title="Mic">🎙️</button><button class="on-saja" id="bSpk" title="Suara pemain lain">🔊</button><button class="on-saja" id="bUndang" title="Undang teman">👥</button><button class="on-saja" id="bChat" title="Chat">💬</button><button id="b3d" title="Tampilan 2D / 3D">3D</button><button id="bAturan">❔</button></div>
+ <div id="atas"><button id="kembali">← Menu</button><h1><span class="mini"></span>Gaple Pos Ronda</h1><span class="info" id="info"></span><button class="on-saja" id="bMic" title="Mic">🎙️</button><button class="on-saja" id="bSpk" title="Suara pemain lain">🔊</button><button class="on-saja" id="bUndang" title="Undang teman">👥</button><button class="on-saja" id="bChat" title="Chat">💬</button><button id="bHero" title="Hero Gaple" style="display:none">🦸</button><button id="b3d" title="Tampilan 2D / 3D">3D</button><button id="bAturan">❔</button></div>
  <div id="chatP"><div id="chatLog"></div><div class="cepat"></div><form id="chatF"><input id="chatIn" maxlength="80" placeholder="Ketik pesan…" autocomplete="off"><button>Kirim</button></form></div>
  <div id="meja"><div id="rantai"></div>
   <div class="bot kiri" id="p1"></div><div class="bot atas" id="p2"></div><div class="bot kanan" id="p3"></div>
@@ -201,9 +202,7 @@ function rondeBaru() {
   if (G.mulai < 0) { G.giliran = G.pl.findIndex(p => p.tangan.some(k => k[0] === 6 && k[1] === 6)); G.wajib = [6, 6]; }
   else { G.giliran = G.mulai; G.wajib = null; }
   gambarSemua(); pesan(G.ronde === 1 ? `${G.pl[G.giliran].nm} memegang balak 6 — mulai duluan` : `Ronde ${G.ronde} · ${G.pl[G.giliran].nm} mulai`);
-  const kw = G.pl.map((p, i) => p.tangan.filter(balak).length >= 4 ? i : -1).filter(i => i >= 0);   // KWARTET: memegang 4 balak atau lebih saat dibagi → +40
-  kw.forEach((i, n) => setTimeout(() => { ubahPoin(i, 40); gelembung(i, '🎴 KWARTET! +40'); pesan(`🎴 ${G.pl[i].nm} KWARTET — pegang ${G.pl[i].tangan.filter(balak).length} balak · +40`); ucap('Kwartet'); gambarSemua(); simpanSolo(); }, 500 + n * 900));
-  G.langkah = (G.langkah || 0) + 1; const t = G.langkah; setTimeout(() => jalan(t), kw.length ? 1400 + kw.length * 900 : 900);
+  G.langkah = (G.langkah || 0) + 1; const t = G.langkah; setTimeout(() => jalan(t), 900);
 }
 function bisaDi(k) {   // ujung mana kartu k bisa dipasang: ['L','R'] / ['L'] / ['R'] / [] · meja kosong = ['L']
   if (!G.rantai.length) return G.wajib && !(k[0] === G.wajib[0] && k[1] === G.wajib[1]) ? [] : ['L'];
@@ -256,17 +255,23 @@ function otakBot(p, bisa) {   // bot: utamakan balak & kartu bertitik besar (sup
 }
 // yang buang kartu pertama ronde berikutnya: titik paling banyak (paling kalah); seri → urutan giliran setelah pemenang
 function pembuka(tangan, menang) { let b = -1, bj = -1; for (let d = 1; d <= 4; d++) { const i = (menang + d) % 4, j = jumlah(tangan[i]); if (i !== menang && j > bj) { bj = j; b = i; } } return b < 0 ? menang : b; }
+function jenisTutup(k, dua, cara) {   // kartu terakhir pemenang → {n: poin, nm, tp}
+  if (!k) return { n: cara === 'gaple' ? 20 : 10, nm: '', tp: '' }; const b = balak(k);   // menang hitungan titik saat gaple +20
+  if (b && dua) return { n: 40, nm: 'QUARTET', tp: 'balak2' }; if (dua) return { n: 30, nm: 'TRIPLE', tp: 'kk' }; if (b) return { n: 20, nm: 'POLDAN BALAK', tp: 'balak' };
+  return { n: 10, nm: '', tp: '' };   // poldan biasa
+}
 function akhirRonde(menang, cara, gp = -1) {   // cara: 'habis' · 'gaple' (gp = yang menggaple) · 'mati'
   G.selesai = true; let alasan = '';
   if (cara !== 'habis') {   // hitung titik: paling sedikit menang (seri → yang menggaple diutamakan, lalu urutan giliran)
     const j = G.pl.map(p => jumlah(p.tangan)), min = Math.min(...j); menang = gp >= 0 && j[gp] === min ? gp : j.indexOf(min);
     alasan = cara === 'gaple' ? `${G.pl[gp].nm} menggaple · dihitung, titik paling sedikit menang` : 'Meja mati · dihitung, titik paling sedikit menang';
   }
-  // TUTUP BALAK: kartu terakhir balak → +30 · TUTUP KIRI-KANAN: kartu terakhir cocok di dua ujung (mis. ujung 4 & 5, kartu 4|5) → +30
-  const tb = cara === 'habis' && G.kartuAkhir && balak(G.kartuAkhir), t2 = cara === 'habis' && G.kartuAkhir && G.duaUjung, tutup = tb || t2, nmT = tb ? 'TUTUP BALAK' : 'TUTUP KIRI-KANAN';
-  ubahPoin(menang, tutup ? 30 : 10); if (tutup) { alasan = `${nmT}! Kartu terakhir ${G.kartuAkhir.join('|')}${t2 && !tb ? ' cocok di ujung kiri & kanan' : ''}`; setTimeout(() => { gelembung(menang, '🔥 ' + nmT + '!'); ucap(tb ? 'Tutup balak' : 'Tutup kiri kanan'); }, 300); }
+  // poin menutup: poldan +10 · poldan balak +20 · triple (kartu cocok di 2 ujung) +30 · quartet (balak di 2 ujung) +40 · menang hitungan gaple +20
+  const T = jenisTutup(cara === 'habis' ? G.kartuAkhir : null, G.duaUjung, cara), tutup = !!T.nm, nmT = T.nm;
+  ubahPoin(menang, T.n); if (tutup) { alasan = `${nmT}! Kartu terakhir ${G.kartuAkhir.join('|')}`; setTimeout(() => { gelembung(menang, '🔥 ' + nmT + '!'); ucap(nmT.toLowerCase()); }, 300); }
   if (cara === 'gaple' && gp !== menang) { ubahPoin(gp, -20); alasan += ` · ${G.pl[gp].nm} menggaple tapi kalah hitungan −20`; }
-  const dapat = tutup ? 30 : 10; G.mulai = pembuka(G.pl.map(p => p.tangan), menang); if (G.mulai !== menang) ubahPoin(G.mulai, -10); gambarSemua();   // titik paling banyak −10
+  const dapat = T.n; G.mulai = pembuka(G.pl.map(p => p.tangan), menang); if (G.mulai !== menang) ubahPoin(G.mulai, -10); gambarSemua();   // titik paling banyak −10
+  if (window.GH) GH.hasil(menang, G.mulai);   // hero 3D: pemenang bergaya, yang paling kalah lesu
   bunyi(660, .15, 'triangle', .3); setTimeout(() => bunyi(880, .2, 'triangle', .3), 140); simpanSolo();
   setTimeout(() => layarHasil(menang, dapat, alasan), 1100);
 }
@@ -280,7 +285,7 @@ function barisHasil(i, nm, tangan, d, poin, men, kalah) {
 function layarHasil(m, dapat, alasan) {
   const kalah = G.mulai, urut = urutHasil(4, m, kalah, i => jumlah(G.pl[i].tangan));
   const baris = urut.map(i => { const p = G.pl[i]; return barisHasil(i, `${p.av} ${p.nm}`, p.tangan, p.d, p.poin, m, kalah); }).join('');
-  buka(`<h2>🏆 ${m === 0 ? 'Kamu menang ronde ini!' : G.pl[m].nm + ' menang ronde'}</h2><p>${alasan || 'Kartunya habis duluan'} · pemenang +${dapat}</p>
+  buka(`<h2>🏆 ${m === 0 ? 'Kamu menang ronde ini!' : G.pl[m].nm + ' menang ronde'}</h2><p>${alasan || 'POLDAN — kartunya habis duluan'} · pemenang +${dapat}</p>
   <table><tr><td>Pemain</td><td>Sisa kartu</td><td>Titik</td><td>Ronde ini</td><td>Total</td></tr>${baris}</table>
   ${kalah !== m ? `<p class="buka1">😵 ${kalah === 0 ? 'Kamu' : G.pl[kalah].nm} paling kalah (titik terbanyak) <b>−10</b> · buang kartu pertama di ronde berikutnya</p>` : ''}
   <p>Ronde ${G.ronde + 1} mulai otomatis dalam <span class="hitung" id="hDetik">5</span> dtk</p><button id="hLanjut">▶ Lanjut sekarang</button><button class="dua" id="hMenu">Menu</button>`);
@@ -396,7 +401,7 @@ $('#kembali').onclick = keMenu;
 addEventListener('resize', () => gambarSemua());
 function bukaAturan(awal, dariBeranda) {
   buka(`<h2>Gaple Pos Ronda</h2><p>${awal ? 'Kamu melawan 3 bot' : '4 pemain'} · semua saling lawan</p>
-  <div class="aturan">• 28 kartu domino, tiap pemain dapat 7. Semua mulai dari <b>0 poin</b> (bisa minus).<br>• Ronde pertama dimulai pemegang <b>balak 6</b> (6|6). Sambung kartu ke ujung kiri / kanan dengan <b>angka yang sama</b>.<br>• Tidak punya kartu yang cocok = <b>lewat −10</b>, dan yang membuatmu lewat (pemasang kartu terakhir) <b>+10</b>.<br>• Kartu habis duluan = <b>menang ronde +10</b>.<br>• <b>Gaple</b>: meja terkunci (mis. ujung 6 dan 6 / 5 dan 5 yang sudah habis) → 3 lawan lewat, yang menggaple dapat +10 dari tiap yang lewat. Lalu titik kartu dihitung: paling sedikit <b>menang +10</b>. Kalau yang menggaple ternyata kalah hitungan, ia <b>−20</b>.<br>• Saat ronde selesai, yang <b>paling kalah</b> (sisa titiknya paling banyak) dapat <b>−10</b>, lalu dia yang membuka ronde berikutnya dengan kartu bebas.<br>• 🔥 <b>Tutup balak</b>: menang dengan kartu terakhir berupa balak → pemenang <b>+30</b>.<br>• 🔥 <b>Tutup kiri-kanan</b>: kartu terakhir cocok di <b>dua ujung</b> sekaligus (mis. ujung kiri 4, ujung kanan 5, kartu terakhir 4|5) → pemenang <b>+30</b>.<br>• 🎴 <b>Kwartet</b>: memegang <b>4 balak</b> atau lebih saat kartu dibagi → <b>+40</b>.<br>• <b>Tanpa target</b>: poin terus berlanjut dan ronde berikutnya mulai otomatis. Poin Main Sendiri tersimpan di HP ini.<br>• <b>Poin Gaple (online)</b>: poin tiap ronde online ditambahkan ke total kamu (masuk 🏆 10 Besar). Room Main Bareng selalu dihitung (walau sendirian lawan bot); Cari Acak dihitung kalau ada minimal 2 pemain sungguhan. Paling rendah <b>−100</b>; kalau minus, otomatis <b>pulih ke 0 setelah 3 hari</b>.<br>• Ketuk foto pemain lain untuk <b>menambah teman</b> (main online, perlu masuk akun) atau <b>melempar emoji</b> (bom, sendal, tomat, bersulang 🥂…). Kartu bisa diketuk atau <b>ditahan & diseret</b> ke ujung meja.</div>
+  <div class="aturan">• 28 kartu domino, tiap pemain dapat 7. Semua mulai dari <b>0 poin</b> (bisa minus).<br>• Ronde pertama dimulai pemegang <b>balak 6</b> (6|6). Sambung kartu ke ujung kiri / kanan dengan <b>angka yang sama</b>.<br>• Tidak punya kartu yang cocok = <b>lewat −10</b>, dan yang membuatmu lewat (pemasang kartu terakhir) <b>+10</b>.<br>• Kartu habis duluan = <b>menang ronde</b> (lihat poin menutup).<br>• <b>Gaple</b>: meja terkunci (mis. ujung 6 dan 6 / 5 dan 5 yang sudah habis) → 3 lawan lewat, yang menggaple dapat +10 dari tiap yang lewat. Lalu titik kartu dihitung: paling sedikit <b>menang +20</b>. Kalau yang menggaple ternyata kalah hitungan, ia <b>−20</b>.<br>• Saat ronde selesai, yang <b>paling kalah</b> (sisa titiknya paling banyak) dapat <b>−10</b>, lalu dia yang membuka ronde berikutnya dengan kartu bebas.<br>• 🔥 <b>Poin menutup</b> (kartu terakhir pemenang): <b>Poldan</b> — kartu biasa, masuk satu ujung <b>+10</b> · <b>Poldan Balak</b> — balak, masuk satu ujung <b>+20</b> · <b>Triple</b> — kartu biasa yang cocok di dua ujung (mis. ujung 4 & 5, kartu 4|5) <b>+30</b> · <b>Quartet</b> — balak yang cocok di dua ujung (mis. ujung 3 & 3, kartu 3|3) <b>+40</b>.<br>• <b>Tanpa target</b>: poin terus berlanjut dan ronde berikutnya mulai otomatis. Poin Main Sendiri tersimpan di HP ini.<br>• <b>Poin Gaple (online)</b>: poin tiap ronde online ditambahkan ke total kamu (masuk 🏆 10 Besar). Room Main Bareng selalu dihitung (walau sendirian lawan bot); Cari Acak dihitung kalau ada minimal 2 pemain sungguhan. Paling rendah <b>−100</b>; kalau minus, otomatis <b>pulih ke 0 setelah 3 hari</b>.<br>• Ketuk foto pemain lain untuk <b>menambah teman</b> (main online, perlu masuk akun) atau <b>melempar emoji</b> (bom, sendal, tomat, bersulang 🥂…). Kartu bisa diketuk atau <b>ditahan & diseret</b> ke ujung meja.</div>
   ${!ON && awal && bacaSolo() ? `<p>Poin Main Sendiri tersimpan: <b>${bacaSolo().pl[0].poin}</b> (ronde ${bacaSolo().ronde})</p><div class="atur"><button id="aNol">↺ Mulai dari 0</button></div>` : ''}
   <button id="aMulai">${awal ? 'Mulai Main' : dariBeranda ? '← Kembali' : 'Lanjut'}</button>`);
   if ($('#aNol')) $('#aNol').onclick = () => { if (confirm('Mulai Main Sendiri dari 0 poin?')) { try { localStorage.removeItem(SIMPAN); } catch (e) { } tutup(); pertandinganBaru(true); } };
@@ -408,6 +413,11 @@ function bukaAturan(awal, dariBeranda) {
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const avH = p => p && p.f ? `<img src="${esc(p.f)}" alt="">` + (p.mic ? '<span class="mk">🎤</span>' : '') : `${esc((p && p.av) || '🙂')}${p && p.mic ? '<span class="mk">🎤</span>' : ''}`;
 const UJI = new URLSearchParams(location.search).has('uji'), WS_URL = UJI ? 'wss://game.kalensari.web.id/ws-uji' : 'wss://game.kalensari.web.id/ws';
+// Advanced Server: hero / skin 3D berdiri di meja Gaple (gaple-hero.js) — server utama belum memakainya
+window.ghSumber = () => (G && G.pl && G.pl.length === 4 ? G.pl.map(p => [p.h || '', p.nm]) : null);   // [hero pilihan, nama] tiap kursi (0 = kamu)
+window.ghSiap = () => { $('#bHero').style.display = ''; if (ON) kirim({ t: 'gpHero', h: GH.pilihan() }); };
+if (UJI) import('./gaple-hero.js?v=1').catch(e => console.warn('[Gaple hero] gagal dimuat', e));
+$('#bHero').onclick = () => { if (window.GH) GH.bukaPilih(() => (G ? tutup() : beranda())); };
 let ON = null;   // { ws, code, aku, target, host, state, kursi, last }
 const NAMA_SAYA = () => { try { return (localStorage.getItem('kgName') || '').trim().slice(0, 16) || 'Tamu-' + PID().slice(-4).toUpperCase(); } catch (e) { return 'Tamu'; } };   // belum punya nama → akun tamu
 const FOTO_SAYA = () => { try { return localStorage.getItem('kgFoto') || ''; } catch (e) { return ''; } };
@@ -422,7 +432,7 @@ function onlineSambung(lalu) {
 function bukaWs() {   // satu koneksi ke server; kalau putus / ngelag saat di room → otomatis sambung ulang & kembali ke kursi sendiri
   const ws = new WebSocket(WS_URL); ON.ws = ws; ON.tTerima = Date.now();
   ws.onopen = () => { let sesi = ''; try { sesi = localStorage.getItem('kalensari_sesi_pembeli') || ''; } catch (e) { }
-    ws.send(JSON.stringify({ t: 'hello', name: NAMA_SAYA(), v: 'gp', pid: PID(), sesi })); const f = FOTO_SAYA(); if (f && f.length <= 9000) ws.send(JSON.stringify({ t: 'foto', f }));
+    ws.send(JSON.stringify({ t: 'hello', name: NAMA_SAYA(), v: 'gp', pid: PID(), sesi })); if (UJI && window.GH) ws.send(JSON.stringify({ t: 'gpHero', h: GH.pilihan() })); const f = FOTO_SAYA(); if (f && f.length <= 9000) ws.send(JSON.stringify({ t: 'foto', f }));
     ON.antri.splice(0).forEach(fn => fn()); };
   ws.onmessage = e => { if (ON && ON.ws === ws) ON.tTerima = Date.now(); let m; try { m = JSON.parse(e.data); } catch (x) { return; } terima(m); };
   ws.onclose = () => putus(ws);
@@ -480,7 +490,7 @@ function terimaRoom(m) {
   voiceSync();
   if (m.state === 'lobi') { G = null; $('#tangan').innerHTML = ''; $('#rantai').querySelectorAll('.kt').forEach(x => x.remove()); KT3 = {};['#p1', '#p2', '#p3'].forEach(i => $(i).innerHTML = ''); return lobi(m); }
   // bangun G (tampilan) dari keadaan server
-  const pl = [0, 1, 2, 3].map(d => { const s = (d + m.aku) % 4, k = m.kursi[s]; return { nm: k.n, av: k.av || '🙂', f: k.f, mic: k.mic, bot: k.bot, poin: k.poin, d: k.d, tangan: s === m.aku ? m.tangan : new Array(k.jml).fill(null) }; });
+  const pl = [0, 1, 2, 3].map(d => { const s = (d + m.aku) % 4, k = m.kursi[s]; return { nm: k.n, av: k.av || '🙂', f: k.f, h: k.h || '', mic: k.mic, bot: k.bot, poin: k.poin, d: k.d, tangan: s === m.aku ? m.tangan : new Array(k.jml).fill(null) }; });
   const pilihLama = G && G.pilih >= 0 && G.giliran === 0 ? G.pilih : -1, poinLama = G && G.pl && ON.kodeLama === m.code ? G.pl.map(p => p.poin) : null; ON.kodeLama = m.code;
   G = { pl, ronde: m.ronde, rantai: m.rantai, L: m.L, R: m.R, giliran: m.giliran < 0 ? -1 : disp(m.giliran), selesai: m.state !== 'main', wajib: m.wajib ? [6, 6] : null, pilih: -1, batasT: m.batas ? Date.now() + m.batas : 0 };
   if (pilihLama >= 0 && G.giliran === 0 && !G.selesai && pl[0].tangan[pilihLama]) G.pilih = pilihLama;
@@ -489,10 +499,11 @@ function terimaRoom(m) {
   if (ev) {
     if (ev.k === 'pasang') { klak(); if (ev.balak) gelembung(disp(ev.i), 'Balak!'); if (ev.gaple) { pesan(`${m.kursi[ev.i].n} GAPLE! Meja terkunci`); bunyi(300, .25, 'sawtooth', .2); ucap('Gaple'); } }
     if (ev.k === 'lewat') { gelembung(disp(ev.i), 'Lewat'); if (ev.gaple) ketuk(); else suaraLewat(); }
-    if (ev.k === 'ronde') { pesan(m.ronde === 1 ? `${m.kursi[ev.i].n} memegang balak 6 — mulai duluan` : `Ronde ${m.ronde} · ${m.kursi[ev.i].n} mulai`); (ev.kw || []).forEach((i, n) => setTimeout(() => { gelembung(disp(i), '🎴 KWARTET! +40'); pesan(`🎴 ${m.kursi[i].n} KWARTET — pegang 4 balak · +40`); ucap('Kwartet'); }, 400 + n * 900)); }
+    if (ev.k === 'ronde') { pesan(m.ronde === 1 ? `${m.kursi[ev.i].n} memegang balak 6 — mulai duluan` : `Ronde ${m.ronde} · ${m.kursi[ev.i].n} mulai`); }
   }
   if (m.state === 'main') { tutup(); if (G.giliran === 0) pesan(G.pl[0].tangan.some(k => bisaDi(k).length) ? 'Giliranmu — ketuk kartu yang cocok' : 'Tidak ada kartu yang cocok — lewat'); else if (!ev || ev.k !== 'ronde') pesan(`Giliran ${G.pl[G.giliran].nm}…`); }
   gambarSemua();
+  if (m.state === 'hasil' && m.hasil && window.GH && ev && ev.k === 'akhir') GH.hasil(disp(m.hasil.menang), disp(m.hasil.buka != null && m.hasil.buka >= 0 ? m.hasil.buka : m.hasil.menang));
   if (m.state === 'hasil' && m.hasil) { ON.lanjutAkhir = Date.now() + (m.lanjut || 5000); setTimeout(() => { if (ON && ON.last === m) hasilOnline(m); }, ev && ev.k === 'akhir' ? 900 : 1200); }
 }
 setInterval(() => { if (G && G.batasT && !G.selesai) gambarSemua(); }, 1000);   // hitung mundur giliran
@@ -504,7 +515,7 @@ function hasilOnline(m) {
   const baris = urut.map(i => { const k = m.kursi[i]; return barisHasil(i, esc(k.n) + (i === m.aku ? ' (kamu)' : ''), tg(i), k.d, k.poin, men, kalah); }).join('');
   const dk = m.catat && m.catat[m.aku] != null ? m.catat[m.aku] : null, dTx = dk == null ? '' : ` <span class="${dk < 0 ? 'min' : 'plus'}">(${dk > 0 ? '+' : ''}${dk})</span>`;
   const poinH = m.hitung ? `<div class="poinKu" id="poinHasil" data-d='${dTx}'>${teksPoin(dTx)}</div>` : `<div class="poinKu"><small>Ronde ini tidak masuk total Poin Gaple — Cari Acak butuh minimal 2 pemain sungguhan sejak awal ronde (pemain yang baru masuk dihitung mulai ronde berikutnya)</small></div>`;
-  buka(`<h2>🏆 ${men === m.aku ? 'Kamu menang ronde ini!' : esc(m.kursi[men].n) + ' menang ronde'}</h2><p>${esc(h.alasan)} · pemenang +${h.tutup ? 30 : 10}</p>
+  buka(`<h2>🏆 ${men === m.aku ? 'Kamu menang ronde ini!' : esc(m.kursi[men].n) + ' menang ronde'}</h2><p>${esc(h.alasan)} · pemenang +${h.dapat || (h.tutup ? 30 : 10)}</p>
   <table><tr><td>Pemain</td><td>Sisa kartu</td><td>Titik</td><td>Ronde ini</td><td>Total</td></tr>${baris}</table>
   ${kalah !== men ? `<p class="buka1">😵 ${kalah === m.aku ? 'Kamu' : esc(m.kursi[kalah].n)} paling kalah (titik terbanyak) <b>−10</b> · buang kartu pertama di ronde berikutnya</p>` : ''}${poinH}
   <p>Ronde ${m.ronde + 1} mulai otomatis dalam <span class="hitung" id="hDetik">5</span> dtk</p>${ON.host ? `<button id="hLanjut">▶ Lanjut sekarang</button>` : ''}<button class="dua" id="hMenu">Keluar</button>`);
@@ -534,7 +545,8 @@ function beranda() {
   <p>Mau gabung lobi teman? Buka <b>Main Bareng</b> di menu game lalu masukkan kodenya.</p></div>
   <div class="akunKu" id="akunKu"></div>
   <div id="poinKu" class="poinKu">🏅 Poin Gaple: <b>…</b></div>
-  <button class="dua" id="bAt">❔ Aturan & poin</button> <button class="dua" id="bTop">🏆 10 Besar</button> <button class="dua" id="bMenu">← Menu Game</button>`);
+  ${UJI ? '<button class="dua" id="bHeroB">🦸 Hero Gaple</button> ' : ''}<button class="dua" id="bAt">❔ Aturan & poin</button> <button class="dua" id="bTop">🏆 10 Besar</button> <button class="dua" id="bMenu">← Menu Game</button>`);
+  if ($('#bHeroB')) $('#bHeroB').onclick = () => { if (window.GH) GH.bukaPilih(beranda); else pesan('Hero 3D sedang dimuat…'); };
   $('#bSolo').onclick = () => bukaAturan(true); $('#bTop').onclick = () => bukaPapan(); tampilAkun();
   ambilPoin(tampilPoinKu);
   $('#bOnline').onclick = () => { $('#onPilih').style.display = 'block'; };
@@ -670,16 +682,21 @@ $('#lemparP').onclick = e => {
   if (ON) kirim({ t: 'gpLempar', ke: (lemparKe + ON.aku) % 4, e: em });
   else { lemparTampil(0, lemparKe, em); const bot = lemparKe; if (Math.random() < .45) setTimeout(() => G && lemparTampil(bot, 0, LEMPAR[Math.floor(Math.random() * 6)]), 1400 + Math.random() * 800); }   // bot kadang membalas
 };
-addEventListener('pointerdown', e => { if (!e.target.closest('#lemparP') && !e.target.closest('.bot .av')) $('#lemparP').classList.remove('on'); }, true);
+addEventListener('pointerdown', e => { if (!e.target.closest('#lemparP') && !e.target.closest('.bot .av') && !e.target.closest('.ghHit')) $('#lemparP').classList.remove('on'); }, true);
 ['#p1', '#p2', '#p3'].forEach((id, i) => $(id).addEventListener('click', e => { if (e.target.closest('.av')) bukaLempar(i + 1); }));
-function lemparTampil(dari, ke, em) {
-  const a = avKursi(dari), b = avKursi(ke); if (!a || !b) return; const p0 = tengah(a), p1 = tengah(b), t = document.createElement('div'); t.className = 'terbang'; t.textContent = em; document.body.appendChild(t);
+function lemparTampil(dari, ke, em) {   // Advanced Server: hero 3D mengayun dulu, benda terbang dari tangannya ke kepala hero lawan
+  const a = avKursi(dari), b = avKursi(ke); if (!a || !b) return; const gh = window.GH, jeda = gh ? gh.lempar(dari) : 0;
+  if (jeda) setTimeout(() => lemparTerbang(dari, ke, em, a, b), jeda); else lemparTerbang(dari, ke, em, a, b);
+}
+function lemparTerbang(dari, ke, em, a, b) {
+  const gh = window.GH, p0 = (gh && gh.titik(dari, 'tangan')) || tengah(a), p1 = (gh && gh.titik(ke, 'kepala')) || tengah(b), t = document.createElement('div'); t.className = 'terbang'; t.textContent = em; document.body.appendChild(t);
   const tinggi = Math.min(160, Math.hypot(p1.x - p0.x, p1.y - p0.y) * .35), mx = (p0.x + p1.x) / 2, my = Math.min(p0.y, p1.y) - tinggi;
   sfxWuss(.75);   // wuss terbang
   const an = t.animate([{ transform: `translate(${p0.x}px,${p0.y}px) rotate(0) scale(.8)` }, { transform: `translate(${mx}px,${my}px) rotate(360deg) scale(1.3)` }, { transform: `translate(${p1.x}px,${p1.y}px) rotate(720deg) scale(1)` }], { duration: 750, easing: 'ease-in-out', fill: 'forwards' });
   an.onfinish = () => {
     t.textContent = KENA[em] || '💥'; t.animate([{ transform: `translate(${p1.x}px,${p1.y}px) scale(1)`, opacity: 1 }, { transform: `translate(${p1.x}px,${p1.y}px) scale(2.2)`, opacity: 0 }], { duration: 650, fill: 'forwards' }).onfinish = () => t.remove();
     sfxKena(em);   // suara khas tiap emoji
+    if (gh) gh.kena(ke);
     b.classList.remove('goyang'); void b.offsetWidth; b.classList.add('goyang');
   };
 }

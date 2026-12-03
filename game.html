@@ -3050,7 +3050,7 @@ function rkRiwayatHTML(S){
  else h+=L.map(r=>{const u=r.ubah|0;return `<div class="rxRw ${r.menang?'m':'k'}">${rkHeroImg(r.hero)}<span class="nm">${r.menang?'MENANG':r.keluar?'KELUAR':'KALAH'}${r.mvp?' <i>👑 MVP</i>':''}<small>${esc(NM3D(r.hero)||'—')}${r.durasi?' · ⏱ '+rkDur(r.durasi):''}${r.afk?' · 😴 AFK '+r.afk+' mnt':''} · ${rkLalu(r.waktu)}</small></span><b class="${u>=0?'plus':'min'}">${u>=0?'+':''}${u}</b></div>`}).join('');
  return h}
 // ---------- tab GAPLE ONLINE di halaman Rank: Poin Gaple, tingkatan & 10 besar ----------
-const GP_T=[[-100,'Lagi Apes','😵','#8a8a8a'],[0,'Pemula','🌱','#7bc96f'],[100,'Jago','💪','#d4a35a'],[300,'Juragan Kartu','🃏','#4fb3ff'],[600,'Bandar Gaple','💰','#ffb703'],[1000,'Sepuh','🏮','#ff7a4f'],[2000,'Raja Gaple','👑','#e879f9']];
+const GP_T=[[-100,'Lagi Apes','😵','#8a8a8a'],[0,'Pemula','🌱','#7bc96f'],[200,'Jago','💪','#d4a35a'],[500,'Juragan Kartu','🃏','#4fb3ff'],[1000,'Bandar Gaple','💰','#ffb703'],[1800,'Sepuh','🏮','#ff7a4f'],[3000,'Raja Gaple','👑','#e879f9']];
 const gpTk=p=>{let k=0;GP_T.forEach((t,i)=>{if(p>=t[0])k=i});return k};
 const GPR={d:null,t:0,pulihT:0};
 function gpRkMinta(){const ws=NET.ws;if(ws&&ws.readyState===1){netSend({t:'gpPoin'})}else if(!NET.want)netConnect(null,1);GPR.t=Date.now()}
@@ -3058,7 +3058,7 @@ function gpRiwayatHTML(){const D=GPR.d;if(!D)return '<div class="rxKosong">Memua
  const a=D.aku||{},J=a.j||[0,0,0,0],nJ=J[0]+J[1]+J[2]+J[3],dua=nJ?Math.round((J[0]+J[1])/nJ*100):0,warna=dua>=55?'#7dff8a':dua>=45?'#ffe48a':'#ff9a8a',L=a.h||[],MD=['🥇','🥈','🥉','😵'];
  let h=`<div class="rxWr"><div class="rxWrB" style="--wr:${dua}%;--wc:${warna}"><b>${nJ?dua+'%':'—'}</b><small>2 besar</small></div><div class="rxWrT gpJ">${J.map((n,i)=>`<span><b>${n}</b> ${MD[i]} juara ${i+1}</span>`).join('')}<span class="gpJx">${a.r|0} ronde · ${a.g|0} gaple</span></div></div><div class="rxSub">Ronde terakhir</div>`;
  h+=!L.length?'<div class="rxKosong" style="padding:1.5cqw">Belum ada riwayat.<br>Main Gaple online — riwayat tercatat mulai ronde berikutnya 🁫</div>':
-  L.map(x=>{const j=x.j|0||(x.k=='M'||x.k=='G'?1:x.k=='X'?4:0),d=x.d|0,ket=x.tp=='balak'?' · 🔥 TUTUP BALAK':x.tp=='kk'?' · 🔥 TUTUP KIRI-KANAN':x.k=='G'?' · 🁫 GAPLE':'';
+  L.map(x=>{const j=x.j|0||(x.k=='M'||x.k=='G'?1:x.k=='X'?4:0),d=x.d|0,ket=x.tp=='balak2'?' · 🔥 QUARTET':x.tp=='kk'?' · 🔥 TRIPLE':x.tp=='balak'?' · 🔥 POLDAN BALAK':x.k=='G'?' · 🁫 GAPLE':'';
    return `<div class="rxRw ${j&&j<=2?'m':'k'}"><span class="rxEmo gpRwE">${j?MD[j-1]:'🃏'}</span><span class="nm">${j?'JUARA '+j:'KALAH'}${ket}<small>sisa ${x.s|0} titik · ${x.l|0} pemain · total ${x.p|0} · ${rkLalu(x.t)}</small></span><b class="${d>=0?'plus':'min'}">${d>=0?'+':''}${d}</b></div>`}).join('');
  return h}
 setInterval(()=>{if(RKS.tab=='gp'&&$('#rk').classList.contains('on')&&Date.now()-GPR.t>(GPR.d?20000:1200))gpRkMinta()},600);   // muat / segarkan poin Gaple selama tab terbuka
@@ -3069,7 +3069,7 @@ function gpRkHTML(){const D=GPR.d;if(!D){if(Date.now()-GPR.t>4000)setTimeout(gpR
  const top=(D.top||[]).length?(D.top.map((r,i)=>{const t=GP_T[gpTk(r.p)];return `<div class="rxTop" style="--tk:${t[3]}"><span class="no n${i+1}">${i<3?['🥇','🥈','🥉'][i]:i+1}</span><span class="rxEmo">${t[2]}</span><span class="nm">${esc(r.n||'Pemain')}<small>${t[1]}</small></span><b>${r.p}</b></div>`}).join('')):'<div class="rxKosong" style="padding:1.5cqw">Belum ada yang main Gaple online</div>';
  const tk=GP_T.map((t,i)=>i).reverse().map(i=>{const t=GP_T[i],Nx=GP_T[i+1];return `<div class="rxTk ${i===k?'ini':''}" style="--tk:${t[3]}"><span class="rxEmo">${t[2]}</span><span class="nm">${t[1]}<small>${i==0?'−100 – −1 poin':Nx?t[0]+' – '+(Nx[0]-1)+' poin':t[0]+'+ poin'}</small></span>${i===k?'<em>KAMU</em>':i<k?'<em class="ok">✔</em>':''}</div>`}).join('');
  return saya+'<div class="gpSub">🏆 10 BESAR GAPLE</div>'+top+'<div class="gpSub">🎖️ TINGKATAN GAPLE</div>'+tk+
-  `<div class="rxAtur">Poin dari main Gaple online (Main Bareng selalu dihitung; Cari Acak butuh ≥ 2 pemain sungguhan) · Pemenang ronde <b>+10</b> · tutup balak / tutup kiri-kanan <b>+30</b> · kwartet (4 balak) <b>+40</b> · tiap lewat <b>−10</b> (yang bikin lewat <b>+10</b>) · Gaple <b>+10</b> dari tiap lawan · penggaple kalah hitungan <b>−20</b> · titik paling banyak <b>−10</b> · terendah <b>−100</b>, minus pulih ke 0 setelah 3 hari</div>`}
+  `<div class="rxAtur">Poin dari main Gaple online (Main Bareng selalu dihitung; Cari Acak butuh ≥ 2 pemain sungguhan) · Poldan <b>+10</b> · Poldan Balak <b>+20</b> · Triple <b>+30</b> · Quartet <b>+40</b> · tiap lewat <b>−10</b> (yang bikin lewat <b>+10</b>) · Gaple <b>+10</b> dari tiap lawan · menang hitungan gaple <b>+20</b> · penggaple kalah hitungan <b>−20</b> · titik paling banyak <b>−10</b> · terendah <b>−100</b>, minus pulih ke 0 setelah 3 hari</div>`}
 function rkRender(){const e=$('#rk');if(!e)return;const pop=e.querySelector('#rkPop');rkMuatGambar();const S=RKS.saya||{poin:0,menang:0,kalah:0,mvp:0},p=S.poin|0,i=rkTk(p),T=RK_T[i],N=RK_T[i+1];
  const pr=N?Math.min(100,(p-T[0])/(N[0]-T[0])*100):100,saya=(S.akun||FR.srvId||FR.id||'');
  let tombol,bawah='';
