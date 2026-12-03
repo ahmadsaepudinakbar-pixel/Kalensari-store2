@@ -1549,6 +1549,7 @@ function netMsg(m){
  else if(m.t=='tmUndang'){undTerima(m)}
  else if(m.t=='info'){toast(m.msg)}
  else if(m.t=='diajak'){diajak(m)}
+ else if(m.t=='gpDiajak'){diajak(Object.assign({},m,{m:'gp'}))}
  else if(m.t=='start'){ingatRoom(m.code,'duel');NET.peerGone=0;NET.on=1;NET.role=m.role;NET.oppName=m.oppName||'Lawan';NET.inGame=0;$('#oCancel').style.display='none';oStat('');
   LB={me:{h:pick,r:0},op:{h:m.opp,r:0},a:m.arena|0,code:m.code,t0:performance.now()};setArena(LB.a);sc('lob');lobRender();lobSend()}
  else if((m.t=='st'||m.t=='in')&&m.lb&&LB&&!NET.inGame){LB.op={h:CH[m.lb.h]?m.lb.h:'pocong',r:m.lb.r?1:0,s:SKINS[m.lb.s]&&SKINS[m.lb.s].h==m.lb.h?m.lb.s:''};if(NET.role=='guest'&&m.lb.a!=null&&m.lb.a!==LB.a){LB.a=m.lb.a|0;setArena(LB.a)}lobRender()}
@@ -2743,13 +2744,13 @@ $('#ajk').addEventListener('click',e=>{if(e.target.id=='ajk'){$('#ajk').classLis
 document.addEventListener('click',e=>{if(e.target.closest('[data-ajak]'))bukaAjak()});
 // diajak teman → popup Gabung
 let djkT=0;function diajak(m){const t0=FR.teman.find(x=>x.id===m.dari&&x.status=='teman'),t=t0||(m.acak?{nama:m.n||'Pemain'}:null);if(!t)return;if(KR&&KR.c===m.c&&(PKN.room||TM.room||NET.on||MB.room))return;
- const d=$('#djk');const nm=String(t.nama||'Pemain'),md=String(MODEN[m.m]||'👥 Main Bareng'),ik=(md.match(/^\S+/)||['🎮'])[0],mt=md.replace(/^\S+\s*/,'');
+ const d=$('#djk');const nm=String(t.nama||'Pemain'),md=m.m=='gp'?'🁫 Gaple Pos Ronda':String(MODEN[m.m]||'👥 Main Bareng'),ik=(md.match(/^\S+/)||['🎮'])[0],mt=md.replace(/^\S+\s*/,'');
  const ft=/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(m.f||'')?m.f:'';
  d.innerHTML=`<div class="djAv">${ft?`<img src="${ft}" alt="">`:`<b>${esc(nm.trim().charAt(0).toUpperCase()||'?')}</b>`}<i>${ik}</i></div>
-  <div class="djTk"><small>✉️ UNDANGAN MABAR${t0?'':' · pemain lain'}</small><b>${esc(nm)}</b><span>mengajak kamu main <em>${esc(mt)}</em></span><u>ROOM ${esc(m.c)}</u></div>
+  <div class="djTk"><small>✉️ UNDANGAN MABAR${t0?'':' · pemain lain'}</small><b>${esc(nm)}</b><span>mengajak kamu main <em>${esc(mt)}</em></span><u>${m.m=='gp'?'MEJA':'ROOM'} ${esc(m.c)}</u></div>
   <div class="djBt"><button class="djY" data-dj="1">⚔️ GABUNG</button><button class="djN" data-dj="0">Nanti</button></div><div class="djW"><i></i></div>`;
  d.classList.remove('on');void d.offsetWidth;d.classList.add('on');msfx('notif');if(navigator.vibrate)navigator.vibrate([80,60,80]);clearTimeout(djkT);djkT=setTimeout(()=>d.classList.remove('on'),25000);
- d.onclick=e=>{const b=e.target.closest('[data-dj]');if(!b)return;d.classList.remove('on');if(b.dataset.dj=='1')gabungRoom(m.c)}}
+ d.onclick=e=>{const b=e.target.closest('[data-dj]');if(!b)return;d.classList.remove('on');if(b.dataset.dj=='1'){if(m.m=='gp')location.href=(KG_UJI?'gaple.html?uji=1&':'gaple.html?')+'room='+encodeURIComponent(m.c);else gabungRoom(m.c)}}}
 // 4) ROOM TERBUKA & 5) TEMAN — panel kanan layar Main Online
 document.querySelectorAll('.ontab button').forEach(b=>b.onclick=()=>{ONT=b.dataset.t;document.querySelectorAll('.ontab button').forEach(x=>x.classList.toggle('on',x===b));if(ONT=='tm')muatTeman();onlPanel();onlTick()});
 function onlPanel(){const P=$('#onPanel');if(!P)return;

@@ -125,7 +125,7 @@ html,body{height:100%;overflow:hidden;background:#06140d;color:var(--tx);font-fa
 .ujung.dekat{background:#ffc83d99;transform:scale(1.35);animation:none}
 /* undang teman */
 #undangP{position:fixed;right:10px;top:46px;z-index:30;width:min(330px,calc(100vw - 20px));background:#0d1510f2;border:1px solid var(--ak);border-radius:14px;padding:10px;display:none;flex-direction:column;gap:6px;box-shadow:0 8px 24px #000a;text-align:center;font-size:13px;color:var(--tx2)}
-#undangP.on{display:flex}#undangP .kode{font-size:24px}#undangP button{border:0;border-radius:10px;padding:8px;font-weight:900;cursor:pointer;background:linear-gradient(var(--ak),var(--ak2));color:#2a1600}#undangP button.dua{background:#2a3040;color:#fff}
+#undangP.on{display:flex}#undangP .tmOn{display:flex;flex-direction:column;gap:5px;max-height:170px;overflow-y:auto;text-align:left;padding:6px;border-radius:10px;background:#ffffff0a;border:1px solid #ffffff14}.tmOnH{font-size:11px;font-weight:900;color:#7dff9a;letter-spacing:.05em}.tmOnR{display:flex;align-items:center;gap:8px}.tmOnR span{flex:1;min-width:0;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tmOnR span small{display:block;font-weight:600;color:var(--tx2);font-size:11px}#undangP .tmOnR button{padding:5px 12px;font-size:12px}#undangP .kode{font-size:24px}#undangP button{border:0;border-radius:10px;padding:8px;font-weight:900;cursor:pointer;background:linear-gradient(var(--ak),var(--ak2));color:#2a1600}#undangP button.dua{background:#2a3040;color:#fff}
 .kotak tr.kalah td{color:#ff9a8a}.hitung{color:var(--ak);font-weight:900}
 .kotak h2{line-height:1.15}@media (max-height:460px){.kotak{padding:10px 14px}.kotak h2{font-size:19px}.kotak td{padding:4px 6px}.kotak table{margin:4px 0 8px}.kotak p{margin-bottom:6px}.kotak button{padding:9px 16px;font-size:14px}}
 .akunKu{font-size:13px;color:var(--tx2);margin:6px 0}.akunKu b{color:#fff}.akunKu button{padding:4px 10px;font-size:12px;margin:0 0 0 6px}
@@ -454,6 +454,8 @@ function terima(m) {
   if (!ON) return;
   if (m.t === 'gpRoom') return terimaRoom(m);
   if (m.t === 'gpErr') { if (ON.coba) { ON.code = ''; ON.coba = 0; } buka(`<h2>Oops</h2><p>${esc(m.x)}</p><button id="hBeranda">Kembali</button>`); $('#hBeranda').onclick = () => { if (!ON.code) { if (LOBI) keMenu(); else beranda(); } else lobi(ON.last); }; return; }
+  if (m.t === 'online') return tmnStatus(m);
+  if (m.t === 'gpDiajak') return diajakGaple(m);
   if (m.t === 'gpInfo') { pesan(m.x); if (m.putus) voiceTutup(m.putus); return; }
   if (m.t === 'gpPong') return;
   if (m.t === 'gpKeluar') { ON.code = ''; return; }
@@ -696,7 +698,7 @@ let temanTO = 0;
 function temanMasuk(m) {
   const B = $('#temanBar'); clearTimeout(temanTO);
   if (m.j === 'ok') { B.innerHTML = `🎉 <b>${esc(m.n)}</b> menerima pertemanan — sekarang kalian berteman`; B.classList.add('on'); bunyi(880, .15, 'triangle', .2); temanTO = setTimeout(() => B.classList.remove('on'), 5000); return; }
-  B.innerHTML = `👋 <b>${esc(m.n)}</b> ingin berteman <button class="ok">Terima</button><button class="no">Nanti</button>`; B.classList.add('on'); bunyi(660, .12, 'triangle', .2);
+  B.dataset.j = 'minta'; B.innerHTML = `👋 <b>${esc(m.n)}</b> ingin berteman <button class="ok">Terima</button><button class="no">Nanti</button>`; B.classList.add('on'); bunyi(660, .12, 'triangle', .2);
   B.querySelector('.no').onclick = () => B.classList.remove('on');
   B.querySelector('.ok').onclick = async () => {
     if (!sesiAkun()) { B.classList.remove('on'); pesan('🔒 Masuk akun warga desa dulu untuk menerima teman'); return; }
@@ -758,14 +760,57 @@ function sfxWuss(dur) { if (!volEfek()) return; if (putarFile('wuss')) return; t
 function linkRoom() { return ON && ON.code ? location.origin + location.pathname + '?room=' + ON.code + (UJI ? '&uji=1' : '') : ''; }
 $('#bUndang').onclick = () => {
   const P = $('#undangP'); if (P.classList.toggle('on')) { $('#chatP').classList.remove('on');
-    P.innerHTML = `<b>Undang teman ke meja ini</b><div class="kode">${ON ? ON.code : ''}</div><small>Teman yang masuk langsung menggantikan kursi bot</small><button id="uWa">📲 Kirim lewat WhatsApp</button><button class="dua" id="uSalin">📋 Salin link</button>${navigator.share ? '<button class="dua" id="uBagi">📤 Bagikan…</button>' : ''}`;
+    P.innerHTML = `<b>Undang teman ke meja ini</b><div class="tmOn" id="tmOn">${tmOnIsi()}</div><div class="kode">${ON ? ON.code : ''}</div><small>Teman yang masuk langsung menggantikan kursi bot</small><button id="uWa">📲 Kirim lewat WhatsApp</button><button class="dua" id="uSalin">📋 Salin link</button>${navigator.share ? '<button class="dua" id="uBagi">📤 Bagikan…</button>' : ''}`;
     const teks = () => `Ayo gabung main Gaple Pos Ronda! 🁫\nKode meja: ${ON.code}\n${linkRoom()}`;
     $('#uWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(teks()), '_blank');
     $('#uSalin').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(linkRoom()) : Promise.reject()).then(() => pesan('📋 Link meja disalin'), () => prompt('Salin link ini:', linkRoom())); };
     if ($('#uBagi')) $('#uBagi').onclick = () => navigator.share({ title: 'Gaple Pos Ronda', text: teks(), url: linkRoom() }).catch(() => { });
+    TMN.tOn = 0; tmnDetak();
   }
 };
 $('#bChat').addEventListener('click', () => $('#undangP').classList.remove('on'));
+// ---------- teman online (akun warga desa): daftar di panel 👥 + kabar saat teman baru online ----------
+const TMN = { L: null, on: null, sudahAjak: {}, tMuat: 0, tOn: 0, err: '' };
+async function tmnMuat() {
+  if (!sesiAkun()) return; TMN.tMuat = Date.now();
+  try { const r = await krpc('game_teman_saya', { p_sesi: sesiAkun() }); if (r && r.login) { TMN.L = (r.teman || []).filter(t => t.status === 'teman'); TMN.err = ''; } else TMN.err = 'Sesi akun habis — masuk lagi di menu game'; }
+  catch (e) { TMN.err = e.message; } tmnTampil();
+}
+function tmnDetak() {   // tiap 8 dtk: minta status online teman ke server
+  if (!ON || !ON.ws || ON.ws.readyState !== 1 || !ON.code || !sesiAkun()) return;
+  if (!TMN.L || Date.now() - TMN.tMuat > 90000) { if (Date.now() - TMN.tMuat > 15000) tmnMuat(); return; }
+  if (Date.now() - TMN.tOn < 7000) return; TMN.tOn = Date.now(); if (TMN.L.length) kirim({ t: 'online', ids: TMN.L.map(t => t.id) });
+}
+setInterval(tmnDetak, 2000);
+function tmnStatus(m) {
+  const lama = TMN.on; TMN.on = m.st || {};
+  if (lama) Object.keys(TMN.on).forEach(id => { if (!lama[id]) { const t = (TMN.L || []).find(x => x.id === id); if (t) tmnKabar(t); } });   // baru online → kabari
+  tmnTampil();
+}
+function tmnKabar(t) {   // "🟢 Asep baru online [Ajak ke meja]"
+  const B = $('#temanBar'); if (B.classList.contains('on') && B.dataset.j === 'minta') return; clearTimeout(temanTO); B.dataset.j = 'online';
+  B.innerHTML = `🟢 <b>${esc(t.nama)}</b> baru online <button class="ok">Ajak ke meja</button><button class="no">✖</button>`; B.classList.add('on'); bunyi(760, .1, 'triangle', .15);
+  B.querySelector('.ok').onclick = () => { tmnAjak(t.id); B.classList.remove('on'); }; B.querySelector('.no').onclick = () => B.classList.remove('on');
+  temanTO = setTimeout(() => B.classList.remove('on'), 12000);
+}
+function tmnAjak(id) { kirim({ t: 'gpAjak', ke: id }); TMN.sudahAjak[id] = Date.now(); tmnTampil(); }
+function tmOnIsi() {
+  if (!sesiAkun()) return '<small>🔒 Masuk akun di menu game untuk melihat & mengajak teman yang online</small>';
+  if (TMN.err) return `<small>⚠️ ${esc(TMN.err)}</small>`; if (!TMN.L || !TMN.on) return '<small>Memuat teman online…</small>';
+  const di = (ON && ON.kursi || []).map(k => k && k.a).filter(Boolean), on = TMN.L.filter(t => TMN.on[t.id]);
+  if (!on.length) return `<small>Belum ada teman yang online (${TMN.L.length} teman)</small>`;
+  return '<div class="tmOnH">🟢 TEMAN ONLINE</div>' + on.map(t => { const sini = di.includes(t.id), aj = TMN.sudahAjak[t.id] && Date.now() - TMN.sudahAjak[t.id] < 30000, r = TMN.on[t.id].r;
+    return `<div class="tmOnR"><span>${esc(t.nama)}<small>${sini ? 'sudah di meja ini' : r ? (r.st === 'main' ? 'sedang main' : 'di lobi') : 'online'}</small></span>${sini ? '' : `<button class="${aj ? 'dua' : ''}" data-ajakteman="${esc(t.id)}" ${aj ? 'disabled' : ''}>${aj ? 'Terkirim ✓' : 'Ajak'}</button>`}</div>`; }).join('');
+}
+function tmnTampil() { const e = $('#tmOn'); if (e) e.innerHTML = tmOnIsi(); }
+$('#undangP').addEventListener('click', e => { const b = e.target.closest('[data-ajakteman]'); if (b) tmnAjak(b.dataset.ajakteman); });
+function diajakGaple(m) {   // teman mengajak ke meja Gaple lain
+  if (ON && ON.code === m.c) return; const B = $('#temanBar'); clearTimeout(temanTO); B.dataset.j = 'ajak';
+  B.innerHTML = `🁫 <b>${esc(m.n || 'Teman')}</b> mengajak main di meja <b>${esc(m.c)}</b> <button class="ok">Gabung</button><button class="no">Nanti</button>`; B.classList.add('on'); bunyi(660, .12, 'triangle', .2);
+  B.querySelector('.no').onclick = () => B.classList.remove('on');
+  B.querySelector('.ok').onclick = () => { if (ON) { kirim({ t: 'gpKeluar' }); onlineTutup(); } location.href = location.pathname + '?room=' + encodeURIComponent(m.c) + (UJI ? '&uji=1' : '') + (LOBI ? '&lobi=' + LOBI : ''); };
+  temanTO = setTimeout(() => B.classList.remove('on'), 25000);
+}
 
 /* ---------- tahan & seret kartu ke ujung kiri / kanan meja ---------- */
 const SERET = { i: -1, x: 0, y: 0, el: null, aktif: false, telan: false };

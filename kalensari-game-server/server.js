@@ -1171,6 +1171,11 @@ wss.on('connection', (ws, req) => {
     if (m.t.startsWith('tm')) return tmMsg(ws, m, raw);
     if (m.t.startsWith('lb')) return lbMsg(ws, m);
     if (m.t.startsWith('rk')) return rkMsg(ws, m);
+    if (m.t === 'gpAjak') {   // dari meja Gaple: ajak teman (akun) masuk ke meja saya
+      if (!ws.gpRoom || !ws.akun) return; if (Date.now() - (ws.ajakT || 0) < 1500) return; ws.ajakT = Date.now();
+      const w = akunWs.get(String(m.ke)); if (!w || w.readyState !== 1) { send(ws, { t: 'gpInfo', x: 'Teman itu sedang tidak membuka game' }); return; }
+      send(w, { t: 'gpDiajak', dari: ws.akun, n: ws.name, c: ws.gpRoom, f: ws.foto || '' }); send(ws, { t: 'gpInfo', x: '📨 Ajakan terkirim ke ' + (w.name || 'teman') }); return;
+    }
     if (m.t.startsWith('gp')) return GP.pesan(ws, m);   // Gaple online (gaple-server.js)
     if (ws.troom && tmRelay(ws, m, raw)) return;
     const r = ws.room && rooms.get(ws.room);
