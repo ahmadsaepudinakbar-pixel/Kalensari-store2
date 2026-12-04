@@ -99,11 +99,14 @@ body.ghArena #meja{margin:1vh 13vw 0;box-shadow:inset 0 0 40px #0008,0 18px 40px
 body.ghArena #atas{background:none}
 /* arena + sedang main: foto & nama pemain kiri/kanan pindah ke luar meja (di atas hero), meja lega untuk kartu */
 body.ghArena.ghOn #meja{overflow:visible}
-body.ghArena.ghOn .bot.kiri,body.ghArena.ghOn .bot.kanan{top:2px;transform:none;width:calc(13vw - 10px);align-items:center!important;gap:2px}
-body.ghArena.ghOn .bot.kiri{left:auto;right:calc(100% + 8px)}body.ghArena.ghOn .bot.kanan{right:auto;left:calc(100% + 8px)}
-body.ghArena.ghOn .bot.kiri .nm,body.ghArena.ghOn .bot.kanan .nm{text-align:center!important;font-size:11px}
+/* hero di 4 pojok (searah giliran): kamu kiri-bawah → pemain kiri kiri-atas → pemain atas kanan-atas → pemain kanan kanan-bawah.
+   Foto & nama: pojok atas di atas kepala hero, pojok bawah di bawah kakinya. */
+body.ghArena.ghOn .bot.kiri,body.ghArena.ghOn .bot.atas,body.ghArena.ghOn .bot.kanan{transform:none;width:calc(13vw - 10px);flex-direction:column;align-items:center!important;gap:2px}
+body.ghArena.ghOn .bot.kiri{top:2px;left:auto;right:calc(100% + 8px)}
+body.ghArena.ghOn .bot.atas{top:2px;left:calc(100% + 8px);right:auto}
+body.ghArena.ghOn .bot.kanan{top:auto;bottom:2px;right:auto;left:calc(100% + 8px)}
+body.ghArena.ghOn .bot .nm{text-align:center!important;font-size:11px}
 body.ghArena.ghOn .bot .av{width:32px;height:32px;font-size:17px;border-width:2px}
-body.ghArena.ghOn .bot.atas{top:-44px}   /* foto pemain atas naik ke bilah judul (bagian tengahnya kosong) */
 body.ghArena.ghOn #tangan .kartu{width:clamp(30px,4.6vw,52px)}   /* kartu di tangan sedikit lebih kecil → meja lebih tinggi */
 body.ghArena.ghOn #tangan{min-height:60px}body.ghArena.ghOn #bawah{padding-top:3px;padding-bottom:5px}
 body.ghArena #meja.m3d #rantai{transform:rotateX(22deg)}   /* arena sudah 3D → meja tidak perlu terlalu miring */
@@ -215,7 +218,7 @@ function tataSemua() {
 }
 
 // arah hadap tiap kursi (0 = kamu, 1 = kiri, 2 = atas, 3 = kanan): menghadap kamera, sedikit menyerong ke tengah meja
-const HADAP = [.45, .55, .2, -.55];
+const HADAP = [.55, .55, -.55, -.55];   // pojok kiri menghadap ke kanan (ke meja), pojok kanan ke kiri
 class Kursi {
   constructor(d) {
     this.d = d; this.h = ''; this.tok = 0; this.root = new THREE.Group(); this.badan = new THREE.Group(); this.root.add(this.badan); scene.add(this.root);
@@ -251,7 +254,7 @@ class Kursi {
     const b = this.badan, Y = this.yaw; b.position.set(0, 0, 0); b.rotation.set(0, Y, 0); b.scale.set(1, 1, 1);
     const f = this.fx; if (!f) return; const t = (now - f.t0) / 1000, punya = this.act && this.act[f.k];
     if (f.k === 'kena') { if (t > .7) { this.fx = null; return; } const g = Math.sin(t * 60) * (1 - t / .7); b.position.x = g * .05; b.rotation.z = g * .12; if (!punya) { b.scale.y = 1 - .12 * Math.sin(Math.min(1, t / .35) * Math.PI); } }
-    else if (f.k === 'lempar') { if (t > .6) { this.fx = null; return; } if (!punya) { const s = Math.sin(Math.min(1, t / .6) * Math.PI); b.rotation.x = s * .35; b.rotation.z = -s * .2 * (this.d === 3 ? -1 : 1); } }
+    else if (f.k === 'lempar') { if (t > .6) { this.fx = null; return; } if (!punya) { const s = Math.sin(Math.min(1, t / .6) * Math.PI); b.rotation.x = s * .35; b.rotation.z = -s * .2 * (this.d >= 2 ? -1 : 1); } }
     else if (f.k === 'menang') { if (t > 2.4) { this.fx = null; return; } if (!punya) b.position.y = Math.abs(Math.sin(t * 7)) * .18 * (1 - t / 2.4); b.rotation.y = punya ? Y : Y + Math.sin(t * 5) * .5; }
     else if (f.k === 'kalah') { if (t > 3.5) { this.fx = null; return; } if (!punya) { const s = Math.min(1, t / .5) * (t > 3 ? (3.5 - t) / .5 : 1); b.rotation.x = s * .4; b.scale.y = 1 - s * .1; } }
   }
@@ -262,18 +265,13 @@ const KURSI = [0, 1, 2, 3].map(d => new Kursi(d));
 const $ = s => document.querySelector(s);
 function letak(d) {   // { x, kaki (y layar telapak kaki), h (tinggi hero di layar, piksel) }
   const W = innerWidth, H = innerHeight, meja = $('#meja'); if (!meja) return null; const M = meja.getBoundingClientRect();
-  if (d === 0) {   // kamu: depan kiri, di antara fotomu dan kartu
-    const s = $('#saya'), k = $('#tangan .kartu'), S = s && s.getBoundingClientRect(); if (!S) return null;
-    const h = Math.min(H * .44, 230), kiri = S.right + 2, kanan = k ? k.getBoundingClientRect().left - 2 : kiri + h * .5;
-    return { x: Math.max(kiri + h * .16, (kiri + kanan) / 2), kaki: H - 2, h };
-  }
-  if (d === 2) {   // atas: berdiri di belakang meja, di kiri fotonya (badan bawah tertutup meja)
-    const e = $('#p2'), R = e && e.firstChild ? e.getBoundingClientRect() : null, h = Math.min(H * .3, 170);
-    return { x: R ? Math.max(M.left + h * .3, R.left - h * .3) : W / 2 - h, kaki: M.top + h * .42, h, belakang: M.top };
-  }
-  const e = $('#p' + d), R = e && e.firstChild ? e.getBoundingClientRect() : null, kaki = Math.min(H - 4, M.bottom + 6);   // kiri & kanan: berdiri di tanah samping meja, di bawah foto & namanya
-  const lebar = d === 1 ? M.left : W - M.right, h = Math.max(60, Math.min(H * .5, lebar * 2.3, 260, R ? kaki - R.bottom + 6 : 999));
-  return { x: d === 1 ? M.left / 2 + 2 : (M.right + W) / 2 - 2, kaki, h };
+  // 4 pojok: 0 kamu = kiri-bawah · 1 kiri = kiri-atas · 2 atas = kanan-atas · 3 kanan = kanan-bawah
+  const kiri = d === 0 || d === 1, lebar = kiri ? M.left : W - M.right, x = kiri ? M.left / 2 + 2 : (M.right + W) / 2 - 2, maks = Math.min(H * .5, lebar * 2.4, 300);
+  const kotak = id => { const e = $(id); return e && e.getBoundingClientRect().height ? e.getBoundingClientRect() : null; };
+  const lbAtas = kotak(kiri ? '#p1' : '#p2'), lbBawah = kiri ? kotak('#saya') : kotak('#p3');   // foto & nama di pojok atas / pojok bawah
+  const atas = lbAtas ? lbAtas.bottom : M.top, bawah = lbBawah ? lbBawah.top : H - 4, tengah = atas + (bawah - atas) * .47;   // pojok bawah sedikit lebih besar (lebih dekat ke kamera)
+  if (d === 1 || d === 2) { const h = Math.max(50, Math.min(maks * .9, tengah - atas + 8)); return { x, kaki: atas - 6 + h, h }; }
+  const h = Math.max(55, Math.min(maks, bawah + 10 - tengah)); return { x, kaki: bawah + 10, h };
 }
 
 // ---------- putaran gambar ----------
@@ -353,7 +351,7 @@ function bukaPilih(kembali) {
 // ---------- dipanggil dari gaple.html ----------
 window.GH = {
   pilihan, bukaPilih,
-  titik(d, bag) { const K = KURSI[d], p = K && K.pos; if (!p || !K.siap) return null; const t = p.h * Math.min(1, K.rel || 1); return bag === 'tangan' ? { x: p.x + (d === 3 ? -1 : 1) * p.h * .18, y: p.kaki - t * .62 } : { x: p.x, y: p.kaki - t * .84 }; },
+  titik(d, bag) { const K = KURSI[d], p = K && K.pos; if (!p || !K.siap) return null; const t = p.h * Math.min(1, K.rel || 1); return bag === 'tangan' ? { x: p.x + (d >= 2 ? -1 : 1) * p.h * .18, y: p.kaki - t * .62 } : { x: p.x, y: p.kaki - t * .84 }; },
   lempar(d) { const K = KURSI[d]; if (!K || !K.siap) return 0; K.main('lempar'); return K.act && K.act.lempar ? 280 : 150; },   // jeda sebelum benda terbang (tangan mengayun dulu)
   kena(d) { const K = KURSI[d]; if (K && K.siap) K.main('kena'); },
   hasil(men, kalah) { KURSI.forEach((K, d) => { if (!K.siap) return; if (d === men) K.main('menang'); else if (d === kalah) K.main('kalah'); }); },
