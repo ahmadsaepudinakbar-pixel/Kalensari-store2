@@ -103,7 +103,10 @@ body.ghArena.ghOn .bot.kiri,body.ghArena.ghOn .bot.kanan{top:2px;transform:none;
 body.ghArena.ghOn .bot.kiri{left:auto;right:calc(100% + 8px)}body.ghArena.ghOn .bot.kanan{right:auto;left:calc(100% + 8px)}
 body.ghArena.ghOn .bot.kiri .nm,body.ghArena.ghOn .bot.kanan .nm{text-align:center!important;font-size:11px}
 body.ghArena.ghOn .bot .av{width:32px;height:32px;font-size:17px;border-width:2px}
-body.ghArena.ghOn .bot.atas{top:3px}
+body.ghArena.ghOn .bot.atas{top:-44px}   /* foto pemain atas naik ke bilah judul (bagian tengahnya kosong) */
+body.ghArena.ghOn #tangan .kartu{width:clamp(30px,4.6vw,52px)}   /* kartu di tangan sedikit lebih kecil → meja lebih tinggi */
+body.ghArena.ghOn #tangan{min-height:60px}body.ghArena.ghOn #bawah{padding-top:3px;padding-bottom:5px}
+body.ghArena #meja.m3d #rantai{transform:rotateX(22deg)}   /* arena sudah 3D → meja tidak perlu terlalu miring */
 .ghHit{position:fixed;z-index:7;cursor:pointer;display:none}.ghHit.on{display:block}
 body.ghOn .bot.kiri,body.ghOn .bot.kanan{top:6px;transform:none}body.ghOn .bot .tumpuk{display:none}
 body.ghOn .bot.kiri .nm{text-align:left}body.ghOn .bot.kanan .nm{text-align:right}body.ghOn .bot.kiri{align-items:flex-start}body.ghOn .bot.kanan{align-items:flex-end}
