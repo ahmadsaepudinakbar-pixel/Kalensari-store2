@@ -350,6 +350,13 @@ small{font-size:1.5cqw;color:#9aa3b8}
 #dev.off{display:none}#dev h1{font-size:clamp(34px,8vw,64px);transform:rotate(-3deg)}#dev p{margin:0;color:#9aa3b8}
 #dev .dvr{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
 #dev .dvNama{display:flex;flex-direction:column;align-items:center;gap:6px}#dev .dvNama label{font:800 14px Arial;color:#ffd166;letter-spacing:.05em}#dev .dvNama input{width:min(300px,80vw);padding:12px 14px;border-radius:12px;border:3px solid #2c3f73;background:#0a1124;color:#fff;font:800 20px Arial;text-align:center;outline:none}#dev .dvNama input:focus{border-color:#ffb703}#dev .dvNama small{font:600 12px Arial;color:#9aa3b8}#dev .dvNama.salah input{border-color:#e63946;animation:gtr .35s}#dev .dvNama.salah small{color:#ff8a8a}@keyframes gtr{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* LANGKAH 1 pemain baru: Masuk akun warga desa / Daftar / Tamu (yang sudah masuk atau sudah punya nama tidak ditanya) */
+#dev .dvAuth{display:none;flex-direction:column;align-items:center;gap:12px}body.dvTanya #dev .dvAuth{display:flex}
+body.dvTanya #dev .dvNama,body.dvTanya #dev .dvr,body.dvTanya #dev .dvMulai,body.dvTanya #dev>p:not(#devAjak){display:none!important}
+#dev .dvAuth .dvAJ{font:900 20px Arial;color:#ffd166;letter-spacing:.03em}#dev .dvAuth .dvAB{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+#dev .dvAuth .dvAK{margin:0;max-width:440px;font:13px/1.45 Arial;color:#9aa3b8}#dev .dvAuth button.t{background:#0c1224;border-style:dashed}
+#dev .dvTmK{display:none;background:none!important;border:0!important;width:auto!important;padding:2px 8px!important;font:700 13px Arial!important;color:#ffd166!important;text-decoration:underline;flex-direction:row!important}
+body.dvTamu #dev .dvTmK{display:block}
 #dev .dvNama.ada{display:none}#dev .dvMulai{display:none}.dvApp #dev .dvr,.dvApp #dev>p:not(#devAjak){display:none}.dvApp #dev .dvMulai{display:block;width:auto;padding:14px 36px;background:#ffb703;color:#201400;border-color:#ffd166;font:900 20px Arial}
 @media (max-height:500px){#dev{gap:10px;padding:12px;overflow-y:auto;justify-content:safe center}#dev h1{font-size:30px;margin:0}#dev h1 i{display:inline!important;margin-left:8px}#dev .dvNama input{padding:8px 12px;font-size:17px}#dev button{padding:10px 8px;gap:4px;font-size:16px}}
 #dev button{width:150px;padding:18px 10px;border-radius:14px;border:3px solid #2c3f73;background:#101a33;color:#f2efe9;font:700 18px Arial;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -499,8 +506,11 @@ body.dev-pc #joy,body.dev-pc #pkJoy{display:none}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <div id="dev"><h1>KALENSARI<i style="display:block;color:#c1121f;font-style:normal">GAME</i></h1><p>Main pakai apa?</p><p id="devAjak" style="display:none;color:#3fd14b;font:700 15px Arial"></p>
+<div class="dvAuth" id="dvAuth"><b class="dvAJ">Masuk ke game</b>
+<div class="dvAB"><button class="g" id="dvMasuk"><b>🏡</b>Masuk<small>Akun warga desa Kalensari Store</small></button><button id="dvDaftar"><b>📝</b>Daftar<small>Buat akun baru, gratis</small></button><button class="t" id="dvTamu"><b>👤</b>Tamu<small>Progres hanya tersimpan di HP ini</small></button></div>
+<p class="dvAK">Dengan akun: kartu hero &amp; skin, poin rank, teman, serta nama &amp; foto tersimpan di akunmu — bisa dibuka di HP lain.</p></div>
 <div class="dvNama" id="dvNama"><label for="dvNm">Nama kamu</label><input id="dvNm" maxlength="16" placeholder="Ketik nama kamu" autocomplete="nickname"><small id="dvNmT">Nama tampil di papan skor & dilihat pemain lain</small></div>
-<button class="dvMulai" id="dvMulai">▶ MULAI MAIN</button>
+<button class="dvMulai" id="dvMulai">▶ MULAI MAIN</button><button class="dvTmK" id="dvTmK">← Masuk / Daftar akun saja</button>
 <div class="dvr"><button class="g" id="dvHP"><b>📱</b>HP<small>Layar penuh &amp; miring otomatis</small></button><button id="dvPC"><b>💻</b>PC / Laptop<small>Main pakai keyboard</small></button></div></div>
 <div id="rot"><div class="ph"></div><b>Putar HP ke posisi miring</b><span id="rotT">HP Anda tidak bisa memiringkan layar otomatis — putar HP secara manual</span><button id="rotX">Tutup</button></div>
 <div id="ldg"><i></i><b>Memuat game…</b><div class="lbar"><u></u></div><em id="ldMb">0 / 0 MB</em><small>Pertama kali butuh beberapa detik, berikutnya langsung masuk</small><div class="ketuk">👆 Ketuk layar untuk layar penuh & miring</div></div>
@@ -538,15 +548,22 @@ window.pkUiGagal=function(img,teks,kelas){var e=document.createElement('span');e
    $i('rotX').onclick=function(){$i('rot').classList.remove('on');hp()}}}
  // WAJIB NAMA: pemain baru harus mengisi nama dulu sebelum memilih HP / PC (supaya papan skor tidak penuh "Pemain")
  function namaLama(){try{var n=(localStorage.getItem('kgName')||'').trim();return n&&n.toLowerCase()!=='pemain'?n:''}catch(x){return''}}
- var NM=$i('dvNm');if(namaLama())$i('dvNama').classList.add('ada');
- function cekNama(){if(namaLama())return true;var n=(NM.value||'').replace(/\s+/g,' ').trim();
+ function sudahMasuk(){try{return !!localStorage.getItem('kalensari_sesi_pembeli')}catch(x){return false}}   // sudah masuk akun warga desa → nama & foto ikut akun
+ var NM=$i('dvNm');if(namaLama()||sudahMasuk())$i('dvNama').classList.add('ada');
+ // pemain baru (belum masuk akun & belum punya nama): pilih Masuk / Daftar / Tamu dulu
+ if(!namaLama()&&!sudahMasuk())D.body.classList.add('dvTanya');
+ function keAkun(hash){try{sessionStorage.setItem('kalensari_next','url:'+(window.KG_MENU||'game.html')+location.search)}catch(x){}location.href='akun-pembeli.html'+hash}   // setelah masuk/daftar kembali ke game (ajakan room/lobi ikut terbawa)
+ $i('dvMasuk').onclick=function(){keAkun('#masuk')};$i('dvDaftar').onclick=function(){keAkun('#daftar')};
+ $i('dvTamu').onclick=function(){D.body.classList.remove('dvTanya');D.body.classList.add('dvTamu');setTimeout(function(){NM.focus()},50)};
+ $i('dvTmK').onclick=function(){D.body.classList.remove('dvTamu');D.body.classList.add('dvTanya')};
+ function cekNama(){if(namaLama()||sudahMasuk())return true;var n=(NM.value||'').replace(/\s+/g,' ').trim();
   if(n.length<2||n.toLowerCase()==='pemain'){var b=$i('dvNama');b.classList.remove('salah');void b.offsetWidth;b.classList.add('salah');$i('dvNmT').textContent=n.length<2?'Isi nama dulu (minimal 2 huruf) ✍️':'Pilih nama lain selain "Pemain"';NM.focus();return false}
   try{localStorage.setItem('kgName',n.slice(0,16))}catch(x){}var o=$i('oName');if(o)o.value=n.slice(0,16);return true}
  NM.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();NM.blur()}});
  $i('dvHP').onclick=function(){if(cekNama())pick('hp')};$i('dvPC').onclick=function(){if(cekNama())pick('pc')};
  // kembali dari arena 3D (tab yang sama): langsung pakai pilihan HP/PC sebelumnya, tidak perlu memilih lagi.
  // HP: layar penuh & miring dipasang lagi pada ketukan pertama (browser tidak mengizinkan tanpa ketukan).
- try{var dv=sessionStorage.getItem('kgDev');if((window.KG_APP||window.KG_CT)&&!dv)dv=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'hp':'pc';if(dv=='hp'||dv=='pc'){if(namaLama())pick(dv,1);else{D.body.classList.add('dvApp');$i('dvMulai').onclick=function(){if(cekNama())pick(dv,1)}}}}catch(x){}   // aplikasi Android / kembali dari arena: tanpa pilihan HP/PC, cukup isi nama
+ try{var dv=sessionStorage.getItem('kgDev');if((window.KG_APP||window.KG_CT)&&!dv)dv=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'hp':'pc';if(dv=='hp'||dv=='pc'){if(namaLama()||sudahMasuk())pick(dv,1);else{D.body.classList.add('dvApp');$i('dvMulai').onclick=function(){if(cekNama())pick(dv,1)}}}}catch(x){}   // aplikasi Android / kembali dari arena: tanpa pilihan HP/PC, cukup isi nama
  $i('rotX').onclick=function(){$i('rot').classList.remove('on')};
  addEventListener('resize',function(){if(innerWidth>innerHeight)$i('rot').classList.remove('on')});
 })();
