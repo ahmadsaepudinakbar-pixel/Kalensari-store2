@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Admin Live</title>
+<style>
+  :root { --bg:#1a1420; --card:#251c2e; --ink:#f4eadb; --mut:#b5a99a; --red:#e03a3e; --gold:#f5b82e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:24px 18px 48px; }
+  h1 { font:italic 800 2rem/1.1 Georgia, serif; margin:0 0 16px; }
+  .card { background:var(--card); border-radius:8px; padding:18px; margin-bottom:16px; }
+  label { display:block; margin:12px 0 4px; color:var(--mut); font-size:.9rem; }
+  input[type=text], input[type=password], input[type=datetime-local], input[type=number] {
+    width:100%; padding:12px; font:inherit; color:var(--ink); background:#150f1b; border:1px solid #3a2e46; border-radius:6px; }
+  input:focus-visible, button:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+  .row { display:flex; align-items:center; gap:10px; margin-top:14px; }
+  .row input { width:22px; height:22px; accent-color:var(--red); }
+  .row label { margin:0; color:var(--ink); }
+  button { font:inherit; font-weight:700; padding:12px 16px; border:0; border-radius:6px; cursor:pointer; color:#fff; background:var(--red); }
+  button.alt { background:#3a2e46; }
+  .btns { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+  .btns button { flex:1; }
+  .st { display:flex; justify-content:space-between; margin:4px 0; }
+  .ok { color:var(--gold); font-weight:700; }
+  #err { color:#ff8c8c; min-height:1.4em; }
+  small { color:var(--mut); }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Panel Admin Live</h1>
+
+  <div id="login" class="card">
+    <label for="pass">Password admin</label>
+    <input id="pass" type="password" autocomplete="current-password">
+    <div class="btns"><button id="go">Masuk</button></div>
+    <p id="err"></p>
+  </div>
+
+  <div id="panel" class="hide">
+    <div class="card">
+      <div class="st"><span>Status siaran</span><span id="stLive" class="ok">-</span></div>
+      <div class="st"><span>Jadwal</span><span id="stJadwal">-</span></div>
+    </div>
+
+    <div class="card">
+      <label for="title">Judul halaman</label>
+      <input id="title" type="text" maxlength="100">
+      <label for="videoId">ID video live YouTube</label>
+      <input id="videoId" type="text" placeholder="contoh: dQw4w9WgXcQ">
+      <small>Ambil dari link live yang sudah kamu jadwalkan di YouTube Studio (bagian setelah v= atau /live/).</small>
+      <label for="startAt">Jam mulai (WIB)</label>
+      <input id="startAt" type="datetime-local">
+      <label for="durasi">Durasi (jam, 0 = terus menyala)</label>
+      <input id="durasi" type="number" min="0" step="0.5">
+      <div class="row"><input id="harian" type="checkbox"><label for="harian">Ulangi setiap hari (isi durasi lebih dari 0)</label></div>
+      <div class="row"><input id="aktif" type="checkbox"><label for="aktif">Jadwal aktif</label></div>
+      <div class="btns"><button id="save">Simpan jadwal</button></div>
+    </div>
+
+    <div class="card">
+      <div class="btns">
+        <button id="now">Mulai live sekarang</button>
+        <button id="stop" class="alt">Hentikan live</button>
+      </div>
+    </div>
+    <p id="msg" class="ok"></p>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let pass = sessionStorage.getItem('pass') || '';
+
+async function api(path, body) {
+  const r = await fetch('/api/admin' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'x-pass': pass, 'content-type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error((await r.json()).error || 'Gagal');
+  return r.json();
+}
+function show(c, fill) {
+  $('login').classList.add('hide');
+  $('panel').classList.remove('hide');
+  $('stLive').textContent = c.live ? 'Sedang live' : 'Tidak live';
+  $('stJadwal').textContent = c.aktif && c.startAt ? c.startAt.replace('T', ' ') + ' WIB' : 'Tidak aktif';
+  if (fill) {
+    $('title').value = c.title; $('videoId').value = c.videoId; $('startAt').value = c.startAt;
+    $('durasi').value = c.durasiJam; $('harian').checked = c.harian; $('aktif').checked = c.aktif;
+  }
+}
+async function masuk() {
+  pass = $('pass').value || pass;
+  try { const c = await api(''); sessionStorage.setItem('pass', pass); show(c, true); }
+  catch (e) { $('err').textContent = e.message; sessionStorage.removeItem('pass'); }
+}
+$('go').onclick = masuk;
+$('pass').onkeydown = e => { if (e.key === 'Enter') masuk(); };
+$('save').onclick = async () => {
+  try {
+    const c = await api('', { title: $('title').value, videoId: $('videoId').value, startAt: $('startAt').value,
+      durasiJam: $('durasi').value, harian: $('harian').checked, aktif: $('aktif').checked });
+    show(c, false); $('msg').textContent = 'Jadwal disimpan';
+  } catch (e) { $('msg').textContent = e.message; }
+};
+$('now').onclick = async () => { try { show(await api('/start', {}), false); $('msg').textContent = 'Live dimulai'; } catch (e) { $('msg').textContent = e.message; } };
+$('stop').onclick = async () => { try { show(await api('/stop', {}), true); $('msg').textContent = 'Live dihentikan dan jadwal dinonaktifkan'; } catch (e) { $('msg').textContent = e.message; } };
+setInterval(async () => { if (!$('panel').classList.contains('hide')) { try { show(await api(''), false); } catch (e) {} } }, 10000);
+if (pass) masuk();
+</script>
+</body>
+</html>
