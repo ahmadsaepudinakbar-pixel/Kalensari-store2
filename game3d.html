@@ -1416,7 +1416,8 @@ function updEfek(dt) {
 // ================== BONEKA (PEMAIN) ==================
 const P = { root: new THREE.Group(), tilt: new THREE.Group(), model: null, mixer: null, act: {}, cur: '', arah: 0, cd: [0, 0, 0, 0], state: 'bebas', t: 0, hp: HP_MAX[HERO] };
 P.root.add(P.tilt); scene.add(P.root); P.root.position.set(0, 0, 4);
-const CD_MAX = HERO === 'woyo' ? [.5, 8, 10, 40] : HERO === 'patimura' ? [.5, 8, 9, 30] : HERO === 'guntur' ? [.6, 7, 10, 28] : HERO === 'rawa' ? [.6, 8, 16, 45] : HERO === 'arjuna' ? [.5, 8, 11, 30] : HERO === 'dewisri' ? [.6, 10, 8, 45] : HERO === 'blorong' ? [.65, 9, 11, 32] : HERO === 'wewe' ? [.7, 8, 11, 30] : HERO === 'masdim' ? [.55, 7, 9, 18] : HERO === 'roro' ? [.6, 7, 10, 18] : HERO === 'wiro' ? [.45, 7, 8, 16] : HERO === 'kiansantang' ? [.45, 13, 8, 20] : HERO === 'sangkuriang' ? [.55, 12, 8, 18] : HERO === 'ciung' ? [.7, 9, 8, 20] : HERO === 'siliwangi' ? [.5, 14, 10, 20] : HERO === 'nyi' ? [.6, 10, 9, 16] : HERO === 'dayang' ? [.55, 6, 8, 14] : HERO === 'angling' ? [.6, 7, 6, 15] : HERO === 'saras' ? [.4, 7, 8, 15] : HERO === 'lutung' ? [.45, 32, 8, 20] : HERO === 'buto' ? [.7, 7, 8, 14] : HERO === 'timun' ? [.6, 6, 7, 13] : HERO === 'doni' ? [.27, 5, 8, 12] : HERO === 'erick' ? [.5, 5, 8, 14] : HERO === 'pitung' ? [.3, 5, 6, 12] : HERO === 'genderuwo' ? [.75, 6, 7, 14] : HERO === 'tuyul' ? [.4, 5, 8, 12] : HERO === 'kunti' ? [.6, 4, 9, 6] : [.5, 4, 4, 6];   // Kunti: skill 2 (Mode Terbang) jeda 9 dtk   // jeda: serangan, skill 1, 2, 3 (detik)
+const CD_SEMUA = {woyo: [.5, 8, 10, 40], patimura: [.5, 8, 9, 30], guntur: [.6, 7, 10, 28], rawa: [.6, 8, 16, 45], arjuna: [.5, 8, 11, 30], dewisri: [.6, 10, 8, 45], blorong: [.65, 9, 11, 32], wewe: [.7, 8, 11, 30], masdim: [.55, 7, 9, 18], roro: [.6, 7, 10, 18], wiro: [.45, 7, 8, 16], kiansantang: [.45, 13, 8, 20], sangkuriang: [.55, 12, 8, 18], ciung: [.7, 9, 8, 20], siliwangi: [.5, 14, 10, 20], nyi: [.6, 10, 9, 16], dayang: [.55, 6, 8, 14], angling: [.6, 7, 6, 15], saras: [.4, 7, 8, 15], lutung: [.45, 32, 8, 20], buto: [.7, 7, 8, 14], timun: [.6, 6, 7, 13], doni: [.27, 5, 8, 12], erick: [.5, 5, 8, 14], pitung: [.3, 5, 6, 12], genderuwo: [.75, 6, 7, 14], tuyul: [.4, 5, 8, 12], kunti: [.6, 4, 9, 6]};   // cooldown SEMUA hero (serangan, skill 1, 2, 3 · detik) — pemain & bot memakai angka yang sama
+const CD_MAX = (CD_SEMUA[HERO] || [.5, 4, 4, 6]).slice();   // Kunti: skill 2 (Mode Terbang) jeda 9 dtk
 
 // rapikan animasi Mixamo: badan tidak berputar menyamping & tidak bergeser sendiri
 function rapikanKlip(clip, model, tRef, putar) {
@@ -1971,7 +1972,8 @@ function pakaiAsli(i) {
 const K = { mats: [], peluru: [], penjara: [], gel: [], bidik: false, diarahkan: false, terbangT: 0, lesat: 0, arahLesat: 0, condong: 0, miring: 0 };
 const OCONG_CEPAT = 4;     // kecepatan gerak Ocong, semua skin (meter/detik)
 const KUNTI_CEPAT = 3.6;
-const KUNTI_DASAR = 55;   // damage serangan dasar Kunti (Bola Roh) — disamakan dengan mage lain (55, jeda .6 dtk)   // kecepatan gerak biasa Kunti (meter/detik); Ocong 4,4
+const KUNTI = { dasar: 55 };   // Studio Damage: damage serangan dasar (Bola Roh)
+let KUNTI_DASAR = KUNTI.dasar;   // damage serangan dasar Kunti (Bola Roh) — disamakan dengan mage lain (55, jeda .6 dtk)   // kecepatan gerak biasa Kunti (meter/detik); Ocong 4,4
 const TERBANG = { lama: 4, cepat: 1.35, lesat: 3.5, lesatLama: .3 };   // Mode Terbang: 4 dtk, kecepatan x1,35 (≈ 4,9 m/dtk), melesat 3,5 m di awal
 const KW = { ungu: 0xb040ff, merah: 0xff3050, pucat: 0xffc0e0 };
 const KW_L = { ungu: 0x6a5cff, merah: 0xa8dcff, pucat: 0xffffff, lun: 1 };   // skin Lunara: tema Cahaya Bulan (ungu kebiruan + perak)
@@ -2167,7 +2169,7 @@ function pakaiKunti(i) {
   P.cd[i] = CD_MAX[i]; P.t = 0; P.hit = 0;
 }
 // ---- jangkauan Frekuensi Suara (skill 1): kipas ke depan, ujungnya bergelombang (bukan lingkaran) ----
-const SUARA = { jarak: 6, sudut: .46 };   // panjang (meter) & setengah lebar kipas (radian ≈ 26°)
+const SUARA = { jarak: 6, sudut: .46, dmg: [55, 65, 80] };   // panjang (meter) & setengah lebar kipas (radian ≈ 26°)
 function bentukKipas(N = 28) {             // titik-titik ujung kipas, tidak bulat sempurna
   const pts = [];
   for (let i = 0; i <= N; i++) {
@@ -2324,7 +2326,7 @@ function batalBidik() {   // skill yang sedang dibidik dibatalkan: tidak dipakai
 }
 function tampilBatal(on) { const z = document.getElementById('batalB'); if (!z) return; z.classList.toggle('on', !!on); if (!on) { z.classList.remove('siap'); K.batalSiap = false; } }
 function lepasBidik() { const i = K.bidik; if (!i) return; pakai(i); K.bidik = false; PANAH.visible = KIPAS.visible = false; if (HERO === 'buto') LANE.visible = false; if (typeof LINGKAR !== 'undefined') LINGKAR.visible = LINGKAR.garis.visible = false; KIPAS_PIT.visible = false; }
-const OC = { lompat: 7, guling: 6.1 };   // jarak maks Loncat Jauh & Guling Cepat (meter)
+const OC = { dmgSundul: 55, dmgSundulAcak: 12, lompat: 7, guling: 6.1, dmgLompat: 220, stunLompat: 1.2, rLompat: 2, dmgGuling: 70, jedaGuling: .25, rGuling: 1.3, dmgUlti: 200, rUlti: 2.7 };   // jarak maks Loncat Jauh & Guling Cepat (meter)
 const LINGKAR = (() => {
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   const mat = new THREE.MeshBasicMaterial({ color: 0xff5030, transparent: true, opacity: .9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
@@ -2558,7 +2560,7 @@ function updKunti(dt, pos, f) {
       if (NET.on && !(tg && (tg.macanId || tg.bukanHero))) { const [nx, nz] = keNet(dari.x, dari.z); netEvent({ k: 'bola', ke: tg && tg.id, x: r2(nx), y: r2(dari.y), z: r2(nz), a: r2(sudutNet(P.arah)) }); } }
     if (t > .5) { P.state = 'bebas'; main('diam', .2); }
   } else if (P.state === 'jerit') {           // Frekuensi Suara: 3 gelombang, makin lama makin besar
-    const JADWAL = [.65, .95, 1.25], R = [SUARA.jarak * .4, SUARA.jarak * .7, SUARA.jarak], D = [55, 65, 80];
+    const JADWAL = [.65, .95, 1.25], R = [SUARA.jarak * .4, SUARA.jarak * .7, SUARA.jarak], D = SUARA.dmg;
     P.arah = K.arahJerit;
     if (P.gel < 3 && t > JADWAL[P.gel]) { const k = P.gel++, a = K.arahJerit;
       fx('gelombangKipas', pos, a, R[k], .55, kwDari(P).ungu); fx('gelombangKipas', pos, a, R[k] * .75, .45, kwDari(P).pucat); fx('kilat', pos.clone().addScaledVector(depan(), 1), 30 + k * 15); goyang = .12 + k * .08;
@@ -2650,7 +2652,7 @@ function updPemain(dt) {
     if (t < .14) { const c = t / .14; P.tilt.scale.set(1 + .08 * c, 1 - .14 * c, 1 + .08 * c); P.tilt.rotation.x = -.15 * c; }
     else if (t < .3) { const c = (t - .14) / .16; pos.addScaledVector(f, 9 * dt); P.tilt.rotation.x = .55 * Math.sin(c * Math.PI * .5); }
     else if (!P.hit) { P.hit = 1; const hp = pos.clone().addScaledVector(f, 1.1); let ada = 0;
-      MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(hp) < 1.5) { kena(m, 55 + Math.round(rnd(0, 12)), pos, 6); ada = 1; } });
+      MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(hp) < 1.5) { kena(m, OC.dmgSundul + Math.round(rnd(0, OC.dmgSundulAcak)), pos, 6); ada = 1; } });
       hp.setY(0); fx('gelombang', hp, 1.3, .4, 0xff6030); fx('nyala', hp.clone().setY(.6), 1.3, 0xff5020, .3); fx('percik', hp, 18, 0xff7040, 3.5); fx('kilat', hp, 30); if (ada) goyang = .18; }
     else { P.tilt.rotation.x = .35 * Math.max(0, 1 - (t - .3) / .2); }
     if (t > .55) P.state = 'bebas';
@@ -2663,21 +2665,21 @@ function updPemain(dt) {
     else if (!P.hit) { P.hit = 1; pos.copy(P.tujuan);
       fx('lingkaranLantai', pos.clone(), 1.6, .6, 4); fx('nyala', pos.clone().setY(.8), 2, 0xff4a20, .35); fx('gelombang', pos, 2.8, .6); fx('gelombang', pos, 1.8, .45, 0xffa040);
       fx('percik', pos, 40, 0xff5020, 5, .2); fx('percik', pos, 16, 0x332222, 4, .26); fx('kilat', pos, 45); goyang = .25;
-      MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(pos) < 2) { kena(m, 220, pos, 6, 3.5); m.pusing = 1.2; } }); }   // Loncat Jauh: 220 (sebelumnya 170)
+      MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(pos) < OC.rLompat) { kena(m, OC.dmgLompat, pos, 6, 3.5); m.pusing = OC.stunLompat; } }); }   // Loncat Jauh: 220 (sebelumnya 170)
     else { const c = Math.max(0, 1 - (t - NA - TB) / .2); P.tilt.scale.set(1 + .15 * c, 1 - .22 * c, 1 + .15 * c); main('diam', .2); }
     if (t > NA + TB + .3) P.state = 'bebas';
   } else if (P.state === 'guling') {          // berguling cepat ke depan, kena berkali-kali
     const t = P.t; pos.addScaledVector(f, 8.2 * dt * (t < .75 ? 1 : 0)); P.kenaT -= dt;
     if (P.prosedural) P.pivot.rotation.x = t < .8 ? t * 15 : 0;   // berguling ke depan pada poros tengah badan
     if (t < .8 && Math.random() < .85) nyala(pos.clone().setY(.75 + rnd(-.35, .35)).addScaledVector(f, rnd(-.4, .2)), rnd(.5, 1), 0xff4018, .3);   // pusaran api saat berguling
-    if (P.kenaT <= 0) { let h = 0; MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(pos) < 1.3) { kena(m, 70, pos.clone().addScaledVector(f, -1), 5); h = 1; } }); if (h) { P.kenaT = .25; goyang = .12; } }
+    if (P.kenaT <= 0) { let h = 0; MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(pos) < OC.rGuling) { kena(m, OC.dmgGuling, pos.clone().addScaledVector(f, -1), 5); h = 1; } }); if (h) { P.kenaT = OC.jedaGuling; goyang = .12; } }
     if (Math.random() < .5) percik(pos, 3, 0x9a8a78, 2, .25);
     if (t > .95) { P.state = 'bebas'; main('diam', .2); }
   } else if (P.state === 'lingkaran') {       // berputar, lingkaran membesar, musuh terlempar
     const t = P.t; main('diam', .1);
     if (t < .35) { P.tilt.rotation.y = (t / .35) * Math.PI * 2; P.tilt.position.y = Math.sin(t / .35 * Math.PI) * .5; }
     if (t > .45 && !P.hit) { P.hit = 1; fx('gelombang', pos, 4.6, .6, 0xff3a10); fx('gelombang', pos, 3.2, .5, 0xffb060); fx('percik', pos, 50, 0xff4020, 6, .2); fx('kilat', pos, 55); goyang = .3;
-      MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(pos) < 2.7) kena(m, 200, pos, 8, 6); }); }   // Lingkaran Kutukan (ulti): 200 (sebelumnya 190)
+      MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(pos) < OC.rUlti) kena(m, OC.dmgUlti, pos, 8, 6); }); }   // Lingkaran Kutukan (ulti): 200 (sebelumnya 190)
     if (t > 1.1) P.state = 'bebas';
   } else if (P.state === 'kalah' && P.prosedural) { P.jatuh = (P.jatuh || 0) + dt; P.tilt.rotation.x = -Math.min(1.45, P.jatuh * 5); }   // jatuh terlentang
   batasi(pos);
@@ -2826,8 +2828,8 @@ function updTuyul(dt, pos, f) {
 
 // ================== GENDERUWO (hero ke-4: petarung kuat tapi lambat) ==================
 // animasi di genderuwo.glb (Mixamo, dipindah ke kerangka Tripo): idle, jalan, lari, tinju, cakar, hantam, lompat, lompat2, amuk, angry_02, defeat_03
-const GEND = { tinggi: 2.05, cepat: 3.5, amukCepat: 1.3, lompat: 5, tinju: 62, tinju3: 95, cakar: 95, cakarR: 3.1, cakarSudut: 1.2, hantam: 150, hantamR: 2.3,
-  amukLama: 6, amukDmg: 1.4, amukR: 4, besar: 1.45, amukLompat: 2, kejar: 7, kejarPutar: 10, amukS1: [100, 120, 200], amukStun: .7, amukDasar: 200, tsHantam: 1.5, lepas: .33, darat: 1.06,
+const GEND = { stunSb2: .45, stunSb3: .8, tinggi: 2.05, cepat: 3.5, amukCepat: 1.3, lompat: 5, tinju: 62, tinju3: 95, cakar: 95, cakarR: 3.1, cakarSudut: 1.2, hantam: 150, hantamR: 2.3,
+  amukLama: 6, amukDmg: 1.4, amukR: 4, besar: 1.45, amukLompat: 2, kejar: 7, kejarPutar: 10, amukS1: [100, 120, 200], amukStun: .7, dmgAmukTakut: 30, stunAmukTakut: .8, stunCakar: .5, stunHantam: 1, amukDasar: 200, tsHantam: 1.5, lepas: .33, darat: 1.06,
   // Skill 1 Serbuan Rimba: 3 serangan sambil maju (Punch → Swiping → Jump Attack); waktu = detik sejak skill dipakai
   dasar: { ts: 2.6, lepas: .19, darat: .61, akhir: .8, maju: 1.5, r: 1.6, d: 100 },   // serangan dasar: Jump Attack pendek
   sb: { d: [80, 100, 150], kena1: .16, ganti1: .45, kena2: .95, ganti2: 1.2, lepas3: 1.47, darat3: 2.08, akhir: 2.3, maju: [2.4, 1.8], loncat: 2.6, r3: 2 } };   // lepas/darat: detik dalam animasi Jump Attack (diukur dari klipnya)
@@ -2912,31 +2914,31 @@ function updGenderuwo(dt, pos, f) {
     else if (P.fase === 1) { if (!dekat) pos.addScaledVector(f, SB.maju[1] * dt);
       if (t > SB.kena2 && !P.hit) { P.hit = 1; const a = P.arah;
         fx('gTebas', pos.clone(), a, amk ? 1 : 0); goyang = Math.max(goyang, .12);
-        MUSUH.forEach(m => { if (!m.mati && !m.sembunyi && dalamCakar(pos, a, m.g.position)) { kena(m, s1[1], pos, 1.5); sJ(m, .45); } }); }
+        MUSUH.forEach(m => { if (!m.mati && !m.sembunyi && dalamCakar(pos, a, m.g.position)) { kena(m, s1[1], pos, 1.5); sJ(m, GEND.stunSb2); } }); }
       if (t > SB.ganti2) { P.fase = 2; P.hit = 0; mainUlang('hantam', .06, 1.8); P.awal = pos.clone(); P.tujuan = batasi(pos.clone().addScaledVector(f, SB.loncat)); fx('gTanda', P.tujuan.clone(), SB.r3, .7, amk ? 1 : 0); } }
     else {
       if (t > SB.lepas3 && t < SB.darat3) { const u = (t - SB.lepas3) / (SB.darat3 - SB.lepas3), e = u * u * (3 - 2 * u); pos.lerpVectors(P.awal, P.tujuan, e); }
       else if (t >= SB.darat3 && !P.hit) { P.hit = 1; pos.copy(P.tujuan);
         fx('gHantam', pos.clone(), SB.r3, amk ? 1 : 0); goyang = .24;
-        MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(pos) < SB.r3) { kena(m, s1[2], pos, 6, 2.5); sJ(m, .8); } }); }
+        MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(pos) < SB.r3) { kena(m, s1[2], pos, 6, 2.5); sJ(m, GEND.stunSb3); } }); }
       if (t > SB.akhir) { P.state = 'bebas'; main('diam', .2); } }
   } else if (P.state === 'cakar') {            // Cakaran Rimba: sapuan setengah lingkaran, lawan terhuyung
     if (t < .55) pos.addScaledVector(f, 1.2 * dt);
     if (t > .57 && !P.hit) { P.hit = 1; const a = P.arah;
       fx('gTebas', pos.clone(), a, amk ? 1 : 0); goyang = Math.max(goyang, .12);
-      MUSUH.forEach(m => { if (!m.mati && !m.sembunyi && dalamCakar(pos, a, m.g.position)) { kena(m, Math.round(GEND.cakar * dm), pos, 4); m.pusing = Math.max(m.pusing || 0, .5); } }); }
+      MUSUH.forEach(m => { if (!m.mati && !m.sembunyi && dalamCakar(pos, a, m.g.position)) { kena(m, Math.round(GEND.cakar * dm), pos, 4); m.pusing = Math.max(m.pusing || 0, GEND.stunCakar); } }); }
     if (t > .95) { P.state = 'bebas'; main('diam', .2); }
   } else if (P.state === 'hantam') {           // Hantaman Raksasa: lompat ±5 m lalu menghantam tanah
     const T0 = GEND.lepas, T1 = GEND.darat;
     if (t > T0 && t < T1) { const u = (t - T0) / (T1 - T0), e = u * u * (3 - 2 * u); pos.lerpVectors(P.awal, P.tujuan, e); if (Math.random() < .35) asap(pos.clone().setY(.9), 1, amk ? 0x1a0604 : HITAM, .7, .5); }
     else if (t >= T1 && !P.hit) { P.hit = 1; pos.copy(P.tujuan); const R = GEND.hantamR;
       fx('gHantam', pos.clone(), R, amk ? 1 : 0); goyang = .28;
-      MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(pos) < R) { kena(m, Math.round(GEND.hantam * dm), pos, 6, 3); m.pusing = Math.max(m.pusing || 0, 1); } }); }
+      MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(pos) < R) { kena(m, Math.round(GEND.hantam * dm), pos, 6, 3); m.pusing = Math.max(m.pusing || 0, GEND.stunHantam); } }); }
     if (t > 1.3) { P.state = 'bebas'; main('diam', .2); }
   } else if (P.state === 'amuk') {             // Amukan Genderuwo: mengaum, membesar 6 detik
     if (t > .5 && !P.hit) { P.hit = 1; GW.amuk = GEND.amukLama;
       fx('gAmuk', pos.clone(), GEND.amukR); goyang = .25;
-      MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(pos) < GEND.amukR) { kena(m, 30, pos, 3); m.pusing = Math.max(m.pusing || 0, .8); } }); }   // lawan dekat ketakutan
+      MUSUH.forEach(m => { if (!m.mati && m.g.position.distanceTo(pos) < GEND.amukR) { kena(m, GEND.dmgAmukTakut, pos, 3); m.pusing = Math.max(m.pusing || 0, GEND.stunAmukTakut); } }); }   // lawan dekat ketakutan
     if (t > 1.5) { P.state = 'bebas'; main('diam', .2); }
   }
 }
@@ -2944,7 +2946,7 @@ function updGenderuwo(dt, pos, f) {
 // ================== SI PITUNG (hero ke-5: pendekar silat Betawi) ==================
 // animasi di pitung.glb (Mixamo → kerangka model, dibuat skrip): diam, jalan, lari, tendang, tebas1, tebas2, tusuk, silat, pukul, serang, combo, kena, mati, terbang (pose ulti)
 // Serangan dasar: 4x tekan = pukul, pukul, pukul, TENDANG · Skill 1: Tusukan Kilat (diarahkan) · Skill 2: Bacok golok · Skill 3: lepas dari stun → Terbang Si Pitung
-const PIT = { cepat: 4.2, pukul: 45, pukulR: 1.6, pukulT: [.21, .2, .15], pukulAkhir: .38, tendang: 95, tendangT: .61, tendangAkhir: .85, comboJeda: 1.3,
+const PIT = { cepat: 4.2, pukul: 45, pukulR: 1.6, pukulT: [.21, .2, .15], pukulAkhir: .38, tendang: 95, tendangT: .61, tendangAkhir: .85, stunTendang: .5, stunUlti: .9, comboJeda: 1.3,
   tusukJarak: 4.2, tusukT: .28, tusuk: 130, tusukAkhir: .62, bacok: 200, bacokR: 2.8, bacokSudut: 1.05, bacokJangkau: 4.6, bacokMaju: 7, bacokMajuT: .38, bacokT: .31, bacokAkhir: .75,   // Bacok: menerjang ±2,6 m sambil membacok, sapuan lebar di depan
   ultiJarak: 7.5, ultiTanpa: 4.5, ultiR: 2.6, ulti: 300, tinggi: 2.6,
   u: { jongkok: .22, naik: .7, layang: 1.25, darat: 1.5, akhir: 1.95 } };   // Terbang Si Pitung: jongkok → melompat → melayang berpose (lambat) → menukik & menebas
@@ -3065,7 +3067,7 @@ function updPitung(dt, pos, f) {
     if (t < tKena) pos.addScaledVector(f, (tendang ? 1.5 : 2) * dt);
     if (t > tKena && !P.hit) { P.hit = 1; const hp = pos.clone().addScaledVector(f, 1);
       if (tendang) { fx('pTendang', hp);
-        if (kenaDepan(pos, f, 1.1, 1.8, m => { kena(m, PIT.tendang, pos, 7); m.pusing = Math.max(m.pusing || 0, .5); })) goyang = Math.max(goyang, .18); }
+        if (kenaDepan(pos, f, 1.1, 1.8, m => { kena(m, PIT.tendang, pos, 7); m.pusing = Math.max(m.pusing || 0, PIT.stunTendang); })) goyang = Math.max(goyang, .18); }
       else { fx('pPukul', hp, 1); if (kenaDepan(pos, f, 1, PIT.pukulR, m => kena(m, PIT.pukul, pos, 1.2))) goyang = Math.max(goyang, .06); } }
     if (t > (tendang ? PIT.tendangAkhir : PIT.pukulAkhir)) { P.state = 'bebas'; main('diam', .2); }
   } else if (P.state === 'tusuk') {             // Tusukan Kilat: melesat lalu menusuk lawan pertama
@@ -3087,7 +3089,7 @@ function updPitung(dt, pos, f) {
       if (Math.random() < .5) percik(pos.clone().setY(P.tilt.position.y + .9), 2, Math.random() < .5 ? 0xff2a2a : 0xfff0c0, .6, .2); }
     else if (t < U.darat) { const u = (t - U.layang) / (U.darat - U.layang); main('serang2', .08, 1.6); pos.lerpVectors(P.awal, P.tujuan, .8 + .2 * u); P.tilt.position.y = tinggi * (1 - u * u); }
     else if (!P.hit) { P.hit = 1; pos.copy(P.tujuan); fx('pUlti', pos.clone(), PIT.ultiR); goyang = .3;
-      MUSUH.forEach(m => { if (!m.mati && (m === sas || m.g.position.distanceTo(pos) < PIT.ultiR)) { kena(m, PIT.ulti, pos, 6, 2.5); m.pusing = Math.max(m.pusing || 0, .9); } }); }   // lawan yang dikunci pasti kena
+      MUSUH.forEach(m => { if (!m.mati && (m === sas || m.g.position.distanceTo(pos) < PIT.ultiR)) { kena(m, PIT.ulti, pos, 6, 2.5); m.pusing = Math.max(m.pusing || 0, PIT.stunUlti); } }); }   // lawan yang dikunci pasti kena
     if (t > U.akhir) { P.state = 'bebas'; P.tujuan = null; P.sasaranU = null; main('diam', .2); }
   }
 }
@@ -3096,12 +3098,12 @@ function updPitung(dt, pos, f) {
 // Normal: serangan = tendang, tendang, lutut · skill 1 Tendangan Terbang (melesat) · skill 2 Tendangan Dinding (beruntun) · skill 3 MENGAMUK (7 detik)
 // Mengamuk: rambut merah + katana + aura darah · serangan = tebasan cepat brutal · skill 1 Blink Tebas (menebas jalur di belakangnya) · skill 2 Gelombang Sabit (tebasan angin melesat)
 const ER = { cepat: 3.1, cepatAmuk: 6, blok: 3,
-  kombo: { mulai: [0, .5, 1, 1.55], tH: [.2, .2, .26, .45], dmg: [45, 45, 60, 140], dorong: [1.6, 1.6, 3, 11], R: 1.9, maju: 3, jarak: 5, akhir: 2.5 }, amukLama: 7, amukMulaiT: .6,   // pose ulti dipersingkat (sebelumnya 1,3 dtk)
+  kombo: { stun3: .4, stun4: 1, mulai: [0, .5, 1, 1.55], tH: [.2, .2, .26, .45], dmg: [45, 45, 60, 140], dorong: [1.6, 1.6, 3, 11], R: 1.9, maju: 3, jarak: 5, akhir: 2.5 }, amukLama: 7, amukMulaiT: .6,   // pose ulti dipersingkat (sebelumnya 1,3 dtk)
  
-  basik: { tH: [.12, .11], akhir: [.33, .34], dmg: [55, 65], dorong: [1.4, 4], R: 1.7, jeda: 1.4 },
+  basik: { tH: [.12, .11], akhir: [.33, .34], dmg: [55, 65], dorong: [1.4, 4], R: 1.7, jeda: 1.4, stun2: .4 },
   amukBasik: { tH: .12, akhir: .27, dmg: 40, R: 1.9 },
-  terbang: { jarak: 6.5, mulai: .15, dash: .4, tH: .5, akhir: .95, dmg: 130 },
-  tembok: { tH: [.3, .67, .97], akhir: 1.3, dmg: [55, 55, 100], R: 2, maju: 3.2 },
+  terbang: { jarak: 6.5, mulai: .15, dash: .4, tH: .5, akhir: .95, dmg: 130, stun: .5 },
+  tembok: { tH: [.3, .67, .97], akhir: 1.3, dmg: [55, 55, 100], R: 2, maju: 3.2, stun: .5 },
   blink: { jarak: 8, tut: .3, hilang: .5, kebal: .8, tH: [.08, .18, .28, .4, .52, .58, .64, .7], akhir: .78,   // tebasan setelah muncul dipercepat (sebelumnya selesai 1,2 dtk)
     dmg: 45, lebar: 1.7 },
   gel: { rilis: .2, akhir: .55, jarak: 12, cepat: 17, dmg: 140, R: 1.9 },
@@ -3279,7 +3281,7 @@ function updErick(dt, pos, f) {
     } else {
       const s = P.langkah, B = ER.basik; if (t < B.tH[s]) pos.addScaledVector(f, 2 * dt);
       if (t > B.tH[s] && !P.hit) { P.hit = 1; const hp = pos.clone().addScaledVector(f, 1.1); eTendang(hp, s === 1 ? 1.4 : 1);
-        if (kenaDepan(pos, f, 1.1, B.R, m => { kena(m, B.dmg[s], pos, B.dorong[s]); if (s === 1) m.pusing = Math.max(m.pusing || 0, .4); })) goyang = Math.max(goyang, s === 1 ? .15 : .06); }
+        if (kenaDepan(pos, f, 1.1, B.R, m => { kena(m, B.dmg[s], pos, B.dorong[s]); if (s === 1) m.pusing = Math.max(m.pusing || 0, B.stun2); })) goyang = Math.max(goyang, s === 1 ? .15 : .06); }
       if (t > B.akhir[s]) { P.state = 'bebas'; main('diam', .15); }
     }
   }
@@ -3302,19 +3304,19 @@ function updErick(dt, pos, f) {
     if (g === 3 && Math.random() < .5) asap(pos.clone().setY(.2), 1, COKLAT_MUDA, .8, .6);
     if (tm > B.tH[g] && !P.hit) { P.hit = 1; const hp = pos.clone().addScaledVector(f, 1.1); eTendang(hp, g === 3 ? 1.9 : g === 2 ? 1.4 : 1);
       if (g === 3) gelombang(hp.clone().setY(0), 2, .4, 0xffb060);
-      if (kenaDepan(pos, f, 1.1, B.R, m => { kena(m, B.dmg[g], pos, B.dorong[g], g === 3 ? 6 : 0); if (g >= 2) m.pusing = Math.max(m.pusing || 0, g === 3 ? 1 : .4); })) goyang = Math.max(goyang, g === 3 ? .25 : .07); }
+      if (kenaDepan(pos, f, 1.1, B.R, m => { kena(m, B.dmg[g], pos, B.dorong[g], g === 3 ? 6 : 0); if (g >= 2) m.pusing = Math.max(m.pusing || 0, g === 3 ? B.stun4 : B.stun3); })) goyang = Math.max(goyang, g === 3 ? .25 : .07); }
     if (t > B.akhir) { P.state = 'bebas'; main('diam', .2); }
   }
   else if (P.state === 'erTerbang') {
     const B = ER.terbang; if (t >= B.mulai && t < B.mulai + B.dash && !kenaDepan(pos, f, .9, .9, () => { })) { pos.addScaledVector(f, B.jarak / B.dash * dt); if (Math.random() < .6) asap(pos.clone().setY(.2), 1, COKLAT_MUDA, .8, .6); }
     if (t > B.tH && !P.hit) { P.hit = 1; const hp = pos.clone().addScaledVector(f, 1.1); eTendang(hp, 1.6); gelombang(hp.clone().setY(0), 1.6, .35, 0xffb060);
-      if (kenaDepan(pos, f, 1.2, 1.7, m => { kena(m, B.dmg, pos, 7); m.pusing = Math.max(m.pusing || 0, .5); })) goyang = Math.max(goyang, .18); }
+      if (kenaDepan(pos, f, 1.2, 1.7, m => { kena(m, B.dmg, pos, 7); m.pusing = Math.max(m.pusing || 0, B.stun); })) goyang = Math.max(goyang, .18); }
     if (t > B.akhir) { P.state = 'bebas'; main('diam', .2); }
   }
   else if (P.state === 'erTembok') {
     const B = ER.tembok, k = P.hit2 || 0; if (t < B.tH[2] && !kenaDepan(pos, f, .9, .9, () => { })) pos.addScaledVector(f, B.maju * dt);
     if (k < 3 && t > B.tH[k]) { P.hit2 = k + 1; const hp = pos.clone().addScaledVector(f, 1); eTendang(hp, k === 2 ? 1.5 : 1);
-      if (kenaDepan(pos, f, 1, B.R, m => { kena(m, B.dmg[k], pos, k === 2 ? 6 : 1.8); if (k === 2) m.pusing = Math.max(m.pusing || 0, .5); })) goyang = Math.max(goyang, k === 2 ? .15 : .06); }
+      if (kenaDepan(pos, f, 1, B.R, m => { kena(m, B.dmg[k], pos, k === 2 ? 6 : 1.8); if (k === 2) m.pusing = Math.max(m.pusing || 0, B.stun); })) goyang = Math.max(goyang, k === 2 ? .15 : .06); }
     if (t > B.akhir) { P.state = 'bebas'; main('diam', .2); }
   }
   else if (P.state === 'erBlink') {   // Blink Tebas (ala ulti Benedetta): menghilang 1 dtk, menembus apa pun, semua musuh di jalur tersayat
@@ -4001,7 +4003,7 @@ const BT = { tinggi: 2.15, cepat: 3.1, rendah: .3, kurang: .25, dorongK: .5,   /
   pukul: { ts: 1.25, tH: .32, akhir: .6, dmg: 60, R: 1.7, jeda: 1.5 },          // waktu dalam detik nyata (sudah dibagi kecepatan animasi ts)
   sapu: { ts: 1.6, tH: .69, akhir: 1.12, dmg: 150, R: 2.4 },   // serangan dasar 2x: pukul → PUKULAN POWER (sapuan + hantam tanah) · damage 95 → 150 karena pukulan ke-2 dihapus
   seruduk: { jarak: 6.5, mulai: .12, lama: .5, akhir: .8, dmg: 90, lebar: 1.35, stun: .5, tembok: 1, dmgTembok: 40, cek: .3 },
-  banting: { ts: 1.1, tangkap: .23, R: 2.6, tH: .9, akhir: 1.48, dmg: 110, stun: 1, ciprat: 2.2, dmgCiprat: 45, lempar: 5.5, dmgTembok: 40, stunTembok: .8 },   // lempar: jarak maks saat diarahkan
+  banting: { dmgAngkat: 10, ts: 1.1, tangkap: .23, R: 2.6, tH: .9, akhir: 1.48, dmg: 110, stun: 1, ciprat: 2.2, dmgCiprat: 45, stunCiprat: .4, lempar: 5.5, dmgTembok: 40, stunTembok: .8 },   // lempar: jarak maks saat diarahkan
   batu: { ts: 1.15, cabut: .83, rilis: 1.6, terbang: .5, akhir: 2.2, jarak: 9, R: 4, dmg: 150, stun: 1, lambat: 2.5, lama: 4, Rbatu: 1.8,
     pegang: [.95, 1.85] } };   // pegang: waktu klip 'ulti' saat batu ada di tangan (dari mencabut sampai dilempar)
 const BW = { combo: 0, comboT: 0, batu: [] };   // batu: batu yang tertancap di arena (milik Buto ini) → tembok untuk Seruduk
@@ -4127,14 +4129,14 @@ function updButo(dt, pos, f) {
       if (m) { P.pegang = m; if (P.lempar) P.arah = P.lempar.a; else hadapKe(m.g.position); P.root.rotation.y = P.arah;   // diarahkan: Buto langsung menghadap arah lemparan
         const fd = depan(), lama = B.tH - B.tangkap, jarak = P.lempar ? P.lempar.j : 1.3, jatuh = batasi(pos.clone().addScaledVector(fd, jarak)), terbang = terbangLempar(jarak);
         P.jatuhB = jatuh; P.tLempar = B.tH - .1 + terbang;   // waktu lawan menghantam tanah
-        kena(m, 10, m.g.position.clone().addScaledVector(fd, -1), 0); m.pusing = Math.max(m.pusing || 0, lama + terbang + .25);
+        kena(m, B.dmgAngkat, m.g.position.clone().addScaledVector(fd, -1), 0); m.pusing = Math.max(m.pusing || 0, lama + terbang + .25);
         angkatLawan(m, pos, fd, lama, jatuh, terbang);   // lawan benar-benar diangkat ke atas kepala Buto (boneka, bot & pemain online), lalu dibanting / dilempar
         fx('gPukul', m.g.position.clone(), .8, btU()); } }
     const m = P.pegang;
     if (P.hit === 1 && t > (P.pegang ? P.tLempar : B.tH)) { P.hit = 2; const hp = P.pegang && P.jatuhB ? P.jatuhB.clone() : pos.clone().addScaledVector(f, 1.3); let ada = 0;
       if (m && !m.mati && m.g.position.distanceTo(hp) < 3) { if (!m.remote && !m.bot) { m.g.position.copy(hp); m.y = 0; } kena(m, B.dmg, hp.clone().addScaledVector(f, -1), 3, 3); m.pusing = Math.max(m.pusing || 0, B.stun); ada = 1;
         if (dekatTembok(hp)) { kena(m, B.dmgTembok, hp.clone().addScaledVector(f, -1), 0); m.pusing = Math.max(m.pusing || 0, B.stun + B.stunTembok); angka(hp, 'BRAK!', btU() ? '#c89aff' : '#ffb070'); } }   // dilempar ke batu / pinggir arena: damage & stun tambahan
-      MUSUH.forEach(o => { if (o !== m && !o.mati && !o.sembunyi && o.g.position.distanceTo(hp) < B.ciprat) { kena(o, B.dmgCiprat, hp, 3); o.pusing = Math.max(o.pusing || 0, .4); ada = 1; } });
+      MUSUH.forEach(o => { if (o !== m && !o.mati && !o.sembunyi && o.g.position.distanceTo(hp) < B.ciprat) { kena(o, B.dmgCiprat, hp, 3); o.pusing = Math.max(o.pusing || 0, B.stunCiprat); ada = 1; } });
       fx('gHantam', hp, 2, btU()); goyang = Math.max(goyang, ada ? .26 : .12); P.pegang = null; }
     if (t > Math.max(B.akhir, P.tLempar + .15)) { P.state = 'bebas'; P.pegang = null; main('diam', .2); }
   }
@@ -4165,11 +4167,11 @@ const LK = { tinggi: 1.65, cepat: 5.2, lariTs: 1.55, emas: 0xffc23a, jingga: 0xf
   warna: [[0xffc23a, 0xff7a1a], [0x3aa8ff, 0x9fe6ff]],   // efek cakaran: 0 = emas (Lutung) · 1 = biru (skin Blue Fox)
   cakar: [{ anim: 'cakar1', ts: 1.3, tH: .17, akhir: .34, dmg: 55, R: 1.6, miring: -.6 }, { anim: 'cakar2', ts: 1.3, tH: .15, akhir: .32, dmg: 55, R: 1.6, miring: .6 },
     { anim: 'cakar3', ts: 1.35, tH: .4, akhir: .62, dmg: 85, R: 1.9, miring: 0 }], jeda: 1.2, pasifK: 1.5, darah: [3, 20, .5],
-  loncat: { jarak: 6, R: 2, dmg: 90, jendela: 3, jedaAntar: .35,
+  loncat: { lambat: 1, jarak: 6, R: 2, dmg: 90, jendela: 3, jedaAntar: .35,
     biasa: { anim: 'loncat', ts: 1.5, naik: .18, turun: .72, akhir: .9 }, salto: { anim: 'salto', ts: 1.7, naik: .2, turun: .66, akhir: .95 } },
   pohon: { jarak: 9, cariR: 3, lompat: .5, lengkung: 1.3, cdLompat: .5, terkam: 8, terkamLama: .5, dmgTerkam: 130, lambat: 1, turunS2: 5, turunLama: .42, ultiJarak: 9.5 },
   badai: { ts: 1.5, maju: [.02, .3], jarak: 3, hit: [.12, .27, .42, .57, .72], dmg: [30, 30, 30, 30, 60], R: 1.8, stun: .8, akhir: .86 },
-  ulti: { jarak: 7, ts: 1, ancang: .22, tubruk: .62, tinggiLompat: 1.4, dmgTubruk: 60, condong: .45, pusing: 2.7, cabikTs: 1.4, tik: 8, jedaTik: .2, dmgTik: 25, pamTs: 1.3, pamH: .34, pamAkhir: .62, dmgPam: 120, sembuh: 80, kurang: .5 } };
+  ulti: { jarak: 7, ts: 1, ancang: .22, tubruk: .62, tinggiLompat: 1.4, dmgTubruk: 60, condong: .45, pusing: 2.7, cabikTs: 1.4, tik: 8, jedaTik: .2, dmgTik: 25, pamTs: 1.3, pamH: .34, pamAkhir: .62, dmgPam: 120, stunPam: .5, sembuh: 80, kurang: .5 } };
 const LK_ULTI = new Set(['lkTerkam', 'lkCabik', 'lkPamungkas']);
 const LW = { combo: 0, comboT: 0, pasif: false, l2: 0, l2T: 0, pohon: null, pohonT: 0, daftar: null, aimA: false };   // pohon: pohon tempat nangkring sekarang   // l2: 1 = loncatan ke-2 (salto) masih bisa dipakai selama l2T
 function siapkanLutung(gl, m, T) {
@@ -4349,7 +4351,7 @@ function updLutung(dt, pos, f) {
       }
       else if (md === 'jatuh') { fx('lMendarat', pos.clone(), .8, w); goyang = Math.max(goyang, .08); if (P.state === 'lkTurun') lkBebas(); }
       else if (md === 'badai') { fx('lMendarat', pos.clone(), 1.1, w); P.arah = P.arahBadai; P.state = 'lkBadai'; P.kenaB = 0; P.t = 0; mainUlang('badai', .05, LK.badai.ts); }
-      else { let ada = 0; MUSUH.forEach(o => { if (!o.mati && !o.sembunyi && o.g.position.distanceTo(pos) < LK.loncat.R) { kena(o, LK.loncat.dmg, pos, 4, 1.5); lambatkan(o, 1); ada = 1; } });
+      else { let ada = 0; MUSUH.forEach(o => { if (!o.mati && !o.sembunyi && o.g.position.distanceTo(pos) < LK.loncat.R) { kena(o, LK.loncat.dmg, pos, 4, 1.5); lambatkan(o, LK.loncat.lambat); ada = 1; } });
         fx('lMendarat', pos.clone(), LK.loncat.R, w); goyang = Math.max(goyang, ada ? .15 : .07); LW.pasif = true; lkBebas(); }
     }
     return;
@@ -4371,7 +4373,7 @@ function updLutung(dt, pos, f) {
     const B = P.loncatK, L = LK.loncat, u = Math.min(1, Math.max(0, (t - B.naik) / (B.turun - B.naik)));
     if (t > B.naik && t < B.turun + .05) { const s = u * u * (3 - 2 * u); pos.x = P.awal.x + (P.tujuan.x - P.awal.x) * s; pos.z = P.awal.z + (P.tujuan.z - P.awal.z) * s; }   // tinggi loncatan sudah ada di animasinya
     if (t > B.turun && !P.hit) { P.hit = 1; pos.x = P.tujuan.x; pos.z = P.tujuan.z; let ada = 0;
-      MUSUH.forEach(m => { if (!m.mati && !m.sembunyi && m.g.position.distanceTo(pos) < L.R) { kena(m, L.dmg, pos, 4, 1.5); lambatkan(m, 1); ada = 1; } });
+      MUSUH.forEach(m => { if (!m.mati && !m.sembunyi && m.g.position.distanceTo(pos) < L.R) { kena(m, L.dmg, pos, 4, 1.5); lambatkan(m, L.lambat); ada = 1; } });
       fx('lMendarat', pos.clone(), L.R, lkBiru()); goyang = Math.max(goyang, ada ? .15 : .07); LW.pasif = true; }   // Pasif: cakaran berikutnya lebih kuat
     if (t > B.akhir) lkBebas();
   }
@@ -4407,7 +4409,7 @@ function updLutung(dt, pos, f) {
     const U = LK.ulti, u = Math.min(1, t / U.pamH);
     if (P.turun > 0) { P.tilt.position.y = P.turun * (1 - u * u) + Math.sin(u * Math.PI) * .3; P.tilt.rotation.x = U.condong * (1 - u); if (u < 1) pos.addScaledVector(f, -1.4 / U.pamH * dt); }
     if (t > U.pamH && !P.hit) { P.hit = 1; let ada = 0;
-      ada = kenaDepan(pos, f, 1, 2.2, m => { kena(m, U.dmgPam, pos, 9, 4); m.pusing = Math.max(m.pusing || 0, .5); lukai(m, LK.darah); });
+      ada = kenaDepan(pos, f, 1, 2.2, m => { kena(m, U.dmgPam, pos, 9, 4); m.pusing = Math.max(m.pusing || 0, U.stunPam); lukai(m, LK.darah); });
       fx('lPamungkas', pos.clone(), P.arah, lkBiru()); goyang = Math.max(goyang, ada ? .3 : .12);
       if (ada) { P.hp = Math.min(HP_MAX.lutung, P.hp + U.sembuh); angka(pos, '+' + U.sembuh, '#7dff8a'); } }
     if (t > U.pamAkhir) { P.mangsa = null; P.turun = 0; lkBebas(); }
@@ -4424,10 +4426,10 @@ const SR = { cepat: 4.8, biru: 0x4ab8ff, putih: 0xd8f0ff,
   warna: { '': [0x4ab8ff, 0xd8f0ff], santi: [0xffc23a, 0xfff0c0] },   // efek petir: biru (Saras, Lina) · emas batik (skin Santi)
   dasar: [{ anim: 'pukul1', ts: 1.4, tH: .24, akhir: .42, dmg: 50, R: 1.5, dorong: 1.5 }, { anim: 'pukul2', ts: 1.5, tH: .39, akhir: .62, dmg: 55, R: 1.6, dorong: 2 },
     { anim: 'tendang', ts: 1.4, tH: .38, akhir: .75, dmg: 80, R: 1.9, dorong: 5 }], jeda: 1.2,
-  muatanMaks: 4, rantai: { R: 4, n: 2, dmg: 60 },
-  bayang: { jarak: 7.5, kosong: 6, hilang: .22, dekat: .5, ts: 1.3, lutut: .19, pukul: .38, dmgLutut: 70, dmgPukul: 50, akhir: 1.1 },
+  muatanMaks: 4, rantai: { R: 4, n: 2, dmg: 60, stun: .3 },
+  bayang: { jarak: 7.5, kosong: 6, hilang: .22, dekat: .5, ts: 1.3, lutut: .19, pukul: .38, dmgLutut: 70, stunLutut: .4, dmgPukul: 50, akhir: 1.1 },
   tinju: { ts: 1.3, tH: .44, jarak: 7, lebar: 1.4, ledak: [2, 4.2, 6.4], jedaLedak: .12, R: 1.4, dmg: [200, 150, 100], stun: .8, akhir: .87 },   // dmg per ledakan: makin dekat makin sakit
-  ulti: { tsLoncat: 1.3, loncat: .5, putar: 1.2, tsPutar: 1.5, gerak: 3.4, tik: .3, R: 2.3, dmgTik: 42, sedot: 1.6, tsGledeg: 1.2, gledegH: .36, gledegAkhir: .95, Rg: 2.6, dmgGledeg: 180 } };   // ulti diperkuat (sebelumnya 35/tik & 150)
+  ulti: { tsLoncat: 1.3, loncat: .5, putar: 1.2, tsPutar: 1.5, gerak: 3.4, tik: .3, R: 2.3, dmgTik: 42, stunTik: .3, sedot: 1.6, tsGledeg: 1.2, gledegH: .36, gledegAkhir: .95, Rg: 2.6, dmgGledeg: 180, stunGledeg: .6 } };   // ulti diperkuat (sebelumnya 35/tik & 150)
 const SW = { combo: 0, comboT: 0, muatan: 0, hilang: 0, sasaran: null };
 function siapkanSaras(gl, m, T) {
   const cari = n => gl.animations.find(a => a.name === n), sekali = a => { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; return a; };
@@ -4472,7 +4474,7 @@ function srRantai(m0) {   // muatan penuh: petir menyambar dari lawan yang dipuk
   for (let k = 0; k < SR.rantai.n; k++) { let b = null, bd = SR.rantai.R;
     MUSUH.forEach(m => { if (m.mati || m.sembunyi || m.semak || kena_.has(m)) return; const d = m.g.position.distanceTo(dari.g.position); if (d < bd) { bd = d; b = m; } });
     if (!b) break; fx('sRantai', dari.g.position.clone(), b.g.position.clone(), srS());
-    kena_.add(b); kena(b, SR.rantai.dmg, dari.g.position, 2); b.pusing = Math.max(b.pusing || 0, .3); dari = b; }
+    kena_.add(b); kena(b, SR.rantai.dmg, dari.g.position, 2); b.pusing = Math.max(b.pusing || 0, SR.rantai.stun); dari = b; }
   kena(m0, SR.rantai.dmg, P.root.position, 2);
 }
 // ---- memakai skill ----
@@ -4524,7 +4526,7 @@ function updSaras(dt, pos, f) {
   }
   else if (P.state === 'srLutut') {   // lutut terbang → pukulan → mendarat jongkok
     const B = SR.bayang;
-    if (t > B.lutut && P.hit === 0) { P.hit = 1; const ada = kenaDepan(pos, f, .8, 1.5, m => { kena(m, B.dmgLutut, pos, 1.5, 3); m.pusing = Math.max(m.pusing || 0, .4); });
+    if (t > B.lutut && P.hit === 0) { P.hit = 1; const ada = kenaDepan(pos, f, .8, 1.5, m => { kena(m, B.dmgLutut, pos, 1.5, 3); m.pusing = Math.max(m.pusing || 0, B.stunLutut); });
       fx('sPukul', pos.clone().addScaledVector(f, .8), 1.3, srS()); if (ada) { goyang = Math.max(goyang, .12); srMuat(1); } }
     if (t > B.pukul && P.hit === 1) { P.hit = 2; const ada = kenaDepan(pos, f, .9, 1.6, m => kena(m, B.dmgPukul, pos, 3));
       fx('sPukul', pos.clone().addScaledVector(f, .9), 1.2, srS()); if (ada) { goyang = Math.max(goyang, .1); srMuat(1); } }
@@ -4548,14 +4550,14 @@ function updSaras(dt, pos, f) {
     const [x, z] = arahGerak(); if (x || z) { pos.x += x * U.gerak * dt; pos.z += z * U.gerak * dt; P.arah = Math.atan2(x, z); }
     MUSUH.forEach(m => { if (m.mati || m.sembunyi || m.remote) return; const v = pos.clone().sub(m.g.position).setY(0), L = v.length(); if (L < U.R + 1.2 && L > .7) m.g.position.addScaledVector(v.normalize(), Math.min(L - .7, U.sedot * dt)); });   // tersedot ke pusaran
     while (P.tik < Math.floor(U.putar / U.tik) && t > (P.tik + 1) * U.tik) { P.tik++;
-      const ada = srKenaArea(pos, U.R, m => { kena(m, U.dmgTik, pos, 0); m.pusing = Math.max(m.pusing || 0, .3); if (m.remote) tarikMusuh(m, pos.clone().addScaledVector(m.g.position.clone().sub(pos).setY(0).normalize(), .9), .2); });
+      const ada = srKenaArea(pos, U.R, m => { kena(m, U.dmgTik, pos, 0); m.pusing = Math.max(m.pusing || 0, U.stunTik); if (m.remote) tarikMusuh(m, pos.clone().addScaledVector(m.g.position.clone().sub(pos).setY(0).normalize(), .9), .2); });
       fx('sPukul', pos.clone(), 1.2, srS()); if (ada) { goyang = Math.max(goyang, .06); if (P.tik === 1) srMuat(1); } }
     if (t > U.putar) { P.state = 'srGledeg'; P.t = 0; P.hit = 0; mainUlang('gledeg', .06, U.tsGledeg); }
   }
   else if (P.state === 'srGledeg') {   // Tendangan Gledeg + petir dari langit
     const U = SR.ulti; P.kunci = P.pusing = 0; if (t < U.gledegH) pos.addScaledVector(f, 3 * dt);
     if (t > U.gledegH && !P.hit) { P.hit = 1; const c = batasi(pos.clone().addScaledVector(f, 1.2)); fx('sLangit', c, U.Rg, srS());
-      const ada = srKenaArea(c, U.Rg, m => { kena(m, U.dmgGledeg, pos, 8, 5); m.pusing = Math.max(m.pusing || 0, .6); });
+      const ada = srKenaArea(c, U.Rg, m => { kena(m, U.dmgGledeg, pos, 8, 5); m.pusing = Math.max(m.pusing || 0, U.stunGledeg); });
       goyang = Math.max(goyang, ada ? .35 : .2); if (ada) srMuat(1); }
     if (t > U.gledegAkhir) srBebas();
   }
@@ -4574,7 +4576,7 @@ const AD = { cepat: 3.2, tsJalan: 1.9,   // jalan tenang & tegap layaknya raja (
   angin: { ts: 1.6, rilis: .28, akhir: .5, rilisT: .1, akhirT: .3, jarak: 9, cepat: 16, dmg: 55, R: .75 },
   hembus: { ts: 1.4, rilis: .34, akhir: .78, rilisT: .12, akhirT: .4, jarak: 6, lebar: 1.5, jarakT: 8.5, lebarT: 2.4, dmg: 110, dorong: 8, dorongT: 12 },
   api: { ts: 1.6, rilis: .44, akhir: .75, rilisT: .1, akhirT: .3, jarak: 10, cepat: 17, dmg: 120, R: .9, ledak: 1.6, dmgLedak: 40, cdTerbang: .5 },
-  elang: { lama: 10, jedaT: .5, panggil: .55, cepat: 6.2, sk: 4.4, eY: 1.1, eZ: -.65, naik: 1.55, goyang: .08,
+  elang: { lama: 10, jedaT: .5, stun: .5, panggil: .55, cepat: 6.2, sk: 4.4, eY: 1.1, eZ: -.65, naik: 1.55, goyang: .08,
     lesat: 11, lesatCepat: 22, lebar: 1.6, dmg: 200, dorong: 6, turun: 1.15, tsTurun: 1.7, pergi: 5 } };
 const AW = { terbang: 0 };   // sisa detik Mode Terbang
 const ELANG = { url: 'model-3d/elang-sakti.glb?v=3', glb: null };
@@ -4713,7 +4715,7 @@ function pakaiAngling(i) {
     else {   // tekan lagi: elang melesat ke arah target, Angling Dharma meloncat turun
       const m = terdekat(AD.elang.lesat + 1); if (m) hadapKe(m.g.position); else if (K.bidik === 3 && K.diarahkan) P.arah = K.arahBidik;
       const kenaL = new Set(), f = depan();
-      fx('aLesat', pos.clone(), P.arah, AD.elang.lesat, p => { MUSUH.forEach(o => { if (o.mati || o.sembunyi || kenaL.has(o)) return; if (Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z) < AD.elang.lebar) { kenaL.add(o); kena(o, AD.elang.dmg, p.clone().addScaledVector(f, -1), AD.elang.dorong, 3); o.pusing = Math.max(o.pusing || 0, .5); goyang = Math.max(goyang, .25); } }); });
+      fx('aLesat', pos.clone(), P.arah, AD.elang.lesat, p => { MUSUH.forEach(o => { if (o.mati || o.sembunyi || kenaL.has(o)) return; if (Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z) < AD.elang.lebar) { kenaL.add(o); kena(o, AD.elang.dmg, p.clone().addScaledVector(f, -1), AD.elang.dorong, 3); o.pusing = Math.max(o.pusing || 0, AD.elang.stun); goyang = Math.max(goyang, .25); } }); });
       adTurun(); banner('🦅 ELANG MELESAT!', '#ffd25a');
     }
   }
@@ -9325,7 +9327,7 @@ async function buatBotPro(o) {
     hero = h; T.hero = h; mt.hpMax = HP_MAX[h];
     CD = h === 'pitung' ? [.35, 5, 6, 12] : h === 'genderuwo' ? [.8, 6, 7, 14] : h === 'tuyul' ? [.4, 5, 8, 12] : h === 'kunti' ? [.55, 4, 9, 6] : [.55, 4, 4, 6];
     CEPAT = h === 'pitung' ? PIT.cepat : h === 'genderuwo' ? GEND.cepat : h === 'tuyul' ? TUYUL_CEPAT : h === 'kunti' ? KUNTI_CEPAT : OCONG_CEPAT;
-    if (BOT_UMUM[h]) { CD = BOT_UMUM[h].cd.slice(); CEPAT = BOT_UMUM[h].cepat || 4.2; }
+    if (BOT_UMUM[h]) { CD = (h === 'blorong' ? BL_CD : (CD_SEMUA[h] || BOT_UMUM[h].cd)).slice(); CEPAT = BOT_UMUM[h].cepat || 4.2; }   // cooldown bot = cooldown hero aslinya
     CD = CD.map(x => x * LVB.cd); CEPAT *= LVB.cepat;   // tingkat kesulitan
     o.onHero && o.onHero(h);
   }
@@ -9650,7 +9652,7 @@ async function buatBotPro(o) {
       if (t < .2) { const c = t / .2; T.tilt.scale.set(1 + .08 * c, 1 - .14 * c, 1 + .08 * c); T.tilt.rotation.x = -.15 * c; }
       else if (t < .36) { pos.addScaledVector(f, 9 * dt); T.tilt.rotation.x = .55; }
       else if (!B.hit) { B.hit = 1; const hp = pos.clone().addScaledVector(f, 1.1);
-        if (kenaDi(hp, 1.5)) { serang(55 + Math.round(rnd(0, 12)), pos.clone(), 6); goy(.18); }
+        if (kenaDi(hp, 1.5)) { serang(OC.dmgSundul + Math.round(rnd(0, OC.dmgSundulAcak)), pos.clone(), 6); goy(.18); }
         hp.setY(0); fx('gelombang', hp, 1.3, .4, 0xff6030); fx('percik', hp, 18, 0xff7040, 3.5); fx('kilat', hp, 30); }
       else T.tilt.rotation.x = .35 * Math.max(0, 1 - (t - .36) / .2);
       if (t > .62) beres();
@@ -9663,7 +9665,7 @@ async function buatBotPro(o) {
         nyala(pos.clone().setY(3.2 * 4 * u * (1 - u) + .9), 1.1, 0xff3a14, .45); }
       else if (!B.hit) { B.hit = 1; pos.copy(B.tujuan);
         fx('nyala', pos.clone().setY(.8), 2, 0xff4a20, .35); fx('gelombang', pos.clone(), 2.8, .6); fx('gelombang', pos.clone(), 1.8, .45, 0xffa040); fx('percik', pos.clone(), 40, 0xff5020, 5, .2); fx('kilat', pos.clone(), 45);
-        if (kenaDi(pos, 2)) { serang(220, pos.clone(), 6); stun('pusing', 1.2); goy(.25); } }
+        if (kenaDi(pos, OC.rLompat)) { serang(OC.dmgLompat, pos.clone(), 6); stun('pusing', OC.stunLompat); goy(.25); } }
       else { const c = Math.max(0, 1 - (t - NA - TB) / .2); T.tilt.scale.set(1 + .15 * c, 1 - .22 * c, 1 + .15 * c); mainObj(T, 'diam', .2); }
       if (t > NA + TB + .3) { B.tujuan = null; beres(); }
     }
@@ -9671,14 +9673,14 @@ async function buatBotPro(o) {
       pos.addScaledVector(f, 8.2 * dt * (t < .75 ? 1 : 0)); B.kenaT -= dt;
       if (T.prosedural) T.pivot.rotation.x = t < .8 ? t * 15 : 0;
       if (t < .8 && Math.random() < .85) nyala(pos.clone().setY(.75 + rnd(-.35, .35)), rnd(.5, 1), 0xff4018, .3);
-      if (B.kenaT <= 0 && kenaDi(pos, 1.3)) { B.kenaT = .25; serang(70, pos.clone().addScaledVector(f, -1), 5); goy(.12); }
+      if (B.kenaT <= 0 && kenaDi(pos, OC.rGuling)) { B.kenaT = OC.jedaGuling; serang(OC.dmgGuling, pos.clone().addScaledVector(f, -1), 5); goy(.12); }
       if (t > .95) beres();
     }
     else if (B.state === 'lingkaran') {   // berputar → ledakan di sekeliling
       mainObj(T, 'diam', .1);
       if (t < .5) { T.tilt.rotation.y = (t / .5) * Math.PI * 2; B.naik = Math.sin(t / .5 * Math.PI) * .5; }
       if (t > .55 && !B.hit) { B.hit = 1; fx('gelombang', pos.clone(), 4.6, .6, 0xff3a10); fx('gelombang', pos.clone(), 3.2, .5, 0xffb060); fx('percik', pos.clone(), 50, 0xff4020, 6, .2); fx('kilat', pos.clone(), 55);
-        if (kenaDi(pos, 2.7)) { serang(200, pos.clone(), 8); goy(.3); } }
+        if (kenaDi(pos, OC.rUlti)) { serang(OC.dmgUlti, pos.clone(), 8); goy(.3); } }
       if (t > 1.2) beres();
     }
     else if (B.state === 'tembak') {      // Kunti: bola roh
@@ -9690,7 +9692,7 @@ async function buatBotPro(o) {
       if (t > .5) beres();
     }
     else if (B.state === 'jerit') {       // Kunti: Frekuensi Suara, 3 gelombang makin besar
-      const JADWAL = [.65, .95, 1.25], R = [SUARA.jarak * .4, SUARA.jarak * .7, SUARA.jarak], D = [55, 65, 80], a = B.arahSkill; T.arah = a;
+      const JADWAL = [.65, .95, 1.25], R = [SUARA.jarak * .4, SUARA.jarak * .7, SUARA.jarak], D = SUARA.dmg, a = B.arahSkill; T.arah = a;
       if (B.gel < 3 && t > JADWAL[B.gel]) { const k = B.gel++;
         fx('gelombangKipas', pos.clone(), a, R[k], .55, kwDari(T).ungu); fx('gelombangKipas', pos.clone(), a, R[k] * .75, .45, kwDari(T).pucat); fx('kilat', pos.clone().addScaledVector(f, 1), 30 + k * 15);
         const e = lawan(); if (e && !e.mati && dalamKipas(pos, a, e.pos, R[k] + .4)) { serang(D[k], pos.clone(), 3 + k * 2); goy(.12 + k * .08); } }
@@ -9752,19 +9754,19 @@ async function buatBotPro(o) {
         if (t > SB.ganti1) { B.fase = 1; B.hit = 0; T.cur = ''; mainObj(T, 'cakar', .06, 2.2); } }
       else if (B.fase === 1) { if (!dekat) pos.addScaledVector(f, SB.maju[1] * dt);
         if (t > SB.kena2 && !B.hit) { B.hit = 1; const a = T.arah; fx('gTebas', pos.clone(), a, B.amuk > 0 ? 1 : 0);
-          const e = lawan(); if (e && !e.mati && dalamCakar(pos, a, e.pos)) { serang(s1[1], pos.clone(), 1.5); sJ(.45); goy(.12); } }
+          const e = lawan(); if (e && !e.mati && dalamCakar(pos, a, e.pos)) { serang(s1[1], pos.clone(), 1.5); sJ(GEND.stunSb2); goy(.12); } }
         if (t > SB.ganti2) { B.fase = 2; B.hit = 0; T.cur = ''; mainObj(T, 'hantam', .06, 1.8); B.awal = pos.clone(); B.tujuan = batasi(pos.clone().addScaledVector(f, SB.loncat)); fx('gTanda', B.tujuan.clone(), SB.r3, .7, B.amuk > 0 ? 1 : 0); } }
       else {
         if (t > SB.lepas3 && t < SB.darat3 && B.tujuan) { const u = (t - SB.lepas3) / (SB.darat3 - SB.lepas3), e = u * u * (3 - 2 * u); pos.lerpVectors(B.awal, B.tujuan, e); }
         else if (t >= SB.darat3 && !B.hit) { B.hit = 1; if (B.tujuan) pos.copy(B.tujuan); fx('gHantam', pos.clone(), SB.r3, B.amuk > 0 ? 1 : 0);
-          if (kenaDi(pos, SB.r3)) { serang(s1[2], pos.clone(), 6); sJ(.8); goy(.24); } }
+          if (kenaDi(pos, SB.r3)) { serang(s1[2], pos.clone(), 6); sJ(GEND.stunSb3); goy(.24); } }
         if (t > SB.akhir) { B.tujuan = null; beres(); } }
     }
     else if (B.state === 'cakar') {       // Genderuwo: Cakaran Rimba
       if (t < .55) pos.addScaledVector(f, 1.2 * dt);
       if (t > .57 && !B.hit) { B.hit = 1; const a = T.arah, dm = B.amuk > 0 ? GEND.amukDmg : 1;
         fx('gTebas', pos.clone(), a, B.amuk > 0 ? 1 : 0);
-        const e = lawan(); if (e && !e.mati && dalamCakar(pos, a, e.pos)) { serang(Math.round(GEND.cakar * dm), pos.clone(), 4); stun('pusing', .5); goy(.14); } }
+        const e = lawan(); if (e && !e.mati && dalamCakar(pos, a, e.pos)) { serang(Math.round(GEND.cakar * dm), pos.clone(), 4); stun('pusing', GEND.stunCakar); goy(.14); } }
       if (t > .95) beres();
     }
     else if (B.state === 'hantam') {      // Genderuwo: Hantaman Raksasa
@@ -9772,20 +9774,20 @@ async function buatBotPro(o) {
       if (t > T0 && t < T1 && B.tujuan) { const u = (t - T0) / (T1 - T0), e = u * u * (3 - 2 * u); pos.lerpVectors(B.awal, B.tujuan, e); }
       else if (t >= T1 && !B.hit) { B.hit = 1; if (B.tujuan) pos.copy(B.tujuan); const R = GEND.hantamR, dm = B.amuk > 0 ? GEND.amukDmg : 1;
         fx('gHantam', pos.clone(), R, B.amuk > 0 ? 1 : 0);
-        if (kenaDi(pos, R)) { serang(Math.round(GEND.hantam * dm), pos.clone(), 6); stun('pusing', 1); goy(.28); } }
+        if (kenaDi(pos, R)) { serang(Math.round(GEND.hantam * dm), pos.clone(), 6); stun('pusing', GEND.stunHantam); goy(.28); } }
       if (t > 1.3) { B.tujuan = null; beres(); }
     }
     else if (B.state === 'amuk') {        // Genderuwo: Amukan
       if (t > .5 && !B.hit) { B.hit = 1; B.amuk = GEND.amukLama;
         fx('gAmuk', pos.clone(), GEND.amukR);
-        if (kenaDi(pos, GEND.amukR)) { serang(30, pos.clone(), 3); stun('pusing', .8); goy(.25); } }
+        if (kenaDi(pos, GEND.amukR)) { serang(GEND.dmgAmukTakut, pos.clone(), 3); stun('pusing', GEND.stunAmukTakut); goy(.25); } }
       if (t > 1.5) beres();
     }
     else if (B.state === 'pukulP') {      // Pitung: pukul ×2 / tendangan ke-3
       const tendang = B.langkah === PIT_TENDANG, tK = tendang ? PIT.tendangT : PIT.pukulT[B.langkah];
       if (t < tK) pos.addScaledVector(f, (tendang ? 1.5 : 2) * dt);
       if (t > tK && !B.hit) { B.hit = 1; const hp = pos.clone().addScaledVector(f, 1);
-        if (tendang) { fx('pTendang', hp); if (kenaDi(hp, 1.8)) { serang(PIT.tendang, pos.clone(), 7); stun('pusing', .5); goy(.18); } }
+        if (tendang) { fx('pTendang', hp); if (kenaDi(hp, 1.8)) { serang(PIT.tendang, pos.clone(), 7); stun('pusing', PIT.stunTendang); goy(.18); } }
         else { fx('pPukul', hp, 1); if (kenaDi(hp, PIT.pukulR)) { serang(PIT.pukul, pos.clone(), 1.2); goy(.06); } } }
       if (t > (tendang ? PIT.tendangAkhir : PIT.pukulAkhir)) beres();
     }
@@ -9806,7 +9808,7 @@ async function buatBotPro(o) {
       else if (B.tujuan && t < U.naik) { const u = (t - U.jongkok) / (U.naik - U.jongkok); mainObj(T, 'ulti', .12); pos.lerpVectors(B.awal, B.tujuan, .6 * u); B.naik = tg * Math.sin(u * Math.PI / 2); }
       else if (B.tujuan && t < U.layang) { const u = (t - U.naik) / (U.layang - U.naik); mainObj(T, 'ulti', .1); pos.lerpVectors(B.awal, B.tujuan, .6 + .2 * u); B.naik = tg + .15 * Math.sin(u * Math.PI); }
       else if (B.tujuan && t < U.darat) { const u = (t - U.layang) / (U.darat - U.layang); mainObj(T, 'serang2', .08, 1.6); pos.lerpVectors(B.awal, B.tujuan, .8 + .2 * u); B.naik = tg * (1 - u * u); }
-      else if (!B.hit) { B.hit = 1; if (B.tujuan) pos.copy(B.tujuan); fx('pUlti', pos.clone(), PIT.ultiR); const e = lawan(); if (e && !e.mati) { serang(PIT.ulti, pos.clone(), 6); stun('pusing', .9); goy(.3); } }   // pasti kena
+      else if (!B.hit) { B.hit = 1; if (B.tujuan) pos.copy(B.tujuan); fx('pUlti', pos.clone(), PIT.ultiR); const e = lawan(); if (e && !e.mati) { serang(PIT.ulti, pos.clone(), 6); stun('pusing', PIT.stunUlti); goy(.3); } }   // pasti kena
       if (t > U.akhir) { B.tujuan = null; beres(); }
     }
     else beres();
@@ -13034,6 +13036,30 @@ function mulaiLoop() {
       cekLapor(nyata); } catch (e) { catatErr(e, 'laporan'); }
   });
 }
+// ===== Pemuat balans.json (Studio Damage & Stun) =====
+function terapkanBalans(ov) {
+  const T = { TYS, GEND, PIT, ER, ER_K2, DN, TM, BT, LK, SR, AD, DS, NR, SLV, CWV, SKV, KSV, WRV, RJ, SRI, AJ, WY, PM, GT, RR, RRT, BL, BL_PASIF, WG, MD, ROH, KUNTI, SUARA, OC, TERBANG, BOT_UMUM };
+  const SL = ['serangan', 'skill1', 'skill2', 'skill3'];
+  for (const [p, v] of Object.entries(ov || {})) {
+    if (!Number.isFinite(v)) continue;
+    const a = p.split('.');
+    if (a[0] === 'CD') {
+      const i = SL.indexOf(a[2]); if (i < 0) continue;
+      if (a[1] === 'blorong_manusia') BL_CD[i] = v;
+      if (CD_SEMUA[a[1]]) CD_SEMUA[a[1]][i] = v;
+      if (a[1] === HERO || (a[1] === 'blorong_manusia' && HERO === 'blorong')) { CD_MAX[i] = v; if (typeof WN !== 'undefined' && WN.cdDasar) WN.cdDasar[i] = v; }
+      continue;
+    }
+    let o = T[a[0]], i = 1;
+    for (; o && i < a.length - 1; i++) o = o[a[i]];
+    if (o && typeof o[a[i]] === 'number') o[a[i]] = v;
+  }
+  KUNTI_DASAR = KUNTI.dasar;
+}
+(() => {
+  try { if (localStorage.getItem('kgBalansUji') === '1') return terapkanBalans(JSON.parse(localStorage.getItem('kgBalansData'))); } catch (e) {}
+  fetch('balans.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(terapkanBalans).catch(() => {});
+})();
 mulai();
 </script>
 <style>

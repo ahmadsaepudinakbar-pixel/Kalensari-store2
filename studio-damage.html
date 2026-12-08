@@ -14,18 +14,27 @@ main{display:flex;gap:10px;padding:10px}#kiri{width:200px;flex:none;max-height:c
 table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1px solid #2c2416;text-align:left}
 th{color:#cdb98a;font-size:12px}td.j{font-size:12px;color:#9a8e74;word-break:break-all}
 td input{width:90px}tr.u td{background:#2a2108}.bd{font-size:11px;padding:1px 6px;border-radius:8px}
-.damage{background:#6a1d1d}.stun{background:#5a3a8a}.slow{background:#1d4a6a}.lain{background:#333}
+.damage{background:#6a1d1d}.stun{background:#5a3a8a}.slow{background:#1d4a6a}.cooldown{background:#1d6a4a}.kecepatan{background:#7a5a10}.durasi{background:#14635f}.lain{background:#333}
 @media(max-width:700px){main{flex-direction:column}#kiri{width:100%;max-height:150px}}
 </style></head><body>
 <header><h1>🛠️ Studio Damage &amp; Stun</h1><div id="st">Memuat game3d.html…</div>
-<div class="bar"><input id="cari" placeholder="Cari hero / angka…"><select id="mode"><option value="a">Damage &amp; Stun saja</option><option value="b">Semua angka</option></select>
+<div class="bar"><input id="cari" placeholder="Cari hero / angka…"><select id="mode"><option value="a">Damage, Stun &amp; Cooldown</option><option value="c">Cooldown saja</option><option value="k">Kecepatan saja</option><option value="d">Durasi saja</option><option value="b">Semua angka</option></select>
 <button class="p" id="bUji">▶ Uji di HP/browser ini</button><button id="bMati">⏹ Matikan uji</button>
 <button class="p" id="bUnduh">⬇ Unduh balans.json</button><button id="bMuat">📂 Muat balans.json</button><button id="bGame">📂 Pilih game3d.html</button>
 <input type="file" id="fJ" accept=".json" hidden><input type="file" id="fG" accept=".html" hidden></div></header>
 <main><div id="kiri"></div><div id="kanan"></div></main>
 <script>
-const NAMA=['TYS','GEND','PIT','ER','ER_K2','DN','TM','BT','LK','SR','AD','DS','NR','SLV','CWV','SKV','KSV','WRV','RJ','SRI','AJ','WY','PM','GT','RR','RRT','BL','BL_PASIF','WG','MD','ROH','SUARA','OC','TERBANG'];
-const HERO={TYS:'Tuyul',GEND:'Genderuwo',PIT:'Si Pitung',ER:'Erick',ER_K2:'Erick',DN:'Doni',TM:'Timun Mas',BT:'Buto',LK:'Lutung Kasarung',SR:'Saras',AD:'Angling Dharma',DS:'Dayang Sumbing',NR:'Nyi Roro Kidul',SLV:'Prabu Siliwangi',CWV:'Ciung Wanara',SKV:'Sangkuriang',KSV:'Kian Santang',WRV:'Wiro',RJ:'Roro Jonggrang',SRI:'Hero SRI',AJ:'Arjuna',WY:'Woyo',PM:'Pattimura',GT:'Guntur',RR:'Rawa Rontek',RRT:'Rawa Rontek',BL:'Nyi Blorong',BL_PASIF:'Nyi Blorong',WG:'Wewe Gombel',MD:'Masdim',ROH:'Kunti',SUARA:'Kunti',OC:'Ocong',TERBANG:'Kunti'};
+const NAMA=['TYS','GEND','PIT','ER','ER_K2','DN','TM','BT','LK','SR','AD','DS','NR','SLV','CWV','SKV','KSV','WRV','RJ','SRI','AJ','WY','PM','GT','RR','RRT','BL','BL_PASIF','WG','MD','ROH','KUNTI','SUARA','OC','TERBANG'];
+const HERO={TYS:'Tuyul',GEND:'Genderuwo',PIT:'Si Pitung',ER:'Erick',ER_K2:'Erick',DN:'Doni',TM:'Timun Mas',BT:'Buto',LK:'Lutung Kasarung',SR:'Saras',AD:'Angling Dharma',DS:'Dayang Sumbing',NR:'Nyi Roro Kidul',SLV:'Prabu Siliwangi',CWV:'Ciung Wanara',SKV:'Sangkuriang',KSV:'Kian Santang',WRV:'Wiro',RJ:'Roro Jonggrang',SRI:'Hero SRI',AJ:'Arjuna',WY:'Woyo',PM:'Pattimura',GT:'Guntur',RR:'Rawa Rontek',RRT:'Rawa Rontek',BL:'Nyi Blorong',BL_PASIF:'Nyi Blorong',WG:'Wewe Gombel',MD:'Masdim',ROH:'Kunti',KUNTI:'Kunti',SUARA:'Kunti',OC:'Ocong',TERBANG:'Kunti'};
+const CDH={woyo:'Woyo',patimura:'Pattimura',guntur:'Guntur',rawa:'Rawa Rontek',arjuna:'Arjuna',dewisri:'Hero SRI',blorong:'Nyi Blorong',blorong_manusia:'Nyi Blorong',wewe:'Wewe Gombel',masdim:'Masdim',roro:'Roro Jonggrang',wiro:'Wiro',kiansantang:'Kian Santang',sangkuriang:'Sangkuriang',ciung:'Ciung Wanara',siliwangi:'Prabu Siliwangi',nyi:'Nyi Roro Kidul',dayang:'Dayang Sumbing',angling:'Angling Dharma',saras:'Saras',lutung:'Lutung Kasarung',buto:'Buto',timun:'Timun Mas',doni:'Doni',erick:'Erick',pitung:'Si Pitung',genderuwo:'Genderuwo',tuyul:'Tuyul',kunti:'Kunti'};
+const SLOT=['serangan','skill1','skill2','skill3'];
+function heroDari(p){const a=p.split('.');return a[0]==='CD'?(CDH[a[1]]||a[1]):(HERO[a[0]]||a[0])}
+function bacaCD(teks){const o=[],k=teks.indexOf('const CD_SEMUA = {');
+ if(k>=0){const l=teks.slice(k,teks.indexOf('\n',k)),re=/(\w+): \[([^\]]+)\]/g;let m;
+  while((m=re.exec(l)))m[2].split(',').forEach((v,i)=>{const n=parseFloat(v);if(!isNaN(n)&&i<4)o.push(['CD.'+m[1]+'.'+SLOT[i],n])})}
+ const b=/const BL_CD = \[([^\]]+)\]/.exec(teks);
+ if(b)b[1].split(',').forEach((v,i)=>{const n=parseFloat(v);if(!isNaN(n)&&i<4)o.push(['CD.blorong_manusia.'+SLOT[i],n])});
+ return o}
 const $=s=>document.querySelector(s);let D=[],ov={},dasar={},pilih='',gaya=null;
 // ---- pembaca tabel konstanta dari game3d.html ----
 function lewat(s,i){for(;;){while(i<s.length&&/\s/.test(s[i]))i++;if(s[i]==='/'&&s[i+1]==='/'){while(i<s.length&&s[i]!=='\n')i++}else if(s[i]==='/'&&s[i+1]==='*'){i=s.indexOf('*/',i)+2}else return i}}
@@ -40,20 +49,22 @@ function objek(s,i,j,o){for(;;){i=lewat(s,i);if(i>=s.length)return i;if(s[i]==='
  const m=/^(?:([A-Za-z_$][\w$]*)|'([^']*)'|"([^"]*)"|(\d+))\s*:/.exec(s.slice(i,i+80));
  if(!m){const k=lompat(s,i);i=k>i?k:i+1;if(s[i]===',')i++;continue}
  i+=m[0].length;i=nilai(s,i,j+'.'+(m[1]||m[2]||m[3]||m[4]),o);i=lewat(s,i);if(s[i]===',')i++}}
-function baca(teks){const o=[];NAMA.forEach(n=>{const k=teks.indexOf('\nconst '+n+' = {');if(k<0)return;objek(teks,k+('\nconst '+n+' = {').length,n,o)});return o}
-function kat(p){const s=p.split('.').filter(x=>!/^\d+$/.test(x)),l=s[s.length-1]||'';
- if(/stun|pusing|lilit|tidur|pingsan|bius/i.test(l))return'stun';if(/slow|lambat/i.test(l))return'slow';
- if(/^(dmg\w*|damage\w*|dm\w*|d|dps|dasar|colek|seluncur|tinju\d?|cakar|hantam|tendang|pukul|bacok|tebas\w*|ledak\w*|tembak\w*|racun|bonusSel|tik|amukDasar|amukS1)$/i.test(l))return'damage';return'lain'}
+function baca(teks){const o=[];NAMA.forEach(n=>{const k=teks.indexOf('\nconst '+n+' = {');if(k<0)return;objek(teks,k+('\nconst '+n+' = {').length,n,o)});return o.concat(bacaCD(teks))}
+function kat(p){if(p.startsWith('CD.'))return'cooldown';const s=p.split('.').filter(x=>!/^\d+$/.test(x)),l=s[s.length-1]||'';
+ if(/^(cd\w*|jeda\w*|comboJeda|kurangCd|isi\w*)$/i.test(l))return'cooldown';if(/stun|pusing|lilit|tidur|pingsan|bius/i.test(l))return'stun';if(/slow|lambat/i.test(l))return'slow';
+ if(/^(dmg\w*|damage\w*|dm\w*|d|dps|dasar|colek|seluncur|tinju\d?|cakar|hantam|tendang|pukul|bacok|tebas\w*|ledak\w*|tembak\w*|racun|bonusSel|tik|amukDasar|amukS1)$/i.test(l))return'damage';
+ if(/^(cepat\w*|\w+Cepat|kec\w*|lari|kejar|lariTs|tsLari)$/.test(l))return'kecepatan';
+ if(/^(lama\w*|\w+Lama|dur|minDur|kebal)$/.test(l))return'durasi';return'lain'}
 // ---- tampilan ----
 function status(t){$('#st').textContent=t}
-function grup(){const g={};D.forEach(r=>{const h=HERO[r[0].split('.')[0]]||r[0].split('.')[0];(g[h]=g[h]||[]).push(r)});return g}
+function grup(){const g={};D.forEach(r=>{const h=heroDari(r[0]);(g[h]=g[h]||[]).push(r)});return g}
 function tampil(){const g=grup(),q=$('#cari').value.toLowerCase(),sem=$('#mode').value==='b';
  const hs=Object.keys(g).sort();if(!pilih||!g[pilih])pilih=hs[0]||'';
  $('#kiri').innerHTML='<button data-h="*">📝 Semua perubahan <b>'+Object.keys(ov).length+'</b></button>'+hs.map(h=>{const n=g[h].filter(r=>ov[r[0]]!==undefined).length;return'<button data-h="'+h+'" class="'+(h===pilih?'on':'')+'">'+h+(n?'<b>'+n+'</b>':'')+'</button>'}).join('');
  let rows=pilih==='*'?D.filter(r=>ov[r[0]]!==undefined):(g[pilih]||[]);
- rows=rows.filter(r=>(sem||kat(r[0])!=='lain'||ov[r[0]]!==undefined)&&(!q||(r[0]+HERO[r[0].split('.')[0]]).toLowerCase().includes(q)));
+ const md=$('#mode').value;rows=rows.filter(r=>(sem||(md==='a'?['damage','stun','slow','cooldown'].includes(kat(r[0])):kat(r[0])==={c:'cooldown',k:'kecepatan',d:'durasi'}[md])||ov[r[0]]!==undefined)&&(!q||(r[0]+heroDari(r[0])).toLowerCase().includes(q)));
  $('#kanan').innerHTML='<table><tr><th>Angka</th><th>Jenis</th><th>Bawaan</th><th>Nilai</th><th></th></tr>'+rows.map(r=>{const p=r[0],k=kat(p),u=ov[p]!==undefined;
-  return'<tr class="'+(u?'u':'')+'"><td class="j">'+p.replace(/^[A-Z_0-9]+\./,'')+(pilih==='*'?' <i>('+p.split('.')[0]+')</i>':'')+'</td><td><span class="bd '+k+'">'+k+'</span></td><td>'+r[1]+'</td><td><input type="number" step="any" data-p="'+p+'" value="'+(u?ov[p]:r[1])+'"></td><td>'+(u?'<button data-r="'+p+'">↺</button>':'')+'</td></tr>'}).join('')+'</table>'+(rows.length?'':'<p>Tidak ada angka yang cocok. Coba mode "Semua angka".</p>')}
+  return'<tr class="'+(u?'u':'')+'"><td class="j">'+p.replace(/^[A-Za-z_0-9]+\./,'')+(pilih==='*'?' <i>('+p.split('.')[0]+')</i>':'')+'</td><td><span class="bd '+k+'">'+k+'</span></td><td>'+r[1]+'</td><td><input type="number" step="any" data-p="'+p+'" value="'+(u?ov[p]:r[1])+'"></td><td>'+(u?'<button data-r="'+p+'">↺</button>':'')+'</td></tr>'}).join('')+'</table>'+(rows.length?'':'<p>Tidak ada angka yang cocok. Coba mode "Semua angka".</p>')}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.h){pilih=b.dataset.h;tampil()}if(b.dataset.r){delete ov[b.dataset.r];tampil()}});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.p)return;const a=dasar[t.dataset.p],v=parseFloat(t.value);if(isNaN(v)||v===a)delete ov[t.dataset.p];else ov[t.dataset.p]=v;tampil()});
 $('#cari').oninput=$('#mode').onchange=tampil;
@@ -65,7 +76,7 @@ $('#fJ').onchange=async e=>{try{ov=JSON.parse(await e.target.files[0].text());ta
 $('#fG').onchange=async e=>mulai(await e.target.files[0].text());
 function mulai(teks){D=baca(teks);dasar={};D.forEach(r=>dasar[r[0]]=r[1]);
  Object.keys(ov).forEach(k=>{if(!(k in dasar))delete ov[k]});
- status(D.length?D.length+' angka dari '+Object.keys(grup()).length+' hero dibaca. Ubah nilai → ▶ Uji, lalu ⬇ Unduh balans.json untuk dipakai semua pemain.':'Tidak ada tabel terbaca — pilih file game3d.html.');tampil()}
+ status(D.length?D.length+' angka dari '+Object.keys(grup()).length+' hero dibaca. Ubah nilai (damage, stun, cooldown) → ▶ Uji, lalu ⬇ Unduh balans.json untuk dipakai semua pemain.':'Tidak ada tabel terbaca — pilih file game3d.html.');tampil()}
 (async()=>{try{const r=await fetch('balans.json?t='+Date.now(),{cache:'no-store'});if(r.ok)ov=await r.json()}catch(x){}
  try{const r=await fetch('game3d.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;mulai(await r.text())}catch(x){status('game3d.html tidak bisa dibuka otomatis — tekan "Pilih game3d.html".')}})();
 </script></body></html>
