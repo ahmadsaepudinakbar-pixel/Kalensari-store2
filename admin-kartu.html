@@ -249,7 +249,7 @@ main.lebar{max-width:1900px}
             <div class="grid">
               <label class="l">Batch kode<select class="f" id="tBatch"></select></label>
               <label class="l">Kode yang dipakai<select class="f" id="tStatus"><option value="belum">Belum diklaim</option><option value="semua">Semua</option></select></label>
-              <label class="l">Ukuran kartu<select class="f" id="tUk"><option value="remi">Remi 6,3 × 8,8 cm</option><option value="ktp">KTP 5,4 × 8,56 cm</option></select></label>
+              <label class="l">Ukuran kartu<select class="f" id="tUk"><option value="remi">Remi 6,3 × 8,8 cm</option><option value="ktp">KTP 5,4 × 8,56 cm</option><option value="dua3">2:3 · 5,7 × 8,55 cm (tanpa crop)</option><option value="dua3k">2:3 kecil · 5,4 × 8,1 cm (tanpa crop)</option><option value="auto">Ikuti rasio gambar · tinggi 8,56 cm (tanpa crop)</option></select></label>
               <label class="l">Isi QR<select class="f" id="tIsi"><option value="kode">Kode saja (QR lebih sederhana, mudah discan walau kecil)</option><option value="link">Link game (bisa dibuka kamera HP biasa)</option></select></label>
             </div>
             <div class="grid">
@@ -600,7 +600,7 @@ $("#muZip").onclick = async () => {
 };
 
 /* ---------- TEMPLATE KARTU: gambar desain + QR asli + kode manual ---------- */
-const TDEF = { x: 64.8, y: 72.7, w: 26.1, h: 18.4, t: 10, r: 4.5, putih: false, isi: "kode", uk: "ktp", pisah: true, kx: 63.8, ky: 94.7, kw: 27, kh: 2.7, kbg: "#000000", kfg: "#ffffff" };   // pas untuk kartu Wewe Gombel 1024×1536 (kotak putih besar di kanan bawah)
+const TDEF = { x: 64.8, y: 72.7, w: 26.1, h: 18.4, t: 10, r: 4.5, putih: false, isi: "kode", uk: "dua3", pisah: true, kx: 63.8, ky: 94.7, kw: 27, kh: 2.7, kbg: "#000000", kfg: "#ffffff" };   // pas untuk kartu Wewe Gombel 1024×1536 (kotak putih besar di kanan bawah)
 let TS = (() => { try { const o = JSON.parse(localStorage.getItem("ks_kartu_tpl") || "{}"); if (o.pisah === undefined) return { ...TDEF }; return Object.assign({}, TDEF, o); } catch (e) { return { ...TDEF }; } })();
 let TIMG = null;
 const tSimpan = () => { try { const j = JSON.stringify(TS); localStorage.setItem("ks_kartu_tpl", j); if (typeof TAKTIF !== "undefined" && TAKTIF) localStorage.setItem("ks_kartu_tpl_" + TAKTIF, j); } catch (e) {} };
@@ -634,10 +634,10 @@ function tKartu(kode, skala = 1) {
   return c;
 }
 function tGambarPrev() {
-  const cv = $("#tPrev");
+  const cv = $("#tPrev"); if (TS.uk === "auto") tLabelLembar();
   if (!TIMG) { cv.width = 630; cv.height = 880; const x = cv.getContext("2d"); x.fillStyle = "#eee"; x.fillRect(0, 0, 630, 880); x.fillStyle = "#999"; x.font = "28px Arial"; x.textAlign = "center"; x.fillText("Unggah gambar kartu", 315, 440); $("#tInfo").textContent = "Belum ada gambar."; return; }
   const k = tContoh(), c = tKartu(k, Math.min(1, 700 / TIMG.naturalWidth)); cv.width = c.width; cv.height = c.height; cv.getContext("2d").drawImage(c, 0, 0);
-  const U = UKURAN[TS.uk] || UKURAN.remi, W = TIMG.naturalWidth, H = TIMG.naturalHeight, rasio = W / H, dpi = Math.round(W / (U.w / 25.4));
+  const U = ukr(), W = TIMG.naturalWidth, H = TIMG.naturalHeight, rasio = W / H, dpi = Math.round(W / (U.w / 25.4));
   const bw = W * TS.w / 100, bh = H * TS.h / 100, pad = Math.min(bw, bh) * (TS.pisah ? 0.015 : 0.03), qs = Math.min(bw - pad * 2, bh - (TS.pisah ? 0 : bh * TS.t / 100) - pad * 2), qcm = qs / W * U.w / 10;
   $("#tInfo").innerHTML = `${W} × ${H} px · ±${dpi} dpi bila dicetak lebar ${String(U.w / 10).replace('.', ',')} cm (${U.n})${Math.abs(rasio - U.w / U.h) > 0.02 ? ` · <b>perbandingan bukan ${String(U.w).replace('.', ',')} : ${String(U.h).replace('.', ',')}</b>, saat dicetak dipotong sedikit ${rasio < U.w / U.h ? 'atas–bawah' : 'kiri–kanan'}` : " · perbandingan pas"}<br>Contoh kode: <span class="mono">${esc(k)}</span> · QR tercetak ±${qcm.toFixed(1)} cm${qcm < 1.6 && TS.isi === "link" ? " · <b>terlalu kecil untuk isi link, pilih “Kode saja”</b>" : ""}`;
 }
@@ -837,18 +837,20 @@ function tSel(kode, G) {
   return `<div class="c"><div class="k"><div class="i" style="${G.stI}">${h}</div></div></div>`;
 }
 const LEMBAR = { a4: { n: "A4", w: 210, h: 297, gap: 4 }, a3: { n: "A3+", w: 329, h: 483, gap: 6 }, a3r: { n: "A3+", w: 329, h: 483, gap: 0 } };
-const UKURAN = { remi: { n: "kartu remi", w: 63, h: 88 }, ktp: { n: "kartu KTP", w: 54, h: 85.6 } };
+const UKURAN = { remi: { n: "kartu remi", w: 63, h: 88 }, ktp: { n: "kartu KTP", w: 54, h: 85.6 }, dua3: { n: "kartu 2:3", w: 57, h: 85.5 }, dua3k: { n: "kartu 2:3 kecil", w: 54, h: 81 } };
+// ukuran kartu aktif; "auto" = tinggi 85,6 mm, lebar mengikuti rasio gambar kartu (tanpa crop; bila belum ada gambar dianggap 2:3)
+function ukr() { if (TS.uk === "auto") { const r = (typeof TIMG !== "undefined" && TIMG) ? TIMG.naturalWidth / TIMG.naturalHeight : 2 / 3, h = 85.6; return { n: "kartu ikut gambar", w: Math.round(h * r * 10) / 10, h }; } return UKURAN[TS.uk] || UKURAN.remi; }
 // susunan terbaik: kartu tegak, atau diputar 90° di lembar bila muat lebih banyak
 function tSusun(L, U) { const m = 5, g = L.gap, hit = (cw, ch) => { const k = Math.floor((L.w - 2 * m + g) / (cw + g)), b = Math.floor((L.h - 2 * m + g) / (ch + g)); return { cw, ch, kol: k, bar: b, per: k * b }; };
   const a = hit(U.w, U.h), b = hit(U.h, U.w); return b.per > a.per ? { ...b, putar: true } : { ...a, putar: false }; }
-function tLabelLembar() { const U = UKURAN[TS.uk] || UKURAN.remi; document.querySelectorAll("[data-lembar]").forEach(btn => { const L = LEMBAR[btn.dataset.lembar], S = tSusun(L, U);
+function tLabelLembar() { const U = ukr(); document.querySelectorAll("[data-lembar]").forEach(btn => { const L = LEMBAR[btn.dataset.lembar], S = tSusun(L, U);
   btn.textContent = `🖨️ ${L.n} ${L.gap ? (btn.dataset.lembar === "a4" ? "" : "berjarak ") : "rapat "}(${S.per} kartu${S.putar ? ", diputar" : ""})`; }); }
 $("#tUk").onchange = () => { TS.uk = $("#tUk").value; tSimpan(); tLabelLembar(); tGambarPrev(); };
 document.querySelectorAll("[data-lembar]").forEach(btn => btn.onclick = async () => {
   if (!TIMG) return toast("Unggah gambar kartu dulu"); const L = LEMBAR[btn.dataset.lembar], w = window.open("", "_blank"); if (!w) return toast("Izinkan pop-up untuk membuka lembar cetak");
   w.document.write("<p style='font-family:Arial'>Menyiapkan kartu…</p>");
   try { const ks = await tAmbilKode(); if (!ks.length) { w.close(); return toast("Tidak ada kode di batch ini"); }
-    const U = UKURAN[TS.uk] || UKURAN.remi, S = tSusun(L, U), cw = S.cw, ch = S.ch, g = L.gap, kol = S.kol, bar = S.bar, per = S.per, url = [];
+    const U = ukr(), S = tSusun(L, U), cw = S.cw, ch = S.ch, g = L.gap, kol = S.kol, bar = S.bar, per = S.per, url = [];
     const G = tGeo(U);
     for (let i = 0; i < ks.length; i++) { url.push(tSel(ks[i].kode, G)); if (i % 25 === 0) { $("#tProg").textContent = `Menyiapkan kartu ${i + 1}/${ks.length}…`; await new Promise(r => setTimeout(r)); } }
     let hal = ""; for (let p = 0; p < url.length; p += per) hal += `<div class="pg">${url.slice(p, p + per).join("")}</div>`;
@@ -871,7 +873,7 @@ let KRB = ""; try { KRB = localStorage.getItem("ks_kertas_back") || ""; } catch 
 let KRP = "a4", KRH = 0;   // kertas aktif, lembar aktif (mulai 0)
 const krSimpan = () => { try { localStorage.setItem("ks_kertas", JSON.stringify(KR)); } catch (e) {} };
 const krAda = id => ["a4", "a3", "a3p"].filter(p => KR[p].includes(id));
-function krGeo(p) { const L = { ...KRT[p], gap: KR.rapat ? 0 : KRT[p].gap }, U = UKURAN[TS.uk] || UKURAN.remi; return { L, U, S: tSusun(L, U) }; }
+function krGeo(p) { const L = { ...KRT[p], gap: KR.rapat ? 0 : KRT[p].gap }, U = ukr(); return { L, U, S: tSusun(L, U) }; }
 const krBersih = ids => { const h = new Set(ids); ["a4", "a3", "a3p"].forEach(p => KR[p] = KR[p].filter(id => !h.has(id))); krSimpan(); };
 function krTambah(id, p, diam) {
   const G = krGeo(p); if (!G.S.per) return toast("Ukuran kartu tidak muat di kertas " + KRT[p].n);
