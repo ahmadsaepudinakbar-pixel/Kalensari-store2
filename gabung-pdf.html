@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Gabung PDF & Hapus Halaman</title>
+<meta name="claude:search" content="Alat web untuk menggabungkan beberapa file PDF menjadi satu dan menghapus halaman yang tidak diperlukan. Unggah PDF, lihat miniatur halaman, klik halaman untuk menandai hapus, atur urutan file, lalu unduh hasilnya. Mirip PDF merge dan split tool.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1c1b18;--mu:#6b6860;--bd:#dcd9d0;--ac:#b8860b;--acx:#fff;--rd:#c0392b;--rdb:rgba(192,57,43,.14);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15140f;--card:#201f19;--tx:#efece3;--mu:#a09c90;--bd:#37352b;--ac:#e0a82e;--acx:#1a1400;--rd:#ff6b5a;--rdb:rgba(255,107,90,.2);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15140f;--card:#201f19;--tx:#efece3;--mu:#a09c90;--bd:#37352b;--ac:#e0a82e;--acx:#1a1400;--rd:#ff6b5a;--rdb:rgba(255,107,90,.2);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 110px}
+h1{font-size:22px;margin:0 0 4px}
+p.sub{margin:0 0 16px;color:var(--mu)}
+#drop{border:2px dashed var(--bd);border-radius:14px;padding:26px;text-align:center;background:var(--card);cursor:pointer;color:var(--mu)}
+#drop.over{border-color:var(--ac);color:var(--tx)}
+#drop b{color:var(--tx)}
+button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 11px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600;padding:10px 18px}
+.file{background:var(--card);border:1px solid var(--bd);border-radius:14px;margin-top:14px;overflow:hidden}
+.fh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--bd)}
+.fn{flex:1;min-width:140px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fn small{color:var(--mu);font-weight:400;margin-left:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;padding:12px}
+.pg{position:relative;border:2px solid var(--bd);border-radius:8px;overflow:hidden;cursor:pointer;background:#000;aspect-ratio:3/4.2;display:flex;align-items:center;justify-content:center;color:var(--mu)}
+.pg canvas{width:100%;height:100%;object-fit:contain;display:block}
+.pg .n{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;padding:0 6px;border-radius:6px}
+.pg.del{border-color:var(--rd)}
+.pg.del canvas{opacity:.25}
+.pg.del::after{content:"HAPUS";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--rdb);color:var(--rd);font-weight:800;letter-spacing:1px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+#msg{color:var(--mu);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Gabung PDF &amp; Hapus Halaman</h1>
+<p class="sub">Unggah satu atau banyak PDF, klik halaman yang tidak diperlukan untuk menghapusnya, atur urutan file, lalu gabungkan. File diproses di perangkat Anda, tidak diunggah ke server.</p>
+<div id="drop"><b>Klik di sini</b> atau seret file PDF ke sini<input id="inp" type="file" accept="application/pdf,.pdf" multiple hidden></div>
+<div id="list"></div>
+</main>
+<div id="bar">
+<span id="msg">Belum ada file.</span>
+<button id="clr" disabled>Kosongkan</button>
+<button id="go" class="pri" disabled>Gabung &amp; Unduh</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(function(){
+var files=[],uid=0;
+var $=function(i){return document.getElementById(i)};
+if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";}
+var drop=$("drop"),inp=$("inp");
+drop.onclick=function(){inp.click()};
+inp.onchange=function(){add(inp.files);inp.value=""};
+["dragover","dragenter"].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.add("over")})});
+["dragleave","drop"].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.remove("over")})});
+drop.addEventListener("drop",function(ev){add(ev.dataTransfer.files)});
+
+async function add(fl){
+  for(var i=0;i<fl.length;i++){
+    var f=fl[i];
+    if(!/\.pdf$/i.test(f.name)&&f.type!=="application/pdf")continue;
+    $("msg").textContent="Membaca "+f.name+"…";
+    try{
+      var buf=await f.arrayBuffer();
+      var doc=await PDFLib.PDFDocument.load(buf,{ignoreEncryption:true});
+      var o={id:++uid,name:f.name,buf:buf,count:doc.getPageCount(),del:new Set(),thumbs:null,cache:[]};
+      files.push(o);render();thumbs(o);
+    }catch(e){alert("Gagal membuka "+f.name+": "+e.message)}
+  }
+  render();
+}
+async function thumbs(o){
+  if(!window.pdfjsLib)return;
+  try{
+    var pdf=await pdfjsLib.getDocument({data:new Uint8Array(o.buf.slice(0))}).promise;
+    for(var p=1;p<=o.count;p++){
+      if(!files.includes(o))return;
+      var pg=await pdf.getPage(p);
+      var vp=pg.getViewport({scale:0.3});
+      var c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
+      await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+      o.cache[p-1]=c;var el=document.querySelector('[data-f="'+o.id+'"][data-p="'+(p-1)+'"]');
+      if(el){var old=el.querySelector("canvas");if(old)old.remove();el.appendChild(c)}
+    }
+  }catch(e){console.error(e)}
+}
+function render(){
+  var L=$("list");L.textContent="";
+  files.forEach(function(o,idx){
+    var d=document.createElement("div");d.className="file";
+    var h=document.createElement("div");h.className="fh";
+    var n=document.createElement("div");n.className="fn";n.textContent=(idx+1)+". "+o.name;
+    var s=document.createElement("small");s.textContent=(o.count-o.del.size)+" / "+o.count+" halaman";n.appendChild(s);
+    h.appendChild(n);
+    function btn(t,fn,dis){var b=document.createElement("button");b.textContent=t;b.disabled=!!dis;b.onclick=fn;h.appendChild(b)}
+    btn("↑",function(){mv(idx,-1)},idx===0);
+    btn("↓",function(){mv(idx,1)},idx===files.length-1);
+    btn("Pilih semua",function(){for(var i=0;i<o.count;i++)o.del.add(i);render();rethumb(o)});
+    btn("Batal pilih",function(){o.del.clear();render();rethumb(o)});
+    btn("Buang file",function(){files.splice(idx,1);render()});
+    d.appendChild(h);
+    var g=document.createElement("div");g.className="grid";
+    for(var p=0;p<o.count;p++)(function(p){
+      var e=document.createElement("div");e.className="pg"+(o.del.has(p)?" del":"");
+      e.dataset.f=o.id;e.dataset.p=p;
+      if(o.cache&&o.cache[p])e.appendChild(o.cache[p]);
+      var nn=document.createElement("span");nn.className="n";nn.textContent=p+1;e.appendChild(nn);
+      e.onclick=function(){if(o.del.has(p))o.del.delete(p);else o.del.add(p);e.classList.toggle("del");s.textContent=(o.count-o.del.size)+" / "+o.count+" halaman";status()};
+      g.appendChild(e);
+    })(p);
+    d.appendChild(g);L.appendChild(d);
+  });
+  status();
+}
+function rethumb(o){}
+function mv(i,dx){var t=files[i];files[i]=files[i+dx];files[i+dx]=t;render()}
+function total(){return files.reduce(function(a,o){return a+o.count-o.del.size},0)}
+function status(){
+  var t=total();
+  $("msg").textContent=files.length?files.length+" file, "+t+" halaman akan digabung":"Belum ada file.";
+  $("go").disabled=!files.length||t===0;$("clr").disabled=!files.length;
+}
+$("clr").onclick=function(){files=[];render()};
+$("go").onclick=async function(){
+  var b=$("go");b.disabled=true;var old=b.textContent;b.textContent="Memproses…";
+  try{
+    var out=await PDFLib.PDFDocument.create();
+    for(var k=0;k<files.length;k++){
+      var o=files[k],keep=[];
+      for(var i=0;i<o.count;i++)if(!o.del.has(i))keep.push(i);
+      if(!keep.length)continue;
+      var src=await PDFLib.PDFDocument.load(o.buf,{ignoreEncryption:true});
+      var pgs=await out.copyPages(src,keep);
+      pgs.forEach(function(p){out.addPage(p)});
+    }
+    var bytes=await out.save();
+    var dl=null;
+    try{dl=await claude.use("downloads")}catch(e){}
+    if(dl){await dl.save({filename:"gabungan.pdf",data:bytes})}
+    else{
+      var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));a.download="gabungan.pdf";document.body.appendChild(a);a.click();a.remove();
+    }
+  }catch(e){if(!e||e.code!=="declined")alert("Gagal: "+(e&&e.message||e))}
+  b.textContent=old;status();
+};
+render();
+})();
+</script>
+</body>
+</html>
