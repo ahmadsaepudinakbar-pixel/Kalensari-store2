@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Kasir Resto QR</title>
+<meta name="claude:search" content="Prototipe aplikasi kasir restoran. Pelanggan memilih menu dari halaman pesan (seperti hasil scan QR meja), pesanan masuk ke layar kasir dan dapur, lalu tampil sebagai tiket untuk 3 printer termal. Mirip aplikasi self-order restoran.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf7f2;--card:#fff;--tx:#222;--mut:#777;--ac:#d9480f;--bd:#e6dfd3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b1917;--card:#262321;--tx:#f1ece4;--mut:#a59d92;--ac:#ff8a4c;--bd:#3a3631}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif}
+nav{display:flex;gap:6px;padding:10px;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-weight:600}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{padding:0 12px 90px;max-width:640px;margin:auto}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.b{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:600}
+.b.g{background:var(--bd);color:var(--tx)}
+.q{display:flex;gap:8px;align-items:center}.q button{width:32px;height:32px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:18px}
+.m{color:var(--mut);font-size:13px}.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bd)}
+input{padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);width:100%}
+pre{font:12px/1.35 ui-monospace,monospace;background:#fff;color:#000;padding:10px;border:1px dashed #999;margin:6px 0;overflow-x:auto}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--bd)}
+.bar .b{width:100%;padding:12px}
+</style></head><body>
+<nav><button data-v="p">Pelanggan</button><button data-v="k">Kasir</button><button data-v="d">Dapur</button></nav>
+<main id="app"></main>
+<script>
+const MENU=[
+{n:"Nasi Goreng Spesial",p:25000,k:"makan"},{n:"Ayam Geprek",p:22000,k:"makan"},{n:"Mie Ayam Bakso",p:18000,k:"makan"},{n:"Soto Ayam",p:20000,k:"makan"},
+{n:"Es Teh Manis",p:5000,k:"minum"},{n:"Es Jeruk",p:8000,k:"minum"},{n:"Kopi Susu",p:12000,k:"minum"}];
+const rp=n=>"Rp"+n.toLocaleString("id-ID");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let view="p",cart={},meja="",orders=[],ref=null,note="",printId=null,sent=null;
+const nav=document.querySelectorAll("nav button");
+nav.forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
+function sorted(){return orders.slice().sort((a,b)=>b.t-a.t)}
+async function save(o){
+  const i=orders.findIndex(x=>x.id===o.id);if(i<0)orders.push(o);else orders[i]=o;
+  try{await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)})}catch(e){console.error(e)}
+  render();
+}
+function pad(l,r,w=32){l=String(l);r=String(r);return l+" ".repeat(Math.max(1,w-l.length-r.length))+r}
+function ticket(o,t){
+  const L=["=== "+t.toUpperCase()+" ===","Meja: "+o.meja+"  #"+o.id.slice(-4).toUpperCase(),new Date(o.t).toLocaleTimeString("id-ID"),"-".repeat(32)];
+  const its=t==="Kasir"?o.items:o.items.filter(i=>i.k===(t==="Dapur"?"makan":"minum"));
+  its.forEach(i=>L.push(t==="Kasir"?pad(i.q+"x "+i.n,rp(i.q*i.p)):i.q+"x "+i.n));
+  if(!its.length)L.push("(tidak ada item)");
+  if(o.note)L.push("Catatan: "+o.note);
+  if(t==="Kasir")L.push("-".repeat(32),pad("TOTAL",rp(o.total)));
+  return L.join("\n");
+}
+function pelanggan(){
+  const tot=MENU.reduce((s,m,i)=>s+(cart[i]||0)*m.p,0),cnt=Object.values(cart).reduce((a,b)=>a+b,0);
+  if(sent)return `<div class="c"><h3>Pesanan terkirim ✅</h3><p>Meja ${esc(sent.meja)} · ${rp(sent.total)}</p><p class="m">Pesanan sudah masuk ke kasir dan dapur. Mohon tunggu.</p><button class="b" id="again">Pesan lagi</button></div>`;
+  return `<h3>Menu</h3><input id="mj" placeholder="No. meja (mis. 5)" value="${esc(meja)}">`+
+  MENU.map((m,i)=>`<div class="c r"><div><b>${esc(m.n)}</b><div class="m">${rp(m.p)}</div></div><div class="q"><button data-i="${i}" data-d="-1">−</button><b>${cart[i]||0}</b><button data-i="${i}" data-d="1">+</button></div></div>`).join("")+
+  `<input id="nt" placeholder="Catatan (opsional, mis. tidak pedas)" value="${esc(note)}"><div class="bar"><button class="b" id="go" ${cnt&&meja?"":"disabled"}>Kirim pesanan · ${cnt} item · ${rp(tot)}</button></div>`;
+}
+function daftar(mode){
+  const L=sorted().filter(o=>mode==="k"?o.status!=="selesai":["baru","dimasak"].includes(o.status));
+  if(!L.length)return `<p class="m">Belum ada pesanan.</p>`;
+  return L.map(o=>{
+    const its=mode==="d"?o.items.filter(i=>i.k==="makan"):o.items;
+    return `<div class="c"><div class="r"><b>Meja ${esc(o.meja)}</b><span class="tag">${esc(o.status)}</span></div>
+    ${its.map(i=>`<div class="r"><span>${i.q}× ${esc(i.n)}</span>${mode==="k"?`<span class="m">${rp(i.q*i.p)}</span>`:""}</div>`).join("")}
+    ${o.note?`<div class="m">Catatan: ${esc(o.note)}</div>`:""}
+    ${mode==="k"?`<div class="r"><b>Total ${rp(o.total)}</b></div>`:""}
+    <div class="r" style="margin-top:8px;justify-content:flex-start;flex-wrap:wrap">
+    ${o.status==="baru"?`<button class="b" data-s="${o.id}|dimasak">Masak</button>`:""}
+    ${o.status==="dimasak"?`<button class="b" data-s="${o.id}|siap">Siap</button>`:""}
+    ${mode==="k"&&o.status==="siap"?`<button class="b" data-s="${o.id}|selesai">Selesai/Bayar</button>`:""}
+    ${mode==="k"?`<button class="b g" data-p="${o.id}">Cetak ulang</button>`:""}</div>
+    ${printId===o.id?["Kasir","Dapur","Bar"].map(t=>`<pre>${esc(ticket(o,t))}</pre>`).join("")+`<div class="m">Dicetak ulang ke 3 printer.</div>`:""}</div>`}).join("");
+}
+function render(){
+  nav.forEach(b=>b.classList.toggle("on",b.dataset.v===view));
+  const a=document.getElementById("app");
+  a.innerHTML=view==="p"?pelanggan():`<h3>${view==="k"?"Kasir":"Dapur"}</h3>`+daftar(view);
+  const $=s=>a.querySelector(s);
+  a.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const i=b.dataset.i;cart[i]=Math.max(0,(cart[i]||0)+ +b.dataset.d);render()});
+  a.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{const[id,s]=b.dataset.s.split("|");const o=orders.find(x=>x.id===id);save({...o,status:s})});
+  a.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const id=b.dataset.p;printId=printId===id?null:id;if(printId)fetch("/api/orders/"+id+"/print",{method:"POST"});render()});
+  if($("#mj"))$("#mj").oninput=e=>{meja=e.target.value;$("#go").disabled=!(meja&&Object.values(cart).some(Boolean))};
+  if($("#nt"))$("#nt").oninput=e=>note=e.target.value;
+  if($("#again"))$("#again").onclick=()=>{sent=null;cart={};note="";render()};
+  if($("#go"))$("#go").onclick=async()=>{
+    const items=MENU.map((m,i)=>({n:m.n,p:m.p,k:m.k,q:cart[i]||0})).filter(i=>i.q);
+    const o={id:Date.now().toString(36),meja:meja.trim(),items,note:note.trim(),total:items.reduce((s,i)=>s+i.q*i.p,0),status:"baru",t:Date.now()};
+    await save(o);sent=o;render();
+  };
+}
+if(location.hash==="#kasir")view="k";if(location.hash==="#dapur")view="d";
+render();
+async function poll(){try{orders=await(await fetch("/api/orders")).json();if(!(view==="p"&&(Object.keys(cart).length||sent)))render()}catch(e){}}
+setInterval(poll,2000);poll();
+</script></body></html>
