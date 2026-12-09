@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tes Speed Internet</title>
+<style>
+:root{--bg:#f2f5ef;--ink:#10261f;--mute:#5d7068;--line:#d5ddd3;--card:#fff;--dl:#1f4bff;--ul:#00a37a;--track:#e3e9e1}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1a16;--ink:#e8f1ec;--mute:#93a89e;--line:#243630;--card:#152520;--dl:#6d8cff;--ul:#2fd6a4;--track:#1f322b}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Sora",system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;display:flex;justify-content:center;padding:24px 16px}
+main{width:100%;max-width:440px}
+h1{font-size:20px;margin:0 0 4px;font-weight:700}
+.sub{color:var(--mute);font-size:13px;margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 16px 16px}
+.gauge{position:relative;width:100%;max-width:340px;margin:0 auto}
+.gauge svg{width:100%;display:block}
+.read{position:absolute;left:0;right:0;bottom:6px;text-align:center}
+.num{font-size:56px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.unit{font-size:13px;color:var(--mute);margin-top:4px}
+.phase{text-align:center;font-size:14px;color:var(--mute);min-height:20px;margin:10px 0 14px}
+button{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-size:16px;font-weight:600;background:var(--ink);color:var(--bg);cursor:pointer}
+button:focus-visible{outline:3px solid var(--dl);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.m{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.m b{display:block;font-size:24px;font-variant-numeric:tabular-nums;margin-top:2px}
+.m span{font-size:12px;color:var(--mute)}
+.m i{font-style:normal;font-size:12px;color:var(--mute);margin-left:3px}
+.dl b{color:var(--dl)}.ul b{color:var(--ul)}
+.err{color:#c4321c;font-size:13px;text-align:center;margin-top:12px}
+.foot{color:var(--mute);font-size:12px;text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tes Speed Internet</h1>
+  <p class="sub">Ukur ping, download, dan upload koneksimu.</p>
+  <div class="card">
+    <div class="gauge">
+      <svg viewBox="0 0 300 175" role="img" aria-label="Meteran kecepatan">
+        <path id="trk" d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="var(--track)" stroke-width="18" stroke-linecap="round"/>
+        <path id="arc" d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="var(--dl)" stroke-width="18" stroke-linecap="round" stroke-dasharray="0 400"/>
+      </svg>
+      <div class="read"><div class="num" id="num">0</div><div class="unit">Mbps</div></div>
+    </div>
+    <div class="phase" id="phase" aria-live="polite">Siap mengetes</div>
+    <button id="go">Mulai tes</button>
+    <div class="err" id="err" hidden></div>
+  </div>
+  <div class="grid">
+    <div class="m dl"><span>Download</span><b id="dl">–</b></div>
+    <div class="m ul"><span>Upload</span><b id="ul">–</b></div>
+    <div class="m"><span>Ping</span><b id="ping">–</b></div>
+    <div class="m"><span>Jitter</span><b id="jit">–</b></div>
+  </div>
+  <p class="foot">Server tes: Cloudflare. Hasil bisa berbeda tiap tes dan tergantung perangkat.</p>
+</main>
+<script>
+(function(){
+  var BASE="https://speed.cloudflare.com";
+  var $=function(i){return document.getElementById(i)};
+  var arc=$("arc"),LEN=Math.PI*120,DUR=8000,STREAMS=4;
+  var running=false;
+
+  function setGauge(v,color){
+    var f=Math.min(1,Math.log10(1+Math.max(v,0))/Math.log10(1001));
+    arc.style.stroke=color;
+    arc.setAttribute("stroke-dasharray",(f*LEN)+" 400");
+    $("num").textContent=v>=100?v.toFixed(0):v.toFixed(1);
+  }
+  function fmt(v){return v>=100?v.toFixed(0):v.toFixed(1)}
+  function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+  function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+
+  async function ping(){
+    var t=[];
+    for(var i=0;i<10;i++){
+      var u=BASE+"/__down?bytes=0&r="+Math.random();
+      var s=performance.now();
+      await fetch(u,{cache:"no-store"});
+      t.push(performance.now()-s);
+    }
+    t=t.slice(1);
+    var min=Math.min.apply(null,t),d=0;
+    for(var j=1;j<t.length;j++)d+=Math.abs(t[j]-t[j-1]);
+    return {ping:min,jitter:d/(t.length-1)};
+  }
+
+  async function download(){
+    var total=0,start=performance.now(),stop=false,ctrl=new AbortController();
+    var color=css("--dl");
+    async function worker(){
+      while(!stop){
+        try{
+          var res=await fetch(BASE+"/__down?bytes=25000000&r="+Math.random(),{cache:"no-store",signal:ctrl.signal});
+          var rd=res.body.getReader();
+          while(true){
+            var c=await rd.read();
+            if(c.done||stop)break;
+            total+=c.value.byteLength;
+          }
+        }catch(e){if(stop)return;throw e}
+      }
+    }
+    var ws=[];for(var i=0;i<STREAMS;i++)ws.push(worker());
+    var last=0;
+    while(performance.now()-start<DUR){
+      await sleep(150);
+      var el=(performance.now()-start)/1000;
+      last=total*8/1e6/el;
+      setGauge(last,color);
+    }
+    stop=true;ctrl.abort();
+    await Promise.allSettled(ws);
+    return total*8/1e6/((performance.now()-start)/1000);
+  }
+
+  function upload(){
+    return new Promise(function(resolve,reject){
+      var color=css("--ul");
+      var chunk=new Uint8Array(65536);
+      for(var o=0;o<chunk.length;o+=65536)crypto.getRandomValues(chunk.subarray(o,o+65536));
+      var parts=[];for(var k=0;k<128;k++)parts.push(chunk);
+      var blob=new Blob(parts); // 8 MB
+      var done=0,loaded=[],xhrs=[],finished=false,start=performance.now();
+      function launch(i){
+        if(finished)return;
+        var x=new XMLHttpRequest();
+        xhrs[i]=x;loaded[i]=0;
+        x.open("POST",BASE+"/__up?r="+Math.random());
+        x.upload.onprogress=function(e){loaded[i]=e.loaded};
+        x.onload=function(){done+=blob.size;loaded[i]=0;launch(i)};
+        x.onerror=function(){if(!finished){finished=true;reject(new Error("upload"))}};
+        x.send(blob);
+      }
+      for(var i=0;i<3;i++)launch(i);
+      var timer=setInterval(function(){
+        var el=(performance.now()-start)/1000;
+        var sum=done;for(var j=0;j<loaded.length;j++)sum+=loaded[j]||0;
+        var v=sum*8/1e6/el;
+        setGauge(v,color);
+        if(el*1000>=DUR){
+          finished=true;clearInterval(timer);
+          xhrs.forEach(function(x){try{x.abort()}catch(e){}});
+          resolve(v);
+        }
+      },150);
+    });
+  }
+
+  $("go").addEventListener("click",async function(){
+    if(running)return;
+    running=true;
+    var btn=$("go");btn.disabled=true;$("err").hidden=true;
+    ["dl","ul","ping","jit"].forEach(function(i){$(i).textContent="–"});
+    setGauge(0,css("--dl"));
+    try{
+      $("phase").textContent="Mengukur ping…";
+      var p=await ping();
+      $("ping").innerHTML=fmt(p.ping)+"<i>ms</i>";
+      $("jit").innerHTML=fmt(p.jitter)+"<i>ms</i>";
+      $("phase").textContent="Mengukur download…";
+      var d=await download();
+      setGauge(d,css("--dl"));
+      $("dl").innerHTML=fmt(d)+"<i>Mbps</i>";
+      setGauge(0,css("--ul"));
+      $("phase").textContent="Mengukur upload…";
+      var u=await upload();
+      setGauge(u,css("--ul"));
+      $("ul").innerHTML=fmt(u)+"<i>Mbps</i>";
+      $("phase").textContent="Selesai";
+      btn.textContent="Tes lagi";
+    }catch(e){
+      $("phase").textContent="Tes gagal";
+      var er=$("err");er.hidden=false;
+      er.textContent="Tidak bisa terhubung ke server tes. Periksa koneksi internet, lalu coba lagi.";
+    }
+    btn.disabled=false;running=false;
+  });
+})();
+</script>
+</body>
+</html>
