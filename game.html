@@ -553,7 +553,7 @@ window.pkUiGagal=function(img,teks,kelas){var e=document.createElement('span');e
  // pemain baru (belum masuk akun & belum punya nama): pilih Masuk / Daftar / Tamu dulu
  if(!namaLama()&&!sudahMasuk())D.body.classList.add('dvTanya');
  function keAkun(hash){try{sessionStorage.setItem('kalensari_next','url:'+(window.KG_MENU||'game.html')+location.search)}catch(x){}location.href='akun-pembeli.html'+hash}   // setelah masuk/daftar kembali ke game (ajakan room/lobi ikut terbawa)
- $i('dvMasuk').onclick=function(){keAkun('#masuk')};$i('dvDaftar').onclick=function(){if(window.dfBuka)window.dfBuka('');else keAkun('#daftar')};
+ $i('dvMasuk').onclick=function(){if(window.dfBuka)window.dfBuka('','masuk');else keAkun('#masuk')};$i('dvDaftar').onclick=function(){if(window.dfBuka)window.dfBuka('');else keAkun('#daftar')};
  $i('dvTamu').onclick=function(){D.body.classList.remove('dvTanya');D.body.classList.add('dvTamu');setTimeout(function(){NM.focus()},50)};
  $i('dvTmK').onclick=function(){D.body.classList.remove('dvTamu');D.body.classList.add('dvTanya')};
  function cekNama(){if(namaLama()||sudahMasuk())return true;var n=(NM.value||'').replace(/\s+/g,' ').trim();
@@ -674,12 +674,15 @@ window.pkUiGagal=function(img,teks,kelas){var e=document.createElement('span');e
 #dfm .dfb button.g{background:linear-gradient(#ffe066,#ffb300);color:#201400;border-color:#ffd166}
 #dfm .dfb button:disabled{opacity:.6}
 #dfm textarea{width:100%;margin-top:3px;padding:10px 11px;font-size:15px;font-family:inherit;color:#fff;background:#050813;border:2px solid #2c3f73;border-radius:10px;outline:0;resize:none}#dfm textarea:focus{border-color:#ffd166}#dfm .dfg{width:100%;margin-top:8px;padding:10px;font-size:14px;font-weight:700;border-radius:10px;border:2px solid #2c3f73;background:#101a33;color:#fff;cursor:pointer}#dfm .dfg.ok{border-color:#2f7a4a;color:#9dffb8}#dfm .dfi{margin:6px 0 0;font-size:12px;color:#9aa3b8}#dfm .dfi.ok{color:#7dff9b}#dfm .dfc{display:flex;gap:8px;margin-top:5px}#dfm .dfc button{flex:1;padding:8px;font-size:14px;font-weight:700;border-radius:999px;border:2px solid #2c3f73;background:#101a33;color:#cfd6e6;cursor:pointer}#dfm .dfc button.on{background:#ffd166;border-color:#ffd166;color:#201400}
+#dfm .dft{display:flex;gap:8px;margin-bottom:10px}#dfm .dft button{flex:1;padding:9px;font-size:15px;font-weight:700;border-radius:999px;border:2px solid #2c3f73;background:#101a33;color:#cfd6e6;cursor:pointer}#dfm .dft button.on{background:#ffd166;border-color:#ffd166;color:#201400}
 #dfm .dfm{min-height:18px;margin-top:8px;font-size:13px;font-weight:700;color:#ff8a8a}
 #dfm .dfm.ok{color:#7dff9b}
 </style>
 <div id="dfm" role="dialog" aria-modal="true"><div class="dfk">
-<h3>📝 Daftar akun warga desa</h3>
-<p class="dfh">Gratis. Satu akun untuk game dan Kalensari Store. Kode verifikasi dikirim lewat WhatsApp.</p>
+<div class="dft"><button type="button" id="dfTabD" class="on">Daftar</button><button type="button" id="dfTabM">Masuk</button></div>
+<h3 id="dfJudul">📝 Daftar akun warga desa</h3>
+<p class="dfh" id="dfInfo">Gratis. Satu akun untuk game dan Kalensari Store. Kode verifikasi dikirim lewat WhatsApp.</p>
+<div id="dfDaftar">
 <label>Nama lengkap<input id="dfNama" maxlength="60" autocomplete="name"></label>
 <label>No. WhatsApp<input id="dfWa" type="tel" inputmode="numeric" placeholder="08xxxxxxxxxx" autocomplete="tel"></label>
 <label>Alamat <small>(opsional)</small><textarea id="dfAlamat" maxlength="200" rows="2" placeholder="RT/RW, dusun, patokan rumah"></textarea></label>
@@ -691,9 +694,12 @@ window.pkUiGagal=function(img,teks,kelas){var e=document.createElement('span');e
 <label>Kode referal <small>(opsional)</small><input id="dfKode" maxlength="20" autocapitalize="characters"></label>
 <div class="dfo" id="dfOtpBox"><p id="dfOtpInfo">Kode 6 angka sudah dikirim ke WhatsApp kamu.</p><input id="dfOtp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••">
 <div class="dfl">Tidak menerima kode? <a id="dfUlang">Kirim ulang</a> <span id="dfTunggu"></span> · <a id="dfGanti">Ganti nomor</a></div></div>
+</div>
+<div id="dfMasukF" style="display:none"><label>No. WhatsApp atau ID akun<input id="dfLWa" type="text" autocapitalize="characters" placeholder="08xxxxxxxxxx atau PB0001" autocomplete="username"></label>
+<label>PIN<input id="dfLPin" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 angka" autocomplete="current-password"></label>
+<div class="dfl" style="margin-top:10px"><a id="dfLupa">Lupa PIN?</a></div></div>
 <div class="dfm" id="dfMsg"></div>
-<div class="dfb"><button id="dfTutup" type="button">Batal</button><button class="g" id="dfKirim" type="button">📲 Kirim kode WhatsApp</button></div>
-<div class="dfl" style="text-align:center;margin-top:12px">Sudah punya akun? <a id="dfMasuk">Masuk</a></div>
+<div class="dfb"><button id="dfTutup" type="button">Batal</button><button class="g" id="dfKirim" type="button">📲 Kirim kode WhatsApp</button><button class="g" id="dfLogin" type="button" style="display:none">🔑 Masuk</button></div>
 </div></div>
 <script src="config.js"></script>
 <script>
@@ -708,12 +714,19 @@ function jenis(v){return /^PJ/i.test(String(v||'').trim())?'toko':'tetangga'}
 function rpc(fn,body){return fetch(base()+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:cfg().supabaseAnonKey,Authorization:'Bearer '+cfg().supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.text().then(function(t){if(!r.ok){var m=t;try{m=JSON.parse(t).message||t}catch(e){}throw new Error(m)}return t?JSON.parse(t):null})})}
 function kirimOtp(w){return fetch(base()+'/functions/v1/otp-wa',{method:'POST',headers:{apikey:cfg().supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify({wa:w,tujuan:'daftar'})}).then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok||!d.ok)throw new Error(d.pesan||('Gagal mengirim kode ('+r.status+')'));})})}
 function hitung(detik){var l=$('dfUlang'),el=$('dfTunggu'),t0=Date.now();clearInterval(iv);l.style.pointerEvents='none';l.style.opacity='.5';iv=setInterval(function(){var s=detik-Math.floor((Date.now()-t0)/1000);if(s<=0){clearInterval(iv);el.textContent='';l.style.pointerEvents='';l.style.opacity=''}else el.textContent='('+s+' dtk)'},500)}
-function muatId(){return new Promise(function(res){if(window.KSID)return res();var s=D.createElement('script');s.src='akun-id.js';s.onload=res;s.onerror=res;D.head.appendChild(s)})}
+function muatJs(f){return new Promise(function(res){var s=D.createElement('script');s.src=f;s.onload=res;s.onerror=res;D.head.appendChild(s)})}
+function muatId(){return window.KSID?Promise.resolve():muatJs('akun-id.js').then(function(){return window.KSSatu?0:muatJs('akun-satu.js')})}
+function tab(t){var m=t==='masuk';$('dfDaftar').style.display=m?'none':'';$('dfMasukF').style.display=m?'':'none';$('dfKirim').style.display=m?'none':'';$('dfLogin').style.display=m?'':'none';$('dfTabD').classList.toggle('on',!m);$('dfTabM').classList.toggle('on',m);$('dfJudul').textContent=m?'🔑 Masuk akun warga desa':'📝 Daftar akun warga desa';$('dfInfo').textContent=m?'Masuk dengan akun Kalensari Store untuk membuka kartu hero, skin, dan teman.':'Gratis. Satu akun untuk game dan Kalensari Store. Kode verifikasi dikirim lewat WhatsApp.';msg('');setTimeout(function(){try{$(m?'dfLWa':'dfNama').focus()}catch(e){}},50)}
+function sesudah(){if(balik&&balik.charAt(0)==='?'){location.href=(window.KG_MENU||'game.html')+balik}else{if(balik)location.hash=balik;location.reload()}}
+function ingat(w){try{sessionStorage.setItem('kalensari_pembeli_sess',w);localStorage.setItem('kalensari_pembeli_login',JSON.stringify({wa:w,exp:Date.now()+365*864e5}))}catch(e){}}
+function cobaGet(){try{return JSON.parse(localStorage.getItem('kalensari_pembeli_try')||'{"n":0,"t":0}')}catch(e){return{n:0,t:0}}}
+function lockLeft(){var t=cobaGet();return t.n>=5?Math.max(0,Math.ceil((t.t+60000-Date.now())/1000)):0}
+function failTry(){var t=cobaGet(),n=(Date.now()-t.t>60000&&t.n>=5)?1:t.n+1;try{localStorage.setItem('kalensari_pembeli_try',JSON.stringify({n:n,t:Date.now()}))}catch(e){}}
 function simpanSesi(sesi){try{if(window.KSID&&KSID.setSesi)KSID.setSesi('pembeli',sesi)}catch(e){}try{if(!localStorage.getItem('kalensari_sesi_pembeli'))localStorage.setItem('kalensari_sesi_pembeli',sesi)}catch(e){}}
 function labelAlamat(){return lok.tanda==='Rumah'?'Rumah':($('dfTandaNama').value.trim()||'Lainnya')}
 function lokUi(){var g=$('dfGps'),i=$('dfLok');if(lok.lat!=null){g.className='dfg ok';g.textContent='✅ Titik lokasi tersimpan (ketuk untuk ambil ulang)';i.className='dfi ok';i.textContent='✅ Titik tersimpan: '+lok.lat.toFixed(5)+', '+lok.lng.toFixed(5)}else{g.className='dfg';g.textContent='📍 Titik lokasi saat ini';i.className='dfi';i.textContent='Belum ada titik lokasi.'}}
 function reset(){wa='';clearInterval(iv);$('dfOtpBox').classList.remove('on');$('dfOtp').value='';$('dfWa').readOnly=false;$('dfKirim').dataset.step='';$('dfKirim').textContent='📲 Kirim kode WhatsApp';$('dfKirim').disabled=false;msg('')}
-window.dfBuka=function(kembaliKe){balik=kembaliKe||'';reset();['dfNama','dfWa','dfAlamat','dfTandaNama','dfPin','dfPin2','dfKode'].forEach(function(i){$(i).value=''});lok={lat:null,lng:null,tanda:'Rumah'};lokUi();$('dfTandaNama').style.display='none';D.querySelectorAll('#dfTanda [data-tg]').forEach(function(b){b.classList.toggle('on',b.dataset.tg==='Rumah')});$('dfm').classList.add('on');muatId();setTimeout(function(){try{$('dfNama').focus()}catch(e){}},80)};
+window.dfBuka=function(kembaliKe,tabAwal){balik=kembaliKe||'';reset();['dfNama','dfWa','dfAlamat','dfTandaNama','dfPin','dfPin2','dfKode','dfLWa','dfLPin'].forEach(function(i){$(i).value=''});lok={lat:null,lng:null,tanda:'Rumah'};lokUi();$('dfTandaNama').style.display='none';D.querySelectorAll('#dfTanda [data-tg]').forEach(function(b){b.classList.toggle('on',b.dataset.tg==='Rumah')});tab(tabAwal==='masuk'?'masuk':'daftar');$('dfm').classList.add('on');muatId()};
 function tutup(){$('dfm').classList.remove('on');reset()}
 async function kirim(){
  var nama=$('dfNama').value.trim(),w=norm($('dfWa').value),pin=$('dfPin').value;
@@ -745,7 +758,7 @@ async function verifikasi(){
   try{localStorage.setItem('kalensari_sambut_'+(r.wa||wa),JSON.stringify({sambut:Number(r.sambut)||0,t:Date.now()}))}catch(e){}
   try{sessionStorage.setItem('kalensari_pembeli_sess',wa);localStorage.setItem('kalensari_pembeli_login',JSON.stringify({wa:wa,exp:Date.now()+365*864e5}))}catch(e){}
   if(tunda==900)msg('✅ Akun dibuat! Membuka game…',true);
-  setTimeout(function(){if(balik)location.hash=balik;location.reload()},tunda);
+  setTimeout(sesudah,tunda);
  }catch(e){msg(e.message||'Gagal mendaftar')}
  finally{b.disabled=false}
 }
@@ -756,7 +769,35 @@ $('dfTutup').onclick=tutup;
 $('dfUlang').onclick=async function(){if(!wa)return;try{await kirimOtp(wa);msg('📲 Kode baru dikirim',true);hitung(60)}catch(e){msg(e.message)}};
 $('dfGanti').onclick=function(){reset()};
 $('dfOtp').oninput=function(){this.value=this.value.replace(/\D/g,'').slice(0,6)};
-$('dfMasuk').onclick=function(){try{sessionStorage.setItem('kalensari_next','url:'+(window.KG_MENU||'game.html')+(balik||''))}catch(e){}location.href='akun-pembeli.html#masuk'};
+$('dfTabD').onclick=function(){tab('daftar')};$('dfTabM').onclick=function(){tab('masuk')};
+['dfPin','dfPin2','dfLPin'].forEach(function(i){$(i).addEventListener('input',function(){var v=this.value.replace(/\D/g,'').slice(0,8);if(v!==this.value)this.value=v})});
+async function masuk(){
+ var inp=$('dfLWa').value.trim(),pin=$('dfLPin').value;
+ if(!inp)return msg('Isi nomor WhatsApp atau ID akun');
+ if(!/^\d{4,8}$/.test(pin))return msg('PIN harus 4–8 angka');
+ if(!aktif())return msg('Database belum aktif');
+ var b=$('dfLogin');b.disabled=true;b.textContent='Memeriksa…';msg('');
+ try{
+  await muatId();
+  if(!window.KSID)return msg('Modul akun belum termuat. Periksa sambungan internet.');
+  var idWa=await KSID.keWA(inp,'pembeli');
+  if(idWa==='')return msg('ID akun tidak ditemukan. Periksa lagi atau masuk dengan nomor WhatsApp.');
+  var w=idWa||norm(inp),lk=lockLeft();
+  if(lk)return msg('Terlalu banyak percobaan. Coba lagi '+lk+' detik lagi.');
+  var a;
+  try{a=await KSID.masuk('pembeli',w,pin)}catch(er){if(er.salahPin)failTry();return msg(er.message||'Gagal masuk')}
+  try{localStorage.setItem('kalensari_pembeli_try',JSON.stringify({n:0,t:0}))}catch(e){}
+  ingat(a.wa||w);
+  try{if(window.KSSatu)await KSSatu.diam(a.wa||w,pin)}catch(e){}
+  if(a.tmp){try{sessionStorage.setItem('kalensari_pin_tmp',pin)}catch(e){}msg('Berhasil masuk. Silakan buat PIN baru di dashboard…',true);setTimeout(function(){location.href='dashboard-pembeli.html'},1500);return}
+  msg('✅ Berhasil masuk! Membuka game…',true);
+  setTimeout(sesudah,700);
+ }catch(e){msg(e.message||'Gagal masuk')}
+ finally{b.disabled=false;b.textContent='🔑 Masuk'}
+}
+$('dfLogin').onclick=masuk;
+$('dfLupa').onclick=function(){try{sessionStorage.setItem('kalensari_next','url:'+(window.KG_MENU||'game.html'))}catch(e){}location.href='akun-pembeli.html#lupa'};
+$('dfLPin').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();masuk()}});
 ['dfOtp','dfPin2'].forEach(function(i){$(i).addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('dfKirim').click()}})});
 })();
 </script>
@@ -1817,7 +1858,7 @@ async function muatKoleksi(){try{const k=await krpc('game_koleksi',{p_sesi:ksSes
 // akun yang sedang masuk = sumber nama & foto game: salinan di HP ini selalu disamakan (penting setelah ganti akun)
 function akSamakan(){try{const n=String(KOL.nama||'').trim();if(n&&n!='Pemain'){localStorage.setItem('kgName',n);const o=$('#oName');if(o)o.value=n}
  if('foto' in KOL){if(KOL.foto)localStorage.setItem('kgFoto',KOL.foto);else localStorage.removeItem('kgFoto')}}catch(e){}}
-function kMasuk(kode){try{sessionStorage.setItem('kalensari_next','url:'+KG_MENU+(kode?'?kartu='+encodeURIComponent(kode):'')+'#kartu')}catch(e){}kSt('Membuka halaman masuk akun warga desa Kalensari Store…');setTimeout(()=>location.href='akun-pembeli.html',600)}
+function kMasuk(kode){if(window.dfBuka){window.dfBuka(kode?'?kartu='+encodeURIComponent(kode)+'#kartu':'#kartu','masuk');return}try{sessionStorage.setItem('kalensari_next','url:'+KG_MENU+(kode?'?kartu='+encodeURIComponent(kode):'')+'#kartu')}catch(e){}kSt('Membuka halaman masuk akun warga desa Kalensari Store…');setTimeout(()=>location.href='akun-pembeli.html',600)}
 function kSt(t,c){if(t){if(c=='err')msfx('scan-gagal');else if(/^✔ Kartu berhasil diklaim/.test(t))msfx('langka');else if(/^✔ Kartu asli/.test(t))msfx('scan-ok')}const e=$('#kSt');e.textContent=t||'';e.className='kst '+(c||'')}
 const NM3D=h=>({pocong:'Ocong',kuntilanak:'Kunti',tuyul:'Tuyul',genderuwo:'Genderuwo',pitung:'Si Pitung',erick:'Erick',doni:'Doni',timunmas:'Timun Mas',buto:'Buto',lutung:'Lutung Kasarung',saras:'Saras',angling:'Angling Dharma',dayang:'Dayang Sumbi',nyiroro:'Nyi Roro Kidul',siliwangi:'Prabu Siliwangi',ciung:'Ciung Wanara',sangkuriang:'Sangkuriang',kiansantang:'Kian Santang',wiro:'Wiro Sableng',roro:'Roro Jonggrang',masdim:'Masdim',wewe:'Wewe Gombel',blorong:'Nyi Blorong',dewisri:'Dewi Sri',arjuna:'Arjuna',rawa:'Rawa Rontek',guntur:'Guntur',patimura:'Pattimura',woyo:'Boy'})[h]||h;
 const HEROK=['pocong','kuntilanak','tuyul','genderuwo','pitung','erick','doni','timunmas','buto','lutung','saras','angling','dayang','nyiroro','siliwangi','ciung','sangkuriang','kiansantang','wiro','roro','masdim','wewe','blorong','dewisri','arjuna','rawa','guntur','patimura','woyo'],adaHero=h=>HEROK.includes(h);   // semua hero yang bisa dimainkan (CH hanya berisi data duel 2D lama)
@@ -2030,7 +2071,7 @@ $('#akYa').onclick=()=>{$('#akPop').classList.remove('on');   // keluar dari aku
  ['pembeli','jasa'].forEach(r=>{try{localStorage.removeItem('kalensari_sesi_'+r);localStorage.removeItem('kalensari_'+r+'_login');localStorage.removeItem('kalensari_'+r+'_sess');sessionStorage.removeItem('kalensari_'+r+'_sess')}catch(e){}});
  try{localStorage.removeItem('kgName');localStorage.removeItem('kgFoto')}catch(e){}if($('#oName'))$('#oName').value='';   // nama & foto akun lama dihapus dari HP ini
  KOL={login:false,hero:[],skin:[],kartu:[]};if(!punyaHero(pick))pick=heroAwal();akBadge();akKeAkun('#masuk')};
-$('#akLogin').onclick=()=>akKeAkun('#masuk');$('#akDaftar').onclick=()=>{if(window.dfBuka)window.dfBuka('#akun');else akKeAkun('#daftar')};
+$('#akLogin').onclick=()=>{if(window.dfBuka)window.dfBuka('#akun','masuk');else akKeAkun('#masuk')};$('#akDaftar').onclick=()=>{if(window.dfBuka)window.dfBuka('#akun');else akKeAkun('#daftar')};
 $('#akGanti').onclick=()=>$('#akFile').click();
 $('#akFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;try{AKG.foto=await akPerkecil(f);AKG.ubahFoto=true;akRender();akMsg('Foto siap. Tekan 💾 Simpan.')}catch(x){akMsg(x.message,1)}};
 $('#akHapus').onclick=()=>{AKG.foto='';AKG.ubahFoto=true;akRender();akMsg('Foto akan dihapus. Tekan 💾 Simpan.')};
@@ -2919,7 +2960,7 @@ function onlPanel(){const P=$('#onPanel');if(!P)return;
   ${kel.length?'<div class="frh">MENUNGGU DITERIMA</div>'+kel.map(t=>`<div class="rmi"><span class="ic">⏳</span><div><b>${esc(t.nama)}</b><small>${t.id}</small></div><button class="smb k" data-fdel="${t.id}">Batal</button></div>`).join(''):''}`}
 $('#onPanel').addEventListener('click',async e=>{const t=e.target.closest('[data-gb],[data-fmasuk],[data-fsalin],[data-fadd],[data-fok],[data-fdel],[data-ajakke2]');if(!t)return;const d=t.dataset;
  if(d.gb){gabungRoom(d.gb);return}
- if(t.hasAttribute('data-fmasuk')){try{sessionStorage.setItem('kalensari_next','url:'+KG_MENU+'#online')}catch(x){}location.href='akun-pembeli.html';return}
+ if(t.hasAttribute('data-fmasuk')){if(window.dfBuka){window.dfBuka('#online','masuk');return}try{sessionStorage.setItem('kalensari_next','url:'+KG_MENU+'#online')}catch(x){}location.href='akun-pembeli.html';return}
  if(t.hasAttribute('data-fsalin')){salin(FR.id);return}
  if(d.ajakke2){netSend({t:'ajak',ke:d.ajakke2});t.disabled=true;return}
  if(d.fdel&&!t.dataset.yakin&&FR.teman.some(x=>x.id===d.fdel&&x.status=='teman')){t.dataset.yakin=1;t.textContent='Hapus?';setTimeout(()=>{if(t.isConnected){delete t.dataset.yakin;t.textContent='✖'}},2500);return}
@@ -3089,7 +3130,7 @@ $('#mbl').addEventListener('click',e=>{const u=e.target.closest('[data-tambah],[
  else if(d.tutup!=null){MB.panel=null;clearInterval(MB.panT);mbRender()}
  else if(d.ajakke){netSend({t:'ajak',ke:d.ajakke});u.disabled=true;u.textContent='Terkirim ✓'}
  else if(d.ajakid){netSend({t:'ajakId',ke:+d.ajakid});u.disabled=true;u.textContent='Terkirim ✓'}
- else if(d.masuk!=null){try{sessionStorage.setItem('kalensari_next','url:'+KG_MENU)}catch(x){}location.href='akun-pembeli.html'}
+ else if(d.masuk!=null){if(window.dfBuka)window.dfBuka('','masuk');else{try{sessionStorage.setItem('kalensari_next','url:'+KG_MENU)}catch(x){}location.href='akun-pembeli.html'}}
  return}});
 $('#mbl').addEventListener('click',e=>{const t=e.target.closest('[data-mode],[data-ar],[data-go],[data-out],[data-coba],[data-tukar],[data-atur],[data-kode],[data-lihat],[data-raf],[data-ramasuk],[data-ratutup]');if(!t)return;const d=t.dataset;MB.msg='';
  if(d.lihat||d.raf||d.ratutup!=null||d.ramasuk){if(d.raf)MB.raF=d.raf;if(d.lihat)MB.lihat='aktif';if(d.ratutup!=null)MB.lihat=null;if(d.ramasuk){const[j,c]=d.ramasuk.split(':');if(j=='gp')location.href=(KG_UJI?'gaple.html?uji=1&':'gaple.html?')+'room='+encodeURIComponent(c);else mbMasuk(c);return}mbRender();return}
