@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panel Admin Live</title>
+<title>Panel Admin Live ASA27</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1a1420">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <style>
   :root { --bg:#1a1420; --card:#251c2e; --ink:#f4eadb; --mut:#b5a99a; --red:#e03a3e; --gold:#f5b82e; }
   * { box-sizing: border-box; }
@@ -14,7 +18,7 @@
   label { display:block; margin:12px 0 4px; color:var(--mut); font-size:.9rem; }
   input[type=text], input[type=password], input[type=datetime-local], input[type=number] {
     width:100%; padding:12px; font:inherit; color:var(--ink); background:#150f1b; border:1px solid #3a2e46; border-radius:6px; }
-  input:focus-visible, button:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+  input:focus-visible, button:focus-visible, select:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
   .row { display:flex; align-items:center; gap:10px; margin-top:14px; }
   .row input { width:22px; height:22px; accent-color:var(--red); }
   .row label { margin:0; color:var(--ink); }
@@ -22,43 +26,162 @@
   button.alt { background:#3a2e46; }
   .btns { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
   .btns button { flex:1; }
-  .st { display:flex; justify-content:space-between; margin:4px 0; }
+  .st { display:flex; justify-content:space-between; gap:10px; margin:4px 0; }
   .ok { color:var(--gold); font-weight:700; }
   #err { color:#ff8c8c; min-height:1.4em; }
   small { color:var(--mut); }
+  input[type=file] { width:100%; padding:10px; color:var(--ink); background:#150f1b; border:1px solid #3a2e46; border-radius:6px; font:inherit; }
+  progress { width:100%; height:14px; margin-top:14px; accent-color:var(--red); }
+  button:disabled { opacity:.5; cursor:wait; }
+  #keyBaru, #passBaru, #passUlang, #passLama { background:#33283f; border-color:#5a4768; }
+  #keyBaru { border:2px solid var(--gold); }
   .hide { display:none; }
+  #toast { position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px); max-width:min(92vw,460px); padding:12px 18px; border-radius:8px;
+    background:#1f7a3d; color:#fff; font-weight:700; box-shadow:0 6px 24px #000a; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:50; }
+  #toast.on { opacity:1; transform:translate(-50%,0); }
+  #toast.err { background:#b3262b; }
+  #toast.info { background:#3a2e46; }
+  .dirty { margin:12px 0 0; padding:8px 12px; border-radius:6px; background:#4a3a12; color:var(--gold); font-weight:700; font-size:.9rem; }
+  .sys progress { margin-top:4px; }
+  .sys progress.warn { accent-color:var(--gold); }
+  select { width:100%; padding:12px; font:inherit; color:var(--ink); background:#150f1b; border:1px solid #3a2e46; border-radius:6px; }
+  #list { list-style:none; margin:12px 0 0; padding:0; }
+  #list li { display:flex; align-items:center; gap:8px; padding:8px 10px; margin-bottom:6px; background:#150f1b; border-radius:6px; }
+  #list .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #list .no { color:var(--gold); font-weight:700; min-width:1.6em; }
+  #list button { padding:6px 10px; background:#3a2e46; flex:none; }
+  #list button.del { background:var(--red); }
+  .acak #list .mv { display:none; }
+  #gal { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; margin-top:12px; }
+  .vc { background:#150f1b; border-radius:6px; overflow:hidden; display:flex; flex-direction:column; }
+  .vc .th { position:relative; aspect-ratio:16/9; background:#33283f; border:0; padding:0; cursor:pointer; border-radius:0; }
+  .vc .th img { width:100%; height:100%; object-fit:cover; display:block; }
+  .vc .th span { position:absolute; inset:0; display:grid; place-items:center; font-size:1.6rem; text-shadow:0 1px 4px #000; }
+  .vc .dur { position:absolute; right:4px; bottom:4px; font-size:.75rem; background:#000b; padding:1px 5px; border-radius:4px; font-weight:400; }
+  .vc .info { padding:8px; font-size:.85rem; flex:1; }
+  .vc .info b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+  .vc .info small { display:block; }
+  .vc .act { display:flex; gap:6px; padding:0 8px 8px; }
+  .vc .act button { flex:1; padding:6px 8px; font-size:.8rem; background:#3a2e46; }
+  .vc .act button.on { background:var(--gold); color:#1a1420; }
+  .vc .act button.del { flex:none; background:var(--red); }
+  dialog { width:min(92vw,720px); padding:12px; background:var(--card); color:var(--ink); border:1px solid #3a2e46; border-radius:8px; }
+  dialog::backdrop { background:#000a; }
+  dialog video { width:100%; max-height:70vh; background:#000; border-radius:6px; display:block; }
+  dialog .btns { margin-top:10px; }
+  #dlgAkun { width:min(92vw,440px); }
+  #aErr { color:#ff8c8c; min-height:1.4em; margin:10px 0 0; }
+  #bar { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:-6px 0 16px; color:var(--mut); }
+  #bar button { padding:6px 12px; font-size:.85rem; }
+  .ak { padding:10px; background:#150f1b; border-radius:6px; margin-top:8px; border:2px solid transparent; }
+  .ak.cur { border-color:var(--gold); }
+  .ak .t { display:flex; justify-content:space-between; gap:8px; }
+  .ak .t b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ak .b { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .ak .b button { padding:6px 10px; font-size:.8rem; background:#3a2e46; }
+  .ak .b button.del { background:var(--red); }
+  .live { color:#4ade80; font-weight:700; }
+  .lain { background:#4a3a12; color:var(--gold); padding:6px 10px; border-radius:6px; font-weight:700; margin-bottom:6px; }
+  a { color:var(--gold); word-break:break-all; }
+  #pvBox { margin-top:12px; aspect-ratio:16/9; background:#000; border-radius:8px; overflow:hidden; }
+  #pvBox iframe { width:100%; height:100%; border:0; display:block; }
+  #pvInfo { margin:10px 0 0; }
+  #pvBox.pot { aspect-ratio:9/16; width:min(100%,340px); max-height:78vh; margin-left:auto; margin-right:auto; }
+  #pvOri { display:flex; gap:8px; margin-top:12px; }
+  #pvOri button { flex:1; padding:8px 10px; font-size:.9rem; background:#3a2e46; }
+  #pvOri button.on { background:var(--gold); color:#1a1420; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Panel Admin Live</h1>
+  <h1>Panel Admin Live ASA27</h1>
+  <div id="bar" class="hide"><span>Masuk sebagai <b id="meNm"></b></span><button id="out" class="alt">Keluar</button></div>
 
   <div id="login" class="card">
-    <label for="pass">Password admin</label>
+    <label for="user">Username</label>
+    <input id="user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+    <label for="pass">Password</label>
     <input id="pass" type="password" autocomplete="current-password">
     <div class="btns"><button id="go">Masuk</button></div>
     <p id="err"></p>
   </div>
 
   <div id="panel" class="hide">
+    <div class="card hide" id="akunCard">
+      <div class="st"><span>Akun pengguna</span><button id="akBaru" style="padding:6px 12px;font-size:.85rem">+ Tambah akun</button></div>
+      <small>Setiap akun punya channel YouTube, video, jadwal, dan stream key sendiri. Tekan "Buka" untuk mengelola akun tersebut.</small>
+      <div id="akunList"></div>
+    </div>
+
     <div class="card">
+      <p id="lain" class="lain hide">Kamu sedang mengelola akun orang lain</p>
+      <div class="st"><span>Akun</span><span id="curNm" class="ok">-</span></div>
       <div class="st"><span>Status siaran</span><span id="stLive" class="ok">-</span></div>
       <div class="st"><span>Jadwal</span><span id="stJadwal">-</span></div>
+      <div class="st"><small>Halaman publik</small><small><a id="pubLink" href="#" target="_blank" rel="noopener">-</a></small></div>
+    </div>
+
+    <div class="card" id="pvCard">
+      <div class="st"><span>Pratinjau live</span><span id="pvSt" class="ok">Tertutup</span></div>
+      <div id="pvOri"><button id="pvLand" type="button">Landscape 16:9</button><button id="pvPot" type="button">Potret 9:16</button></div>
+      <div id="pvBox" class="hide"></div>
+      <p id="pvInfo" class="hide"><small>Ini tampilan dari YouTube seperti yang dilihat penonton, jadi ada jeda sekitar 10-30 detik dari siaran asli. Kalau layar hitam atau muncul "video tidak tersedia", live belum dimulai atau embed dimatikan di YouTube Studio.</small></p>
+      <div class="btns">
+        <button id="pvTog">Tampilkan pratinjau</button>
+        <button id="pvRel" class="alt hide">Muat ulang</button>
+      </div>
+    </div>
+
+    <div class="card sys hide" id="sysCard">
+      <div class="st"><span>Memori (RAM) server</span><span id="ramTxt" class="ok">-</span></div>
+      <progress id="ramBar" value="0" max="100"></progress>
+      <div class="st" style="margin-top:12px"><span>Ruang disk video</span><span id="diskTxt" class="ok">-</span></div>
+      <progress id="diskBar" value="0" max="100"></progress>
+      <div class="st" style="margin-top:12px"><span>Beban CPU</span><span id="loadTxt">-</span></div>
+      <div class="st"><span>Memori aplikasi panel</span><span id="appTxt">-</span></div>
     </div>
 
     <div class="card">
       <label for="title">Judul halaman</label>
       <input id="title" type="text" maxlength="100">
-      <label for="videoId">ID video live YouTube</label>
+      <label for="videoId">ID channel YouTube (disarankan, tetap) atau ID video live</label>
       <input id="videoId" type="text" placeholder="contoh: dQw4w9WgXcQ">
-      <small>Ambil dari link live yang sudah kamu jadwalkan di YouTube Studio (bagian setelah v= atau /live/).</small>
+      <small>Isi ID channel (diawali UC, 24 karakter) sekali saja: live apa pun yang sedang berjalan di channel itu otomatis tampil. Atau tempel link live untuk ID video.</small>
       <label for="startAt">Jam mulai (WIB)</label>
       <input id="startAt" type="datetime-local">
       <label for="durasi">Durasi (jam, 0 = terus menyala)</label>
       <input id="durasi" type="number" min="0" step="0.5">
       <div class="row"><input id="harian" type="checkbox"><label for="harian">Ulangi setiap hari (isi durasi lebih dari 0)</label></div>
       <div class="row"><input id="aktif" type="checkbox"><label for="aktif">Jadwal aktif</label></div>
+      <p id="dirtyJ" class="dirty hide" role="status">● Ada perubahan yang belum disimpan</p>
       <div class="btns"><button id="save">Simpan jadwal</button></div>
+    </div>
+
+    <div class="card" id="plCard">
+      <div class="st"><span>Daftar video siaran</span><span id="vid" class="ok">-</span></div>
+      <div class="st"><small>Penyimpanan terpakai</small><small id="kuotaTxt">-</small></div>
+      <label for="mode">Mode putar</label>
+      <select id="mode">
+        <option value="urut">Urut (sesuai daftar)</option>
+        <option value="acak">Acak</option>
+      </select>
+      <ul id="list"></ul>
+      <p id="kosong"><small>Belum ada video. Unggah di bawah.</small></p>
+      <p id="dirtyPl" class="dirty hide" role="status">● Ada perubahan yang belum disimpan</p>
+      <div class="btns"><button id="savePl">Simpan daftar &amp; mode</button></div>
+      <small>Daftar diputar berulang terus selama live. Di mode acak, urutan dikocok setiap putaran.</small>
+      <label for="file">Tambah video (.mp4, H.264 + AAC, boleh pilih banyak)</label>
+      <input id="file" type="file" accept=".mp4,video/mp4" multiple>
+      <progress id="prog" value="0" max="100"></progress>
+      <div class="st"><small id="upInfo">Progres unggahan</small><span id="pct">0%</span></div>
+      <div class="btns"><button id="up">Unggah video</button></div>
+    </div>
+
+    <div class="card">
+      <div class="st"><span>Galeri video</span><span id="galN" class="ok">-</span></div>
+      <small>Semua video akun ini. Ketuk gambar untuk memutar pratinjau; "Masukkan" / "Keluarkan" mengatur ikut tidaknya di daftar siaran (jangan lupa simpan).</small>
+      <div id="gal"></div>
+      <p id="galKosong"><small>Galeri masih kosong.</small></p>
     </div>
 
     <div class="card">
@@ -67,49 +190,424 @@
         <button id="stop" class="alt">Hentikan live</button>
       </div>
     </div>
-    <p id="msg" class="ok"></p>
+
+    <div class="card">
+      <div class="st"><span>Stream key akun ini</span><span id="keyNow" class="ok">-</span></div>
+      <label for="keyBaru">Stream key baru</label>
+      <input id="keyBaru" type="password" autocomplete="off">
+      <small>Stream key baru dipakai saat siaran dimulai berikutnya. Siaran yang sedang berjalan tidak terputus.</small>
+      <div class="btns"><button id="secKey">Simpan stream key</button></div>
+    </div>
+
+    <div class="card">
+      <div class="st"><span>Password akunmu</span></div>
+      <label for="passLama">Password lama</label>
+      <input id="passLama" type="password" autocomplete="current-password">
+      <label for="passBaru">Password baru (minimal 10 karakter)</label>
+      <input id="passBaru" type="password" autocomplete="new-password">
+      <label for="passUlang">Ulangi password baru</label>
+      <input id="passUlang" type="password" autocomplete="new-password">
+      <small>Perangkat lain yang sedang masuk dengan akunmu akan otomatis keluar.</small>
+      <div class="btns"><button id="secPass">Ganti password</button></div>
+    </div>
   </div>
 </main>
+
+<dialog id="dlg" aria-label="Pratinjau video">
+  <p id="dlgNm" style="margin:0 0 8px;font-weight:700"></p>
+  <video id="pv" controls playsinline></video>
+  <div class="btns"><button id="dlgX" class="alt">Tutup</button></div>
+</dialog>
+
+<dialog id="dlgAkun" aria-label="Kelola akun">
+  <p id="aTitle" style="margin:0 0 4px;font-weight:700"></p>
+  <div data-m="baru"><label for="aId">Username (huruf kecil, angka, - atau _)</label><input id="aId" type="text" autocapitalize="none" spellcheck="false" maxlength="20"></div>
+  <div data-m="baru ubah"><label for="aNama">Nama tampilan</label><input id="aNama" type="text" maxlength="40"></div>
+  <div data-m="baru reset"><label for="aPass">Password (minimal 10 karakter)</label><input id="aPass" type="password" autocomplete="new-password"></div>
+  <div data-m="baru ubah"><label for="aKuota">Kuota penyimpanan (MB, 0 = tanpa batas)</label><input id="aKuota" type="number" min="0" step="1"></div>
+  <div data-m="baru"><label for="aKey">Stream key YouTube (boleh diisi nanti)</label><input id="aKey" type="password" autocomplete="off"></div>
+  <p id="aErr" role="alert"></p>
+  <div class="btns"><button id="aOk">Simpan</button><button id="aBatal" class="alt">Batal</button></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
 const $ = id => document.getElementById(id);
-let pass = sessionStorage.getItem('pass') || '';
-
-async function api(path, body) {
-  const r = await fetch('/api/admin' + path, {
-    method: body ? 'POST' : 'GET',
-    headers: { 'x-pass': pass, 'content-type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined });
-  if (!r.ok) throw new Error((await r.json()).error || 'Gagal');
-  return r.json();
+let tok = localStorage.getItem('tok') || '', cur = localStorage.getItem('cur') || '', me = null, akunData = [];
+let list = [], lib = [], dirty = false;
+const thumbs = {};
+let tt = 0;
+function toast(t, kind) {
+  const e = $('toast'); e.textContent = (kind === 'err' ? '✕ ' : kind === 'info' ? '' : '✓ ') + t;
+  e.className = 'on' + (kind ? ' ' + kind : '');
+  clearTimeout(tt);
+  if (kind !== 'info') tt = setTimeout(() => { e.className = ''; }, kind === 'err' ? 5000 : 2800);
 }
+function ambilId(v) {
+  v = String(v || '').trim();
+  const ch = /(?:\/channel\/|^)(UC[\w-]{22})(?![\w-])/.exec(v);   // ID channel (tetap, tidak berubah)
+  if (ch) return ch[1];
+  const m = /(?:[?&]v=|\/live\/|youtu\.be\/|\/embed\/|\/video\/)([\w-]{11})/.exec(v);
+  return m ? m[1] : v;
+}
+
+// ----- pratinjau live (embed YouTube) -----
+let pvAkun = '';
+function tutupPv() {
+  $('pvBox').innerHTML = ''; $('pvBox').classList.add('hide'); $('pvInfo').classList.add('hide'); $('pvRel').classList.add('hide');
+  $('pvTog').textContent = 'Tampilkan pratinjau'; $('pvSt').textContent = 'Tertutup'; pvAkun = '';
+}
+function bukaPv() {
+  const id = ambilId($('videoId').value);
+  const isCh = /^UC[\w-]{22}$/.test(id);
+  if (!isCh && !/^[\w-]{11}$/.test(id)) { toast('Isi dulu ID channel / ID video live YouTube di kolom di bawah', 'err'); return; }
+  // muted supaya autoplay diizinkan browser; suara bisa dinyalakan dari tombol di pemutar
+  $('pvBox').innerHTML = '<iframe allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/' +
+    (isCh ? 'live_stream?channel=' + encodeURIComponent(id) + '&' : encodeURIComponent(id) + '?') + 'autoplay=1&mute=1&rel=0&playsinline=1"></iframe>';
+  $('pvBox').classList.remove('hide'); $('pvInfo').classList.remove('hide'); $('pvRel').classList.remove('hide');
+  $('pvTog').textContent = 'Tutup pratinjau'; $('pvSt').textContent = 'Terbuka (tanpa suara)'; pvAkun = cur;
+}
+function setOri(pot, simpan) {
+  $('pvBox').classList.toggle('pot', pot);
+  $('pvPot').classList.toggle('on', pot); $('pvLand').classList.toggle('on', !pot);
+  if (simpan) { try { localStorage.setItem('pvOri', pot ? 'pot' : 'land'); } catch (e) {} }
+}
+$('pvLand').onclick = () => setOri(false, true);
+$('pvPot').onclick = () => setOri(true, true);
+{ let o = ''; try { o = localStorage.getItem('pvOri') || ''; } catch (e) {} setOri(o === 'pot', false); }
+$('pvTog').onclick = () => { if ($('pvBox').classList.contains('hide')) bukaPv(); else tutupPv(); };
+$('pvRel').onclick = bukaPv;
+
+function keluarLokal(pesan) {
+  tutupPv();
+  tok = ''; cur = ''; me = null; localStorage.removeItem('tok'); localStorage.removeItem('cur');
+  $('panel').classList.add('hide'); $('bar').classList.add('hide'); $('login').classList.remove('hide');
+  $('err').textContent = pesan || '';
+}
+async function api(path, body) {
+  const url = '/api/admin' + path + (body ? '' : (path.includes('?') ? '&' : '?') + 'u=' + encodeURIComponent(cur));
+  const r = await fetch(url, { method: body ? 'POST' : 'GET', headers: { 'x-token': tok, 'content-type': 'application/json' },
+    body: body ? JSON.stringify({ u: cur, ...body }) : undefined });
+  let d = null; try { d = await r.json(); } catch (e) {}
+  if (r.status === 401 && tok) { keluarLokal('Sesi habis, silakan masuk lagi'); throw new Error('Sesi habis, silakan masuk lagi'); }
+  if (!r.ok) throw new Error((d && d.error) || 'Gagal');
+  return d;
+}
+
+// ----- daftar video siaran -----
+function renderList() {
+  const ul = $('list'); ul.textContent = '';
+  $('kosong').classList.toggle('hide', list.length > 0);
+  $('plCard').classList.toggle('acak', $('mode').value === 'acak');
+  $('dirtyPl').classList.toggle('hide', !dirty);
+  list.forEach((name, i) => {
+    const li = document.createElement('li');
+    const no = document.createElement('span'); no.className = 'no'; no.textContent = i + 1;
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = name; nm.title = name;
+    const mk = (t, cls, fn, label) => { const b = document.createElement('button'); b.textContent = t; b.className = cls; b.setAttribute('aria-label', label + ' ' + name); b.onclick = fn; return b; };
+    li.append(no, nm,
+      mk('↑', 'mv', () => move(i, -1), 'Naikkan'),
+      mk('↓', 'mv', () => move(i, 1), 'Turunkan'),
+      mk('✕', 'del', () => { list.splice(i, 1); dirty = true; renderList(); }, 'Keluarkan dari daftar'));
+    ul.append(li);
+  });
+  renderGal();
+}
+function move(i, d) {
+  const j = i + d; if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]]; dirty = true; renderList();
+}
+async function hapusFile(name) {
+  if (!confirm('Hapus video ini dari VPS secara permanen?\n' + name)) return;
+  try {
+    const c = await api('/hapus', { name });
+    list = list.filter(n => n !== name);
+    const k = cur + '/' + name;
+    if (thumbs[k]) { URL.revokeObjectURL(thumbs[k]); delete thumbs[k]; }
+    dirty = false; show(c, true); toast('Video dihapus');
+  } catch (e) { toast(e.message, 'err'); }
+}
+function fmtDur(s) {
+  if (!s) return '';
+  s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), d = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(d).padStart(2, '0');
+}
+async function muatThumb(name, img) {
+  const k = cur + '/' + name;
+  if (thumbs[k]) { img.src = thumbs[k]; return; }
+  try {
+    const r = await fetch('/api/admin/thumb/' + encodeURIComponent(name) + '?u=' + encodeURIComponent(cur), { headers: { 'x-token': tok } });
+    if (!r.ok) return;
+    thumbs[k] = URL.createObjectURL(await r.blob());
+    img.src = thumbs[k];
+  } catch (e) {}
+}
+function renderGal() {
+  const g = $('gal'); g.textContent = '';
+  $('galN').textContent = lib.length ? lib.length + ' video' : 'Kosong';
+  $('galKosong').classList.toggle('hide', lib.length > 0);
+  lib.forEach(v => {
+    const ada = list.includes(v.name);
+    const card = document.createElement('div'); card.className = 'vc';
+    const th = document.createElement('button'); th.className = 'th'; th.setAttribute('aria-label', 'Putar pratinjau ' + v.name);
+    const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy';
+    const pl = document.createElement('span'); pl.textContent = '▶';
+    th.append(img, pl);
+    if (v.durasi) { const d = document.createElement('span'); d.className = 'dur'; d.textContent = fmtDur(v.durasi); d.style.cssText = 'inset:auto 4px 4px auto;display:block'; th.append(d); }
+    th.onclick = () => pratinjau(v.name);
+    muatThumb(v.name, img);
+    const info = document.createElement('div'); info.className = 'info';
+    const nm = document.createElement('b'); nm.textContent = v.name; nm.title = v.name;
+    const sz = document.createElement('small'); sz.textContent = ((v.size || 0) / 1048576).toFixed(1) + ' MB' + (ada ? ' · di daftar' : '');
+    info.append(nm, sz);
+    const act = document.createElement('div'); act.className = 'act';
+    const tg = document.createElement('button'); tg.textContent = ada ? 'Keluarkan' : 'Masukkan'; if (!ada) tg.className = 'on';
+    tg.onclick = () => { if (ada) list = list.filter(n => n !== v.name); else list.push(v.name); dirty = true; renderList(); };
+    const dl = document.createElement('button'); dl.className = 'del'; dl.textContent = '✕'; dl.setAttribute('aria-label', 'Hapus permanen ' + v.name);
+    dl.onclick = () => hapusFile(v.name);
+    act.append(tg, dl);
+    card.append(th, info, act); g.append(card);
+  });
+}
+async function pratinjau(name) {
+  try {
+    const { t } = await api('/token', { name });
+    $('dlgNm').textContent = name;
+    $('pv').src = '/api/admin/media/' + encodeURIComponent(name) + '?t=' + encodeURIComponent(t);
+    $('dlg').showModal(); $('pv').play().catch(() => {});
+  } catch (e) { toast(e.message, 'err'); }
+}
+function tutupDlg() { $('pv').pause(); $('pv').removeAttribute('src'); $('pv').load(); if ($('dlg').open) $('dlg').close(); }
+$('dlgX').onclick = tutupDlg;
+$('dlg').onclose = () => { $('pv').pause(); $('pv').removeAttribute('src'); };
+$('mode').onchange = () => { dirty = true; renderList(); };
+$('savePl').onclick = async () => {
+  try { const c = await api('/playlist', { order: list, mode: $('mode').value }); dirty = false; show(c, true); toast('Daftar & mode disimpan'); }
+  catch (e) { toast(e.message, 'err'); }
+};
+
+// ----- info server (admin) -----
+const fmtB = b => b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : (b / 1048576).toFixed(0) + ' MB';
+function barSys(id, p) { const e = $(id); e.value = p; e.classList.toggle('warn', p >= 85); }
+function renderSys(s) {
+  $('sysCard').classList.toggle('hide', !s);
+  if (!s) return;
+  const pr = Math.round(s.ramPakai / s.ramTotal * 100);
+  $('ramTxt').textContent = fmtB(s.ramPakai) + ' / ' + fmtB(s.ramTotal) + ' (' + pr + '%)'; barSys('ramBar', pr);
+  if (s.disk) {
+    const pakai = s.disk.total - s.disk.bebas, pd = Math.round(pakai / s.disk.total * 100);
+    $('diskTxt').textContent = fmtB(s.disk.bebas) + ' kosong dari ' + fmtB(s.disk.total); barSys('diskBar', pd);
+  } else { $('diskTxt').textContent = 'Tidak tersedia'; }
+  $('loadTxt').textContent = s.beban.toFixed(2) + ' (' + s.cpu + ' core)';
+  $('appTxt').textContent = fmtB(s.app);
+}
+
+// ----- kelola akun (admin) -----
+function renderAkun(a) {
+  akunData = a || [];
+  $('akunCard').classList.toggle('hide', !a);
+  const box = $('akunList'); box.textContent = '';
+  akunData.forEach(x => {
+    const d = document.createElement('div'); d.className = 'ak' + (x.id === cur ? ' cur' : '');
+    const t = document.createElement('div'); t.className = 't';
+    const nm = document.createElement('b'); nm.textContent = x.nama + ' (' + x.id + ')' + (x.role === 'admin' ? ' · admin' : '');
+    const lv = document.createElement('span'); lv.className = x.live ? 'live' : ''; lv.textContent = x.live ? '● Live' : '○ Mati';
+    t.append(nm, lv);
+    const sm = document.createElement('small'); sm.textContent = 'Penyimpanan ' + fmtB(x.pakai) + (x.kuotaMB ? ' / ' + x.kuotaMB + ' MB' : ' (tanpa batas)');
+    const b = document.createElement('div'); b.className = 'b';
+    const mk = (txt, fn, cls) => { const e = document.createElement('button'); e.textContent = txt; if (cls) e.className = cls; e.onclick = fn; return e; };
+    if (x.id !== cur) b.append(mk('Buka', () => buka(x.id)));
+    b.append(mk('Ubah', () => bukaAkun('ubah', x.id)), mk('Reset password', () => bukaAkun('reset', x.id)));
+    if (me && x.id !== me.id) b.append(mk('Hapus', () => hapusAkun(x), 'del'));
+    d.append(t, sm, b); box.append(d);
+  });
+}
+async function buka(id) {
+  if ((dirty || !$('dirtyJ').classList.contains('hide')) && !confirm('Ada perubahan yang belum disimpan. Tetap pindah akun?')) return;
+  const lama = cur; cur = id; dirty = false;
+  try { show(await api(''), true); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  catch (e) { cur = lama; toast(e.message, 'err'); }
+}
+let aMode = '', aTarget = '';
+function bukaAkun(mode, id) {
+  aMode = mode; aTarget = id || '';
+  $('aTitle').textContent = { baru: 'Tambah akun', ubah: 'Ubah akun ' + id, reset: 'Reset password ' + id }[mode];
+  $('aErr').textContent = '';
+  document.querySelectorAll('#dlgAkun [data-m]').forEach(e => e.classList.toggle('hide', !e.dataset.m.split(' ').includes(mode)));
+  ['aId', 'aNama', 'aPass', 'aKuota', 'aKey'].forEach(i => { $(i).value = ''; });
+  if (mode === 'ubah') { const a = akunData.find(x => x.id === id); $('aNama').value = a.nama; $('aKuota').value = a.kuotaMB; }
+  $('dlgAkun').showModal();
+}
+$('akBaru').onclick = () => bukaAkun('baru');
+$('aBatal').onclick = () => $('dlgAkun').close();
+$('aOk').onclick = async () => {
+  $('aErr').textContent = '';
+  try {
+    let c, msg;
+    if (aMode === 'baru') { c = await api('/akun/baru', { id: $('aId').value, nama: $('aNama').value, pass: $('aPass').value, kuotaMB: $('aKuota').value, key: $('aKey').value }); msg = 'Akun dibuat'; }
+    else if (aMode === 'ubah') { c = await api('/akun/ubah', { id: aTarget, nama: $('aNama').value, kuotaMB: $('aKuota').value }); msg = 'Akun diperbarui'; }
+    else { c = await api('/akun/reset', { id: aTarget, pass: $('aPass').value }); msg = 'Password direset, akun itu harus masuk lagi'; }
+    $('dlgAkun').close(); show(c, false); toast(msg);
+  } catch (e) { $('aErr').textContent = e.message; }
+};
+async function hapusAkun(x) {
+  if (!confirm('Hapus akun "' + x.nama + '" (' + x.id + ') beserta SEMUA videonya?\nTidak bisa dikembalikan.')) return;
+  try { const c = await api('/akun/hapus', { id: x.id }); if (x.id === cur) { cur = c.id; dirty = false; show(c, true); } else show(c, false); toast('Akun dihapus'); }
+  catch (e) { toast(e.message, 'err'); }
+}
+
+// ----- tampilan utama -----
 function show(c, fill) {
+  if (pvAkun && pvAkun !== c.id) tutupPv();
+  cur = c.id; localStorage.setItem('cur', cur); me = c.me;
+  renderSys(c.sistem);
+  if (fill) $('dirtyJ').classList.add('hide');
   $('login').classList.add('hide');
   $('panel').classList.remove('hide');
+  $('bar').classList.remove('hide');
+  $('meNm').textContent = me.nama + ' (' + (me.role === 'admin' ? 'admin' : 'pengguna') + ')';
+  $('curNm').textContent = c.nama + ' (' + c.id + ')';
+  $('lain').classList.toggle('hide', c.id === me.id);
+  const url = location.origin + '/?c=' + encodeURIComponent(c.id);
+  $('pubLink').textContent = url; $('pubLink').href = url;
+  renderAkun(c.akun);
   $('stLive').textContent = c.live ? 'Sedang live' : 'Tidak live';
   $('stJadwal').textContent = c.aktif && c.startAt ? c.startAt.replace('T', ' ') + ' WIB' : 'Tidak aktif';
+  const pl = c.playlist || [];
+  const tot = pl.reduce((n, v) => n + (v.size || 0), 0);
+  $('vid').textContent = pl.length ? pl.length + ' video, ' + (tot / 1048576).toFixed(1) + ' MB' : 'Belum ada';
+  $('kuotaTxt').textContent = fmtB(c.pakai || 0) + (c.kuotaMB ? ' dari ' + c.kuotaMB + ' MB' : ' (tanpa batas)');
+  lib = c.library || pl;
+  if (fill || !dirty) { list = pl.map(v => v.name); $('mode').value = c.mode || 'urut'; renderList(); } else renderGal();
+  $('keyNow').textContent = c.keyAkhir ? '••••' + c.keyAkhir : 'Belum diisi';
   if (fill) {
     $('title').value = c.title; $('videoId').value = c.videoId; $('startAt').value = c.startAt;
     $('durasi').value = c.durasiJam; $('harian').checked = c.harian; $('aktif').checked = c.aktif;
   }
 }
 async function masuk() {
-  pass = $('pass').value || pass;
-  try { const c = await api(''); sessionStorage.setItem('pass', pass); show(c, true); }
-  catch (e) { $('err').textContent = e.message; sessionStorage.removeItem('pass'); }
+  const user = $('user').value.trim();
+  try {
+    if (user || !tok) {
+      const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user, pass: $('pass').value }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Gagal masuk');
+      tok = d.token; cur = d.me.id; localStorage.setItem('tok', tok); localStorage.setItem('cur', cur);
+    }
+    $('pass').value = ''; $('err').textContent = '';
+    show(await api(''), true);
+  } catch (e) { $('err').textContent = e.message; }
 }
+['title', 'videoId', 'startAt', 'durasi', 'harian', 'aktif'].forEach(id =>
+  ['input', 'change'].forEach(ev => $(id).addEventListener(ev, () => $('dirtyJ').classList.remove('hide'))));
 $('go').onclick = masuk;
 $('pass').onkeydown = e => { if (e.key === 'Enter') masuk(); };
+$('user').onkeydown = e => { if (e.key === 'Enter') $('pass').focus(); };
+$('out').onclick = async () => { try { await fetch('/api/logout', { method: 'POST', headers: { 'x-token': tok } }); } catch (e) {} keluarLokal('Kamu sudah keluar'); };
 $('save').onclick = async () => {
   try {
-    const c = await api('', { title: $('title').value, videoId: $('videoId').value, startAt: $('startAt').value,
+    const c = await api('', { title: $('title').value, videoId: ambilId($('videoId').value), startAt: $('startAt').value,
       durasiJam: $('durasi').value, harian: $('harian').checked, aktif: $('aktif').checked });
-    show(c, false); $('msg').textContent = 'Jadwal disimpan';
-  } catch (e) { $('msg').textContent = e.message; }
+    show(c, false); $('videoId').value = c.videoId; $('dirtyJ').classList.add('hide'); toast('Jadwal disimpan');
+  } catch (e) { toast(e.message, 'err'); }
 };
-$('now').onclick = async () => { try { show(await api('/start', {}), false); $('msg').textContent = 'Live dimulai'; } catch (e) { $('msg').textContent = e.message; } };
-$('stop').onclick = async () => { try { show(await api('/stop', {}), true); $('msg').textContent = 'Live dihentikan dan jadwal dinonaktifkan'; } catch (e) { $('msg').textContent = e.message; } };
-setInterval(async () => { if (!$('panel').classList.contains('hide')) { try { show(await api(''), false); } catch (e) {} } }, 10000);
-if (pass) masuk();
+$('now').onclick = async () => { try { show(await api('/start', {}), false); toast('Live dimulai'); } catch (e) { toast(e.message, 'err'); } };
+$('stop').onclick = async () => { try { show(await api('/stop', {}), true); toast('Live dihentikan dan jadwal dinonaktifkan'); } catch (e) { toast(e.message, 'err'); } };
+$('secKey').onclick = async () => {
+  const key = $('keyBaru').value.trim();
+  if (!key) { toast('Isi stream key baru dulu', 'err'); return; }
+  try { const c = await api('/rahasia', { key }); $('keyBaru').value = ''; show(c, false); toast('Stream key disimpan'); }
+  catch (e) { toast(e.message, 'err'); }
+};
+$('secPass').onclick = async () => {
+  const pl = $('passLama').value, pb = $('passBaru').value;
+  if (!pl || !pb) { toast('Isi password lama dan password baru', 'err'); return; }
+  if (pb !== $('passUlang').value) { toast('Ulangi password tidak sama', 'err'); return; }
+  try {
+    const c = await api('/sandi', { passLama: pl, passBaru: pb });
+    $('passLama').value = ''; $('passBaru').value = ''; $('passUlang').value = '';
+    show(c, false); toast('Password diganti');
+  } catch (e) { toast(e.message, 'err'); }
+};
+const POTONG = 4 * 1048576, tidur = ms => new Promise(r => setTimeout(r, ms));
+function xhr(metode, url, head, body, onprog) {
+  return new Promise((ok, err) => {
+    const x = new XMLHttpRequest();
+    x.open(metode, url); x.timeout = 90000;
+    for (const k in head) x.setRequestHeader(k, head[k]);
+    if (onprog) x.upload.onprogress = onprog;
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} ok({ status: x.status, j }); };
+    x.onerror = () => err(new Error('jaringan')); x.ontimeout = () => err(new Error('timeout'));
+    x.send(body);
+  });
+}
+// Unggah per potongan 4 MB. Kalau koneksi putus, otomatis dicoba lagi dan lanjut dari bagian terakhir yang sudah masuk di server.
+async function kirim(f, n, total) {
+  const kunci = 'up:' + cur + ':' + f.name + ':' + f.size + ':' + f.lastModified;
+  let upid = null; try { upid = localStorage.getItem(kunci); } catch (e) {}
+  if (!upid) {
+    upid = Array.from({ length: 24 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+    try { localStorage.setItem(kunci, upid); } catch (e) {}
+  }
+  const H = { 'x-token': tok, 'x-u': cur, 'x-name': encodeURIComponent(f.name), 'x-upid': upid, 'x-total': String(f.size) };
+  const info = t => { $('upInfo').textContent = t; };
+  const label = 'Mengunggah ' + n + ' dari ' + total + ': ' + f.name;
+  const selesai = async () => { try { localStorage.removeItem(kunci); } catch (e) {} return api(''); };
+  let off = 0, salah = 0;
+  const cekPosisi = async () => {
+    const r = await xhr('GET', '/api/admin/upload-status?upid=' + upid + '&u=' + encodeURIComponent(cur), { 'x-token': tok });
+    if (r.status !== 200) throw new Error(r.j.error || 'Gagal');
+    return r.j;
+  };
+  try { const s = await cekPosisi(); if (s.selesai) return selesai(); off = Math.min(s.size || 0, f.size); } catch (e) { if (e.message !== 'jaringan' && e.message !== 'timeout') throw e; }
+  while (true) {
+    const end = Math.min(off + POTONG, f.size), mulai = off;
+    try {
+      const r = await xhr('POST', '/api/admin/upload-chunk', { ...H, 'x-offset': String(mulai) }, f.slice(mulai, end), e => {
+        const p = Math.round((mulai + e.loaded) / f.size * 100);
+        $('prog').value = p; $('pct').textContent = p + '%';
+      });
+      if (r.status === 200) {
+        salah = 0; info(label);
+        if (r.j.selesai) { $('prog').value = 100; $('pct').textContent = '100%'; return selesai(); }
+        off = r.j.size; continue;
+      }
+      if (r.status === 409) { off = r.j.size || 0; continue; }
+      if (r.status < 500 && r.status !== 408 && r.status !== 429) throw Object.assign(new Error(r.j.error || 'Gagal mengunggah ' + f.name), { fatal: true });
+      throw new Error('server ' + r.status);
+    } catch (e) {
+      if (e.fatal) throw e;
+      if (++salah > 30) throw new Error('Koneksi terus terputus saat mengunggah ' + f.name + '. Buka lagi halaman ini dan unggah file yang sama untuk melanjutkan.');
+      info('Koneksi bermasalah, mencoba lagi (' + salah + ')...');
+      await tidur(Math.min(1000 * salah, 8000));
+      try { const s = await cekPosisi(); if (s.selesai) return selesai(); off = Math.min(s.size || 0, f.size); } catch (e2) {}
+    }
+  }
+}
+$('up').onclick = async () => {
+  const fs = [...$('file').files];
+  if (!fs.length) { toast('Pilih file video dulu', 'err'); return; }
+  if (fs.some(f => !/\.mp4$/i.test(f.name))) { toast('Semua file harus .mp4', 'err'); return; }
+  $('prog').value = 0; $('pct').textContent = '0%'; $('up').disabled = true; toast('Mengunggah, jangan tutup halaman ini...', 'info');
+  const target = cur; let c = null, sukses = 0, wl = null;
+  try { wl = await navigator.wakeLock.request('screen'); } catch (e) {} // jaga layar tetap menyala selama unggah
+  try {
+    for (let i = 0; i < fs.length; i++) { c = await kirim(fs[i], i + 1, fs.length); sukses++; }
+    toast(sukses + ' video terunggah');
+  } catch (e) { toast(e.message + ' (' + sukses + ' video sudah masuk)', 'err'); }
+  try { if (wl) wl.release(); } catch (e) {}
+  $('up').disabled = false; $('file').value = ''; $('upInfo').textContent = 'Progres unggahan';
+  if (c && target === cur) { dirty = false; show(c, true); }
+};
+setInterval(async () => {
+  if ($('panel').classList.contains('hide') || $('dlgAkun').open) return;
+  const target = cur;
+  try { const c = await api(''); if (c.id === target && target === cur) show(c, false); } catch (e) {}
+}, 10000);
+if (tok) masuk();
+</script>
+<script>
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 </script>
 </body>
 </html>
