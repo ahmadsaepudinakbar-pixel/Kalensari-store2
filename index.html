@@ -486,6 +486,25 @@ function panelPrinter(){
   sb.onclick=async()=>{try{await (mode()==='usb'?sambungUSB(true):sambungBLE());status('Printer tersambung')}catch(e){status(e.message)}};
   tes.onclick=()=>{struk.textContent='TES CETAK\n'+(window.TEMA?.nama||'Resto Kalensari')+'\nLayar '+layar;kirimPrinter(struk.textContent)};
 }
+// ---------- Kasir: cari pesanan (ketik 14 atau #14, atau scan QR PESANAN-14) ----------
+let cariNo=0;
+function tandaiCari(){
+  if(!document.getElementById('cariNo')){
+    judul.insertAdjacentHTML('afterend','<div style="max-width:720px;margin:auto;padding:10px 14px 0"><input id="cariNo" placeholder="Ketik nomor pesanan, lalu Enter" autocomplete="off" enterkeyhint="search"><small id="cariInfo"></small></div>');
+    const el=document.getElementById('cariNo');
+    el.onkeydown=e=>{
+      if(e.key!=='Enter')return;
+      const m=el.value.trim().match(/^(?:PESANAN-|#)?(\d+)$/i);
+      cariNo=m?+m[1]:0;
+      const salah=el.value.trim()&&!m;el.value='';tandaiCari();
+      if(salah)document.getElementById('cariInfo').textContent='Isi dengan nomor pesanan saja.';
+      else if(cariNo)scrollTo({top:0,behavior:'smooth'});
+    };
+  }
+  const info=document.getElementById('cariInfo'),k=cariNo&&app.querySelector(`[data-no="${cariNo}"]`);
+  info.textContent=!cariNo?'':k?'Pesanan #'+cariNo+' ada di paling atas. Kosongkan lalu Enter untuk batal.':'Pesanan #'+cariNo+' tidak ada di daftar belum bayar.';
+  if(k){k.style.outline='4px solid #f59e0b';app.prepend(k)}
+}
 async function muat(){
   const kolom=layar==='kasir'?'lunas':layar+'_selesai';
   await muatPg();
@@ -503,10 +522,11 @@ async function muat(){
     if(sl.length)siapHtml='<h3>Siap diambil ('+sl.length+')</h3>'+sl.map(o=>`<div class="box row"><span><b>#${o.id}</b> ${esc(lokasi(o))}, ${esc(o.nama)}</span><button onclick="ambil(${o.id})">Sudah diambil</button></div>`).join('');
   }
   const strukHtml=layar==='kasir'&&strukAkhir?`<div class="box dtbox"><b>Pembayaran #${strukAkhir.id} diterima</b><p style="margin:8px 0 0"><button onclick="cetak(strukAkhir,'struk')">Cetak struk</button> <button class="q" onclick="tutupStruk()">Tutup</button></p></div>`:'';
-  app.innerHTML=strukHtml+(data.map(o=>`<div class="box${o.meja==='DT'?' dtbox':''}"><b>${esc(lokasi(o))}, ${esc(o.nama)}</b> (#${o.id})${layar==='kasir'&&o.metode?` <span class="mt${o.metode==='qr'?' qr':''}">${o.metode==='qr'?'Bayar QR':'Bayar di kasir'}</span>`:''}
+  app.innerHTML=strukHtml+(data.map(o=>`<div data-no="${o.id}" class="box${o.meja==='DT'?' dtbox':''}"><b>${esc(lokasi(o))}, ${esc(o.nama)}</b> (#${o.id})${layar==='kasir'&&o.metode?` <span class="mt${o.metode==='qr'?' qr':''}">${o.metode==='qr'?'Bayar QR':'Bayar di kasir'}</span>`:''}
    ${isi(o).map(i=>`<div class="row"><span>${i.qty} × ${esc(i.nama)}${i.top?.length?`<br><small>+ ${esc(i.top.map(t=>t.nama).join(', '))}</small>`:''}${i.cat?`<br><small><b>Catatan: ${esc(i.cat)}</b></small>`:''}</span>${layar==='kasir'?rp(i.qty*i.harga):''}</div>`).join('')}
    ${layar==='kasir'?`${(o.biaya||[]).map(b=>`<div class="row"><span>${esc(b.nama)}</span>${rp(b.jumlah)}</div>`).join('')}<h3>Total ${rp(o.total)}</h3><p style="margin:0 0 6px">Pilihan pelanggan: <b>${o.metode==='qr'?'QRIS':'Tunai'}</b>. Terima pembayaran:</p><button onclick="bayar(${o.id},'tunai')">💵 Tunai</button> <button onclick="bayar(${o.id},'qris')">📱 QRIS</button> <button class="q" onclick="cetak(data.find(x=>x.id===${o.id}))">Cetak</button> <button class="q" onclick="batal(${o.id})">Batalkan</button>`
    :`<p>${o.mulai_masak?'<small>🍳 Sedang dimasak</small><br>':`<button class="q" onclick="mulaiMasak(${o.id})">Mulai dimasak</button> `}<button onclick="selesai(${o.id})">Selesai</button> <button class="q" onclick="cetak(data.find(x=>x.id===${o.id}))">Cetak</button></p>`}</div>`).join('')||'<p>Belum ada pesanan.</p>')+siapHtml;
+  if(layar==='kasir')tandaiCari();
   // Cetak otomatis diatur admin (Pengaturan > Printer). Saat mati, pesanan ditandai sudah lewat
   // supaya pesanan lama tidak tercetak sekaligus ketika dinyalakan.
   const kunci='cetak_'+layar, sudah=JSON.parse(localStorage.getItem(kunci)||'[]'), auto=pg[kunci]==='ya';
