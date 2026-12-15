@@ -40,9 +40,10 @@ button.q{background:#f1e6e2;color:var(--t);min-width:42px}
 body.resto .box.kv{border:3px solid var(--em);border-radius:22px;background:#fffdf6;box-shadow:0 6px 18px #0004;padding:14px}
 .kv-hd{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px -6px 0;padding:6px 14px 6px 8px;border-radius:999px;background:linear-gradient(180deg,var(--k2),var(--k1));border:2px solid var(--em)}
 .kv-hd h2,body.resto .kv-hd h2{margin:0;color:#fff;font-size:1.35rem}body.resto .kv-hd h2::before{content:none}
-.kv-ck{flex:none;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--k2);display:grid;place-items:center;font-weight:900;border:3px solid var(--em)}
+.kv-ck{flex:none;width:38px;height:38px;display:grid;place-items:center;color:#fff;font-weight:900}.kv-ck .ik{height:38px}
+.ik{height:1.4em;width:auto;vertical-align:-.3em}.kv-chip .ik{height:18px;vertical-align:-.3em}.kv .lang span .ik{height:30px}.kv .rinci>b .ik{height:20px;vertical-align:-.35em}.kv .rinci .tot .ik{height:26px;vertical-align:-.45em;margin-right:4px}.kv-end .ik{height:20px}
 .kv-sub{margin:10px auto 8px;width:fit-content;max-width:100%;text-align:center;padding:6px 14px;border-radius:999px;background:#fff3c4;border:1px solid var(--em);color:#3b2a00;font-weight:600;font-size:.9rem}
-.kv-chip{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;padding:8px 10px;border-radius:999px;background:#fff;border:1px solid #ecd9a0;font-size:.9rem}
+.kv-chip{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;padding:8px 8px;border-radius:999px;background:#fff;border:1px solid #ecd9a0;font-size:.82rem}.kv-chip span{white-space:nowrap}
 .kv-chip b{color:var(--k2)}.kv-nm{margin:8px 0 0;text-align:center}
 .kv-no{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;margin:12px 0}.kv-no.solo{grid-template-columns:1fr}
 .kv .nomor{margin:0;padding:0;border:2px solid var(--k1);border-radius:14px;background:#fff;overflow:hidden}
@@ -117,6 +118,7 @@ body.resto .bar button{padding:14px;border-radius:16px;box-shadow:0 4px 12px rgb
 <pre id="struk"></pre>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="ikon.js"></script>
 <script>
 // ISI DUA BARIS INI (Supabase > Project Settings > API)
 const URL_SB='https://lepuanmhwmltgiyrhghc.supabase.co', KEY='sb_publishable_2NYOMYl2xNeb4kwcp7d24g_tmAX5qs9';
@@ -171,6 +173,8 @@ async function panggil(b){
 
 // Status pesanan di HP pelanggan
 const LANGKAH=[['diterima','Diterima','🧾'],['dimasak','Dimasak','🍳'],['siap','Siap','✅']];
+const ik=(n,e='')=>window.IKONPSN?.[n]?`<img class="ik" src="${IKONPSN[n]}" alt="">`:e;
+const IKLANGKAH={diterima:'struk',dimasak:'koki',siap:'saji'};
 const LBL={bayar:'Menunggu pembayaran',diterima:'Diterima',dimasak:'Dimasak',siap:'Siap',tidak_ada:'Dibatalkan'};
 const PESAN={bayar:'Menunggu pembayaran di kasir. Pesanan diproses setelah dibayar.',diterima:'Pesanan diterima, menunggu dimasak.',dimasak:'Pesanan sedang dimasak.',siap:dt?'Pesanan siap! Silakan ambil di loket.':'Pesanan Anda sudah siap!',tidak_ada:'Pesanan ini dibatalkan atau tidak ditemukan.'};
 const simpanAktif=()=>localStorage.setItem('aktif_'+meja,JSON.stringify(psnAktif));
@@ -180,7 +184,7 @@ function segarStatus(){
   document.querySelectorAll('.stl').forEach(e=>e.textContent=LBL[st]);
   document.querySelectorAll('.stx').forEach(e=>e.textContent=PESAN[st]);
   const L=document.getElementById('lang');
-  if(L){const i=LANGKAH.findIndex(x=>x[0]===st);L.className='lang';L.innerHTML=LANGKAH.map((x,k)=>`<div class="${k<=i?'on':''}${k===i?' now':''}"><span>${x[2]}</span>${x[1]}</div>`).join('')}
+  if(L){const i=LANGKAH.findIndex(x=>x[0]===st);L.className='lang';L.innerHTML=LANGKAH.map((x,k)=>`<div class="${k<=i?'on':''}${k===i?' now':''}"><span>${ik(IKLANGKAH[x[0]],x[2])}</span>${x[1]}</div>`).join('')}
 }
 async function cekStatus(){
   if(!psnAktif)return clearInterval(pollA);
@@ -213,17 +217,17 @@ function lacak(){
   const info=infoLacak;infoLacak='';
   const ket=m==='qr'?(dulu?'Scan QR di bawah untuk membayar, lalu tunjukkan bukti pembayaran ke kasir.':'Scan QR di bawah untuk membayar, lalu tunjukkan layar ini ke kasir.'):dt?'Silakan maju ke loket pembayaran.':'Silakan bayar di kasir.';
   const qr=m==='qr'?`<p><b>Total ${rp(P.total)}</b></p>${pg.qris?`<img class="qris" src="${esc(pg.qris)}" alt="QR pembayaran">`:'<p><i>QR pembayaran belum tersedia. Silakan bayar di kasir.</i></p>'}`:(P.rinc?'':`<p>Total <b>${rp(P.total)}</b></p>`);
-  const rincian=P.rinc?`<div class="rinci"><b>Rincian Pesanan</b>${P.rinc.map(i=>`<div class="row"><span>${i.q} × ${esc(i.n)}${i.top?.length?`<br><small>+ ${esc(i.top.join(', '))}</small>`:''}${i.cat?`<br><small>Catatan: ${esc(i.cat)}</small>`:''}</span><span>${rp(i.s)}</span></div>`).join('')}${P.rin?.length?`<div class="row"><span>Subtotal</span><span>${rp(P.sub)}</span></div>${P.rin.map(x=>`<div class="row"><span>${esc(x.nama)}</span><span>${rp(x.jumlah)}</span></div>`).join('')}`:''}<div class="row tot"><b>Total</b><b>${rp(P.total)}</b></div></div>`:'';
+  const rincian=P.rinc?`<div class="rinci"><b>${ik('daftar')} Rincian Pesanan</b>${P.rinc.map(i=>`<div class="row"><span>${i.q} × ${esc(i.n)}${i.top?.length?`<br><small>+ ${esc(i.top.join(', '))}</small>`:''}${i.cat?`<br><small>Catatan: ${esc(i.cat)}</small>`:''}</span><span>${rp(i.s)}</span></div>`).join('')}${P.rin?.length?`<div class="row"><span>Subtotal</span><span>${rp(P.sub)}</span></div>${P.rin.map(x=>`<div class="row"><span>${esc(x.nama)}</span><span>${rp(x.jumlah)}</span></div>`).join('')}`:''}<div class="row tot"><b>${ik('dompet')} Total</b><b>${rp(P.total)}</b></div></div>`:'';
   const tb='class="q" style="width:100%;margin-bottom:10px;padding:14px"';
   const wk=new Date(P.t||Date.now()),zona={timeZone:'Asia/Jakarta'};
   const tglK=wk.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric',...zona}),jamK=wk.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false,...zona}).replace(/\./g,':');
-  app.innerHTML=`<div class="box kv"><div class="kv-hd"><span class="kv-ck">✓</span><h2>Pesanan Terkirim</h2></div>
+  app.innerHTML=`<div class="box kv"><div class="kv-hd"><span class="kv-ck">${ik('ok','✓')}</span><h2>Pesanan Terkirim</h2></div>
    <div class="kv-sub">Pesanan Anda telah berhasil dikirim ke kasir.</div>${info?`<div class="info">${esc(info)}</div>`:''}
-   <div class="kv-chip"><span>🪑 ${dt?'<b>Drive Thru</b>':'Meja: <b>'+esc(meja)+'</b>'}</span><span>📅 ${tglK}</span><span>🕒 ${jamK} WIB</span></div>
+   <div class="kv-chip"><span>${ik('meja','🪑')} ${dt?'<b>Drive Thru</b>':'Meja: <b>'+esc(meja)+'</b>'}</span><span>${ik('tgl','📅')} ${tglK}</span><span>${ik('jam','🕒')} ${jamK} WIB</span></div>
    <p class="kv-nm">Atas nama <b>${esc(P.nama)}</b></p>
    <div class="kv-no${m==='qr'?' solo':''}"><div class="nomor"><div class="kv-lb">Nomor Pesanan</div><div class="no">#${esc(P.id)}</div></div>${m==='qr'?'':'<div class="kv-qr"><div class="kode" id="qrPesanan"></div><small>Tunjukkan kode ini ke kasir</small></div>'}</div>
    <div id="lang"></div><p class="stx" style="font-weight:700"></p>${rincian}<p>${ket}</p>${qr}
-   <div class="kv-end">🍽️ Terima kasih, selamat menikmati!</div></div>
+   <div class="kv-end">${ik('saji','🍽️')} Terima kasih, selamat menikmati!</div></div>
    <div class="box">${P.st==='bayar'&&P.kr?.length?`<button ${tb} onclick="mulaiUbah()">Ubah pesanan</button>`:''}${pg.qris&&P.st!=='tidak_ada'?`<button ${tb} onclick="ubahMetode()">Ubah metode pembayaran</button>`:''}<button style="width:100%" onclick="kembaliMenu()">Tambah pesanan</button>${btnPanggil(true)}<button class="q" style="width:100%;margin-top:10px;padding:14px" onclick="tutupLacak()">Tutup status</button></div>`;
   const el=document.getElementById('qrPesanan');if(el)new QRCode(el,{text:'PESANAN-'+P.id,width:140,height:140});
   segarStatus();
